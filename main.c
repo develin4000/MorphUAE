@@ -86,6 +86,7 @@ int uae_get_cfgtype(void)
 void uae_set_cfgtype(int value)
 {
     cfgtype = value;
+    debug_print("%s (%d) uae_set_cfgtype = %d\n", __func__, __LINE__, value);
 }
 
 void uae_set_usearosrom(int value)
@@ -696,6 +697,9 @@ static int do_preinit_machine (int argc, char **argv)
 
    rtarea_init ();
    hardfile_install ();
+#ifdef PICASSO96
+   picasso96_install_traps ();
+#endif
 
    if (restart_config[0])
       parse_cmdline_and_init_file (argc, argv);
@@ -880,6 +884,9 @@ static void do_exit_machine (void)
 
    filesys_cleanup ();
    hardfile_cleanup ();
+#ifdef BSDSOCKET
+   deinit_socket_layer ();
+#endif
 
    savestate_free ();
 

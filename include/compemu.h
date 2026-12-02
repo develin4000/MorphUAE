@@ -78,8 +78,19 @@ typedef struct comp_exception_data_t
 {
 	uae_u32 next_address;			//Next instruction address
 	uae_u32 next_location;			//Pointer to next instruction in memory
+	uae_u32 instr_address;			//Address of the instruction itself (for comp_ppc_interpret_and_leave)
+	uae_u32 instr_location;			//Pointer to the instruction itself in memory
+	uae_u16 opcode;					//Opcode of the instruction
+	uae_s8 undo_areg;				//Address register changed by (An)+/-(An) before, or -1
+	uae_s8 undo_value;				//Value to add to that register to undo the change
 	uae_s8 mapped_regs[16];			//List of mapped registers to be flushed
 } comp_exception_data;
+
+/* Fills the instruction fields of the exception data from the instruction being compiled,
+ * size is the operand size of the source effective address (for undoing (An)+/-(An)) */
+extern void comp_set_exception_instruction(comp_exception_data* exception_data, int size);
+/* Compiles: write back the registers, execute the instruction in the interpreter, leave the block */
+extern void comp_ppc_interpret_and_leave(comp_exception_data* exception_data);
 
 /* PowerPC register layout
  * SysV ABI assumed, might change for other ABIs
@@ -224,6 +235,8 @@ typedef struct comp_exception_data_t
 #define PPC_B_CR_TMP1_EQ	0x0186	//0b0110000110
 #define PPC_B_CR_TMP0_NE	0x0082 	//0b0010000010
 #define PPC_B_CR_TMP1_NE	0x0086 	//0b0010000110
+#define PPC_B_CR_TMP0_GE	0x0080	//0b0010000000 (not LT)
+#define PPC_B_CR_TMP0_LE	0x0081	//0b0010000001 (not GT)
 
 /**
  * Not used temporary register

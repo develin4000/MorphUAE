@@ -115,6 +115,7 @@ void comp_macroblock_impl_or_negative_mask_if_n_flag_set(union comp_compiler_mb_
 void comp_macroblock_impl_convert_ccr_to_internal(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_convert_internal_to_ccr(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_division_32_16bit(union comp_compiler_mb_union* mb);
+void comp_macroblock_impl_shift_by_register(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_division_32_32bit(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_division_32_32bit_no_remainder(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_division_64_32bit(union comp_compiler_mb_union* mb);
@@ -133,8 +134,8 @@ void comp_macroblock_impl_check_word_in_memory(union comp_compiler_mb_union* mb)
  */
 STATIC_INLINE void helper_access_memory_spec(union comp_compiler_mb_union* mb, int iswrite);
 STATIC_INLINE void helper_map_physical_mem(comp_ppc_reg inreg, comp_ppc_reg outreg, comp_ppc_reg tmpreg);
-STATIC_INLINE void helper_division_by_zero_check(BOOL signed_division, comp_ppc_reg dividend_reg, comp_exception_data* exception_data);
-STATIC_INLINE void helper_divide_32_bit(BOOL signed_division, comp_ppc_reg quotient_reg, comp_ppc_reg dividend_reg, comp_ppc_reg divisor_reg, BOOL check_overflow);
+STATIC_INLINE void helper_division_32bit_check(BOOL signed_division, comp_ppc_reg divisor_reg);
+STATIC_INLINE void helper_save_nz_flags_from_cr0(void);
 
 /**
  * Allocate macroblock buffer
@@ -2109,7 +2110,9 @@ void comp_macroblock_push_shift_extract_c_flag(uae_u64 regsin, comp_ppc_reg inpu
 {
 	comp_mb_init(mb,
 				comp_macroblock_impl_shift_extract_c_flag,
-				regsin,
+				//C is only written if the shift is not zero: the previous
+				//C value is an input too (keeps the clearing before it)
+				regsin | COMP_COMPILER_MACROBLOCK_REG_FLAGC,
 				COMP_COMPILER_MACROBLOCK_REG_FLAGC);
 	mb->extract_c_flag_shift.input_reg = input_reg;
 	mb->extract_c_flag_shift.shift_reg = shift_reg;
@@ -2153,8 +2156,11 @@ void comp_macroblock_push_shift_extract_cx_flag(uae_u64 regsin, comp_ppc_reg inp
 {
 	comp_mb_init(mb,
 				comp_macroblock_impl_shift_extract_cx_flag,
-				regsin | COMP_COMPILER_MACROBLOCK_REG_FLAGC,
-				COMP_COMPILER_MACROBLOCK_REG_FLAGX);
+				//C and X are only written if the shift is not zero: their
+				//previous values are inputs too, otherwise the instructions
+				//setting them are optimized away
+				regsin | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGX,
+				COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGX);
 	mb->extract_c_flag_shift.shift_reg = shift_reg;
 	mb->extract_c_flag_shift.input_reg = input_reg;
 	mb->extract_c_flag_shift.left_shift = left_shift;
@@ -2640,16 +2646,19 @@ void comp_macroblock_impl_convert_internal_to_ccr(union comp_compiler_mb_union* 
 /**
  * Division of 32 bit register by 16 bit register, output is quotient (lower 16 bit) and remainder (higher 16 bit).
  * Flags are also set according to the inputs and result.
- * This macroblock can cause a division by zero exception.
+ * Division by zero and overflow are executed by the interpreter (exception, undefined flags),
+ * see comp_ppc_interpret_and_leave().
  */
 void comp_macroblock_push_division_32_16bit(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg dividend_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location)
 {
 	comp_tmp_reg* tempreg1 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
 	comp_tmp_reg* tempreg2 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+	comp_tmp_reg* tempreg3 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
 
+	//The interpreter fallback writes back the registers and the flags: everything before is needed
 	comp_mb_init(mb,
 				comp_macroblock_impl_division_32_16bit,
-				regsin,
+				regsin | COMP_COMPILER_MACROBLOCK_REG_ALL,
 				regsout | COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGV);
 	mb->division_two_reg_opcode.output_reg = output_reg;
 	mb->division_two_reg_opcode.dividend_reg = dividend_reg;
@@ -2657,73 +2666,93 @@ void comp_macroblock_push_division_32_16bit(uae_u64 regsin, uae_u64 regsout, com
 	mb->division_two_reg_opcode.signed_division = signed_division;
 	mb->division_two_reg_opcode.temp_reg1 = tempreg1->mapped_reg_num;
 	mb->division_two_reg_opcode.temp_reg2 = tempreg2->mapped_reg_num;
+	mb->division_two_reg_opcode.temp_reg3 = tempreg3->mapped_reg_num;
 
 	//Get the list of mapped registers directly into the list array
 	comp_get_changed_mapped_regs_list(mb->division_two_reg_opcode.exception_data.mapped_regs);
 
-	 //Next instruction will be used for the return address
 	mb->division_two_reg_opcode.exception_data.next_address = next_address;
 	mb->division_two_reg_opcode.exception_data.next_location = next_location;
+	comp_set_exception_instruction(&mb->division_two_reg_opcode.exception_data, 2);
 
 	comp_free_temp_register(tempreg1);
 	comp_free_temp_register(tempreg2);
+	comp_free_temp_register(tempreg3);
 }
 
 void comp_macroblock_impl_division_32_16bit(union comp_compiler_mb_union* mb)
 {
-	//TODO: optimize register/flag compiling according to the calculated input/output for the macroblock
-
 	comp_ppc_reg output_reg = mb->division_two_reg_opcode.output_reg;
 	comp_ppc_reg dividend_reg = mb->division_two_reg_opcode.dividend_reg;
 	comp_ppc_reg divisor_reg = mb->division_two_reg_opcode.divisor_reg;
 	comp_ppc_reg temp_reg1 = mb->division_two_reg_opcode.temp_reg1;
 	comp_ppc_reg temp_reg2 = mb->division_two_reg_opcode.temp_reg2;
+	comp_ppc_reg temp_reg3 = mb->division_two_reg_opcode.temp_reg3;
 	BOOL signed_division = mb->division_two_reg_opcode.signed_division;
 
-	//Load next address into PC
+	//DIV ends the block (it is marked as a jump): load the next address into PC
+	//(the interpreter fallback loads the address of the instruction itself)
 	comp_ppc_load_pc(mb->division_two_reg_opcode.exception_data.next_address, mb->division_two_reg_opcode.exception_data.next_location);
 
-	//Clear N, Z, C and V flags
-	//This is not defined in the processor documentation and there are side-effects,
-	//but the interpretive emulation is doing this.
-	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
-
-	//Copy 16 bits of the divisor into the temp register#1
+	//No mapped register may change before the interpreter fallback.
+	//PPC divisions do not trap: divide first, then check the result.
 	if (signed_division)
 	{
-		//Signed division: sign extend
-		comp_ppc_extsh(temp_reg1, divisor_reg, TRUE);
+		//temp1 = divisor sign extended, temp2 = quotient
+		comp_ppc_extsh(temp_reg1, divisor_reg, FALSE);
+		comp_ppc_divwo(temp_reg2, dividend_reg, temp_reg1, FALSE);
+
+		//Spec temp = XER[OV]: division by zero or 0x80000000 / -1
+		comp_ppc_mfxer(PPCR_SPECTMP_MAPPED);
+		comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, 2, 31, 31, FALSE);
+
+		//Overflow if the quotient does not fit into a signed word
+		comp_ppc_extsh(temp_reg3, temp_reg2, FALSE);
+		comp_ppc_xor(temp_reg3, temp_reg3, temp_reg2, FALSE);
+		comp_ppc_or(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, temp_reg3, FALSE);
 	} else {
-		//Unsigned division: mask out higher 16 bit
-		comp_ppc_andi(temp_reg1, divisor_reg, 0xFFFF);
+		//temp1 = divisor word, temp2 = quotient
+		comp_ppc_andi(temp_reg1, divisor_reg, 0xffff);
+		comp_ppc_divwuo(temp_reg2, dividend_reg, temp_reg1, FALSE);
+
+		//Overflow if the quotient does not fit into a word
+		comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, temp_reg2, 16, 16, 31, FALSE);
 	}
 
-	//Check for division by zero and trigger exception if needed
-	helper_division_by_zero_check(signed_division, dividend_reg, &mb->division_two_reg_opcode.exception_data);
+	//Division by zero: temp3 = 1 if the divisor is zero
+	comp_ppc_cntlzw(temp_reg3, temp_reg1, FALSE);
+	comp_ppc_rlwinm(temp_reg3, temp_reg3, 27, 31, 31, FALSE);
 
-	//Do the division and set flags, quotient goes to the temp register#2
-	helper_divide_32_bit(signed_division, temp_reg2, dividend_reg, temp_reg1, TRUE);
+	//Zero divisor or overflow: let the interpreter do it
+	comp_ppc_or(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, temp_reg3, TRUE);
+	comp_ppc_bc(PPC_B_CR_TMP0_NE, 0);
 
-	//Calculate remainder: multiply the result with divisor
-	comp_ppc_mullwo(PPCR_SPECTMP_MAPPED, temp_reg2, temp_reg1, FALSE);
-
-	//Then subtract from dividend
+	//Remainder = dividend - quotient * divisor
+	comp_ppc_mullw(PPCR_SPECTMP_MAPPED, temp_reg2, temp_reg1, FALSE);
 	comp_ppc_subf(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, dividend_reg, FALSE);
 
-	//Copy quotient to the output register
+	//Result: quotient in the low word, remainder in the high word
 	comp_ppc_mr(output_reg, temp_reg2, FALSE);
-
-	//Insert remainder into the higher 16 bits
 	comp_ppc_rlwimi(output_reg, PPCR_SPECTMP_MAPPED, 16, 0, 15, FALSE);
 
-	//End of the instruction, in case of overflow this is where the execution continues
+	//Flags: N and Z from the quotient word, V and C cleared, X unchanged
+	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
+	comp_ppc_extsh(PPCR_SPECTMP_MAPPED, temp_reg2, TRUE);
+	helper_save_nz_flags_from_cr0();
+
+	//Skip the interpreter fallback
+	comp_ppc_b(0, 1);
+
+	comp_ppc_branch_target(0);
+	comp_ppc_interpret_and_leave(&mb->division_two_reg_opcode.exception_data);
+
 	comp_ppc_branch_target(1);
 }
 
 /**
  * Division of 32 bit register by 32 bit register, output is quotient (32 bit quotient register) and remainder (32 bit remainder register).
  * Flags are also set according to the inputs and result.
- * This macroblock can cause a division by zero exception.
+ * Division by zero and overflow are executed by the interpreter.
  */
 void comp_macroblock_push_division_32_32bit(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg quotient_reg, comp_ppc_reg remainder_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location)
 {
@@ -2731,7 +2760,7 @@ void comp_macroblock_push_division_32_32bit(uae_u64 regsin, uae_u64 regsout, com
 
 	comp_mb_init(mb,
 				comp_macroblock_impl_division_32_32bit,
-				regsin,
+				regsin | COMP_COMPILER_MACROBLOCK_REG_ALL,
 				regsout | COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGV);
 	mb->division_three_reg_opcode.quotient_reg = quotient_reg;
 	mb->division_three_reg_opcode.remainder_reg = remainder_reg;
@@ -2742,55 +2771,75 @@ void comp_macroblock_push_division_32_32bit(uae_u64 regsin, uae_u64 regsout, com
 	//Get the list of mapped registers directly into the list array
 	comp_get_changed_mapped_regs_list(mb->division_three_reg_opcode.exception_data.mapped_regs);
 
-	 //Next instruction will be used for the return address
 	mb->division_three_reg_opcode.exception_data.next_address = next_address;
 	mb->division_three_reg_opcode.exception_data.next_location = next_location;
+	comp_set_exception_instruction(&mb->division_three_reg_opcode.exception_data, 4);
 
 	comp_free_temp_register(tempreg);
 }
 
+/* Division by zero or (signed) overflow check for the 32 bit divisions:
+ * branches to target #0 if the interpreter must execute the instruction. */
+STATIC_INLINE void helper_division_32bit_check(BOOL signed_division, comp_ppc_reg divisor_reg)
+{
+	if (signed_division)
+	{
+		//XER[OV]: division by zero or 0x80000000 / -1
+		comp_ppc_mfxer(PPCR_SPECTMP_MAPPED);
+		comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, 2, 31, 31, TRUE);
+	} else {
+		//Unsigned: only the division by zero
+		comp_ppc_cntlzw(PPCR_SPECTMP_MAPPED, divisor_reg, FALSE);
+		comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, 27, 31, 31, TRUE);
+	}
+	comp_ppc_bc(PPC_B_CR_TMP0_NE, 0);
+}
+
 void comp_macroblock_impl_division_32_32bit(union comp_compiler_mb_union* mb)
 {
-	//TODO: optimize register/flag compiling according to the calculated input/output for the macroblock
-
 	comp_ppc_reg quotient_reg = mb->division_three_reg_opcode.quotient_reg;
 	comp_ppc_reg divisor_reg = mb->division_three_reg_opcode.divisor_reg;
 	comp_ppc_reg remainder_reg = mb->division_three_reg_opcode.remainder_reg;
 	comp_ppc_reg temp_reg = mb->division_three_reg_opcode.temp_reg;
 	BOOL signed_division = mb->division_three_reg_opcode.signed_division;
 
-	//Load next address into PC
+	//DIV ends the block (it is marked as a jump): load the next address into PC
 	comp_ppc_load_pc(mb->division_three_reg_opcode.exception_data.next_address, mb->division_three_reg_opcode.exception_data.next_location);
 
-	//Clear N, Z, C and V flags
-	//This is not defined in the processor documentation and there are side-effects,
-	//but the interpretive emulation is doing this.
-	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
+	//Quotient into the temp register, the quotient register holds the dividend
+	if (signed_division)
+		comp_ppc_divwo(temp_reg, quotient_reg, divisor_reg, FALSE);
+	else
+		comp_ppc_divwuo(temp_reg, quotient_reg, divisor_reg, FALSE);
 
-	//Check for division by zero: is divisor equal to zero?
-	comp_ppc_mr(PPCR_SPECTMP_MAPPED, divisor_reg, TRUE);
+	helper_division_32bit_check(signed_division, divisor_reg);
 
-	//Check for division by zero and trigger exception if needed
-	helper_division_by_zero_check(signed_division, quotient_reg, &mb->division_three_reg_opcode.exception_data);
+	//Remainder = dividend - quotient * divisor (before the divisor or the dividend is overwritten)
+	comp_ppc_mullw(PPCR_SPECTMP_MAPPED, temp_reg, divisor_reg, FALSE);
+	comp_ppc_subf(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, quotient_reg, FALSE);
 
-	//Execute division, quotient register is the input for dividend, temp register is the output for quotient
-	//No need for overflow checking, it is not possible for 32/32 bit division.
-	helper_divide_32_bit(signed_division, temp_reg, quotient_reg, divisor_reg, FALSE);
-
-	//Calculate remainder: multiply the result with divisor
-	comp_ppc_mullwo(PPCR_SPECTMP_MAPPED, temp_reg, divisor_reg, FALSE);
-
-	//Then subtract from dividend
-	comp_ppc_subf(remainder_reg, PPCR_SPECTMP_MAPPED, quotient_reg, FALSE);
-
-	//Copy quotient to the output register
+	//Remainder first: the quotient wins if both are the same register (as the interpreter)
+	comp_ppc_mr(remainder_reg, PPCR_SPECTMP_MAPPED, FALSE);
 	comp_ppc_mr(quotient_reg, temp_reg, FALSE);
+
+	//Flags: N and Z from the quotient, V and C cleared, X unchanged
+	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
+	comp_ppc_mr(PPCR_SPECTMP_MAPPED, temp_reg, TRUE);
+	helper_save_nz_flags_from_cr0();
+
+	//Skip the interpreter fallback
+	comp_ppc_b(0, 1);
+
+	comp_ppc_branch_target(0);
+	comp_ppc_interpret_and_leave(&mb->division_three_reg_opcode.exception_data);
+
+	comp_ppc_branch_target(1);
 }
 
 /**
  * Division of 32 bit register by 32 bit register, output is quotient (32 bit quotient register).
  * Flags are also set according to the inputs and result.
- * This macroblock can cause a division by zero exception.
+ * Division by zero and overflow are executed by the interpreter.
  */
 void comp_macroblock_push_division_32_32bit_no_remainder(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg quotient_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location)
 {
@@ -2798,55 +2847,63 @@ void comp_macroblock_push_division_32_32bit_no_remainder(uae_u64 regsin, uae_u64
 
 	comp_mb_init(mb,
 				comp_macroblock_impl_division_32_32bit_no_remainder,
-				regsin,
+				regsin | COMP_COMPILER_MACROBLOCK_REG_ALL,
 				regsout | COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGV);
 
 	//Two register descriptor is hijacked a bit: only the needed fields are populated *tsk... tsk...*
 	mb->division_two_reg_opcode.output_reg = quotient_reg;
 	mb->division_two_reg_opcode.divisor_reg = divisor_reg;
 	mb->division_two_reg_opcode.signed_division = signed_division;
+	mb->division_two_reg_opcode.temp_reg1 = tempreg->mapped_reg_num;
 
 	//Get the list of mapped registers directly into the list array
-	comp_get_changed_mapped_regs_list(mb->division_three_reg_opcode.exception_data.mapped_regs);
+	comp_get_changed_mapped_regs_list(mb->division_two_reg_opcode.exception_data.mapped_regs);
 
-	 //Next instruction will be used for the return address
 	mb->division_two_reg_opcode.exception_data.next_address = next_address;
 	mb->division_two_reg_opcode.exception_data.next_location = next_location;
+	comp_set_exception_instruction(&mb->division_two_reg_opcode.exception_data, 4);
 
 	comp_free_temp_register(tempreg);
 }
 
 void comp_macroblock_impl_division_32_32bit_no_remainder(union comp_compiler_mb_union* mb)
 {
-	//TODO: optimize register/flag compiling according to the calculated input/output for the macroblock
-
 	comp_ppc_reg quotient_reg = mb->division_two_reg_opcode.output_reg;
 	comp_ppc_reg divisor_reg = mb->division_two_reg_opcode.divisor_reg;
+	comp_ppc_reg temp_reg = mb->division_two_reg_opcode.temp_reg1;
 	BOOL signed_division = mb->division_two_reg_opcode.signed_division;
 
-	//Load next address into PC
+	//DIV ends the block (it is marked as a jump): load the next address into PC
 	comp_ppc_load_pc(mb->division_two_reg_opcode.exception_data.next_address, mb->division_two_reg_opcode.exception_data.next_location);
 
-	//Clear N, Z, C and V flags
-	//This is not defined in the processor documentation and there are side-effects,
-	//but the interpretive emulation is doing this.
+	//Quotient into the temp register, the quotient register holds the dividend
+	if (signed_division)
+		comp_ppc_divwo(temp_reg, quotient_reg, divisor_reg, FALSE);
+	else
+		comp_ppc_divwuo(temp_reg, quotient_reg, divisor_reg, FALSE);
+
+	helper_division_32bit_check(signed_division, divisor_reg);
+
+	comp_ppc_mr(quotient_reg, temp_reg, FALSE);
+
+	//Flags: N and Z from the quotient, V and C cleared, X unchanged
 	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
+	comp_ppc_mr(PPCR_SPECTMP_MAPPED, temp_reg, TRUE);
+	helper_save_nz_flags_from_cr0();
 
-	//Check for division by zero: is divisor equal to zero?
-	comp_ppc_mr(PPCR_SPECTMP_MAPPED, divisor_reg, TRUE);
+	//Skip the interpreter fallback
+	comp_ppc_b(0, 1);
 
-	//Check for division by zero and trigger exception if needed
-	helper_division_by_zero_check(signed_division, quotient_reg, &mb->division_two_reg_opcode.exception_data);
+	comp_ppc_branch_target(0);
+	comp_ppc_interpret_and_leave(&mb->division_two_reg_opcode.exception_data);
 
-	//Execute division, quotient register is the input for dividend and the output for quotient also
-	//No need for overflow checking, it is not possible for 32/32 bit division.
-	helper_divide_32_bit(signed_division, quotient_reg, quotient_reg, divisor_reg, FALSE);
+	comp_ppc_branch_target(1);
 }
 
 /**
  * Division of 64 bit register by 32 bit register, output is quotient (32 bit quotient register) and remainder (32 bit remainder register).
  * Flags are also set according to the inputs and result.
- * This macroblock can cause a division by zero exception.
+ * Division by zero and overflow are executed by the interpreter.
  */
 void comp_macroblock_push_division_64_32bit(uae_u64 regsin, uae_u64 regsout, int dividend_high_reg_num, int dividend_low_reg_num, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location)
 {
@@ -2856,7 +2913,7 @@ void comp_macroblock_push_division_64_32bit(uae_u64 regsin, uae_u64 regsout, int
 
 	comp_mb_init(mb,
 				comp_macroblock_impl_division_64_32bit,
-				regsin,
+				regsin | COMP_COMPILER_MACROBLOCK_REG_ALL,
 				regsout | COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGV);
 
 	mb->division_64_bit_opcode.dividend_high_reg_num = dividend_high_reg_num;
@@ -2867,9 +2924,9 @@ void comp_macroblock_push_division_64_32bit(uae_u64 regsin, uae_u64 regsout, int
 	//The list of mapped registers will be empty, but we still need it anyway
 	comp_get_changed_mapped_regs_list(mb->division_64_bit_opcode.exception_data.mapped_regs);
 
-	 //Next instruction will be used for the return address
 	mb->division_64_bit_opcode.exception_data.next_address = next_address;
 	mb->division_64_bit_opcode.exception_data.next_location = next_location;
+	comp_set_exception_instruction(&mb->division_64_bit_opcode.exception_data, 4);
 }
 
 void comp_macroblock_impl_division_64_32bit(union comp_compiler_mb_union* mb)
@@ -2879,163 +2936,280 @@ void comp_macroblock_impl_division_64_32bit(union comp_compiler_mb_union* mb)
 	int dividend_low_reg_num = mb->division_64_bit_opcode.dividend_low_reg_num;
 	BOOL signed_division = mb->division_64_bit_opcode.signed_division;
 
-	//Load next address into PC
+	//DIV ends the block (it is marked as a jump): load the next address into PC
 	comp_ppc_load_pc(mb->division_64_bit_opcode.exception_data.next_address, mb->division_64_bit_opcode.exception_data.next_location);
 
-	//Clear N, Z, C and V flags
-	//This is not defined in the processor documentation and there are side-effects,
-	//but the interpretive emulation is doing this.
-	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
-
-	//Copy divisor into param #1 register and set the zero flag accordingly to the value
+	//Copy divisor into param #1 register, division by zero goes to the interpreter
 	comp_ppc_mr(PPCR_PARAM1_MAPPED, divisor_reg, TRUE);
-
-	//Load dividend high part into param #2 register
-	comp_ppc_lwz(PPCR_PARAM2_MAPPED, dividend_high_reg_num * 4, PPCR_REGS_BASE_MAPPED);
-
-	//Check for division by zero and trigger exception if needed
-	helper_division_by_zero_check(signed_division, PPCR_PARAM2_MAPPED, &mb->division_two_reg_opcode.exception_data);
-
-	//Load dividend high 32 bit into param #2
-	comp_ppc_li(PPCR_PARAM2_MAPPED, dividend_high_reg_num);
-
-	//Load dividend low 32 bit into param #3
-	comp_ppc_li(PPCR_PARAM3_MAPPED, dividend_low_reg_num);
-
-	//Call external division function
-	comp_ppc_call(PPCR_SPECTMP_MAPPED, signed_division ? (uae_uintptr)comp_signed_divide_64_bit : (uae_uintptr)comp_unsigned_divide_64_bit);
-
-	//Returned: if non-zero then overflow has happened
-	comp_ppc_mr(PPCR_PARAM1_MAPPED, PPCR_PARAM1_MAPPED, TRUE);
-
-	//Skip setting V flag and leaving early
 	comp_ppc_bc(PPC_B_CR_TMP0_EQ, 0);
 
-	//Set V and N flags (again: N flag supposed to be undefined, but the interpretive sets it)
-	comp_ppc_oris(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, (1 << (PPCR_FLAG_V - 16)) | (1 << (PPCR_FLAG_N - 16)));
+	//Load the dividend register numbers into param #2 (high) and #3 (low)
+	comp_ppc_li(PPCR_PARAM2_MAPPED, dividend_high_reg_num);
+	comp_ppc_li(PPCR_PARAM3_MAPPED, dividend_low_reg_num);
 
-	//Leave the instruction without any other changes
-	comp_ppc_b(0, 1);
+	//Call external division function (it changes the registers only if there was no overflow)
+	comp_ppc_call(PPCR_SPECTMP_MAPPED, signed_division ? (uae_uintptr)comp_signed_divide_64_bit : (uae_uintptr)comp_unsigned_divide_64_bit);
 
-	//Continue
-	comp_ppc_branch_target(0);
+	//Returned: if non-zero then overflow has happened, the interpreter does it
+	comp_ppc_mr(PPCR_PARAM1_MAPPED, PPCR_PARAM1_MAPPED, TRUE);
+	comp_ppc_bc(PPC_B_CR_TMP0_NE, 1);
 
-	//Load result to spec temp
+	//Flags: N and Z from the quotient, V and C cleared, X unchanged
+	comp_ppc_andi(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, 0xffff);
 	comp_ppc_lwz(PPCR_SPECTMP_MAPPED, dividend_low_reg_num * 4, PPCR_REGS_BASE_MAPPED);
-
-	//Set N and Z flag according to the result
 	comp_ppc_mr(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, TRUE);
+	helper_save_nz_flags_from_cr0();
 
-	//Save N and Z flags
+	//Skip the interpreter fallback
+	comp_ppc_b(0, 2);
+
+	comp_ppc_branch_target(0);
+	comp_ppc_branch_target(1);
+	comp_ppc_interpret_and_leave(&mb->division_64_bit_opcode.exception_data);
+
+	comp_ppc_branch_target(2);
+}
+
+/* Copies N and Z from CR0 into the flags register (uses the spec temp register) */
+STATIC_INLINE void helper_save_nz_flags_from_cr0(void)
+{
 #ifdef _ARCH_PWR4
 	comp_ppc_mfocrf(PPCR_CR_TMP0, PPCR_SPECTMP_MAPPED);
 #else
 	comp_ppc_mfcr(PPCR_SPECTMP_MAPPED);
 #endif
 	comp_ppc_rlwimi(PPCR_FLAGS_MAPPED, PPCR_SPECTMP_MAPPED, 0, 0, 2, FALSE);
-
-	//End of the division instruction
-	comp_ppc_branch_target(1);
 }
 
 /**
- * Helper for division instructions: checks the Z flag where it receives the status of the divisor and
- * triggers the division by zero exception if it was set.
+ * Shift or rotate a register by the count in another register (ASL, ASR, LSL, LSR, ROL, ROR, ROXL, ROXR Dx,Dy)
+ * with the flags, as the interpreter: the count is taken modulo 64, counts of the operand size
+ * and more are handled, zero count clears C (ROXL/ROXR: C = X) and leaves X unchanged.
  * Parameters:
- *    signed_division - if TRUE then the division is signed, otherwise unsigned
- *    dividend_reg - dividend in a mapped register
- *    exception_data - pointer to the exception data of the division instruction
- * Note: the internal Z flag must be initialized by the compiled code before calling this helper: set if
- * the divisor is zero, cleared otherwise.
+ *    dest_reg - mapped operand register (the result goes to the low byte/word/long)
+ *    count_reg - mapped register with the count
+ *    size - operand size: 1, 2 or 4
+ *    type - COMP_SHIFT_... operation
  */
-STATIC_INLINE void helper_division_by_zero_check(BOOL signed_division, comp_ppc_reg dividend_reg, comp_exception_data* exception_data)
+void comp_macroblock_push_shift_by_register(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_reg, comp_ppc_reg count_reg, int size, int type)
 {
-	//If Z flag is set then skip exception if it is non-zero
-	comp_ppc_bc(PPC_B_CR_TMP0_NE, 0);
+	comp_tmp_reg* tempc = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+	comp_tmp_reg* temp1 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+	comp_tmp_reg* temp2 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+	comp_tmp_reg* temp3 = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+	uae_u64 flags_out = COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGV | COMP_COMPILER_MACROBLOCK_REG_FLAGC;
+	uae_u64 flags_in = COMP_COMPILER_MACROBLOCK_REG_NONE;
 
-	//According to the processor documentation N, Z and V flags are undefined at the exception,
-	//but the interpretive sets these flags too, so I copied the steps.
-	if (signed_division)
+	//X is changed only for non-zero counts (not at all by ROL/ROR), ROXL/ROXR read it
+	if (type != COMP_SHIFT_ROL && type != COMP_SHIFT_ROR)
 	{
-		//Set Z and V flags
-		comp_ppc_oris(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, (1 << (PPCR_FLAG_Z - 16)) | (1 << (PPCR_FLAG_V - 16)));
-	} else {
-		//Set V flag
-		comp_ppc_oris(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, (1 << (PPCR_FLAG_V - 16)));
-
-		//If unsigned operation then N flag is set when dividend is negative
-		comp_ppc_andis(PPCR_SPECTMP_MAPPED, dividend_reg, 0x8000);
-		comp_ppc_or(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, PPCR_SPECTMP_MAPPED, FALSE);
+		flags_out |= COMP_COMPILER_MACROBLOCK_REG_FLAGX;
+		flags_in |= COMP_COMPILER_MACROBLOCK_REG_FLAGX;
 	}
 
-	//Trigger exception (leaves the block)
-	comp_ppc_exception(5, exception_data);
+	comp_mb_init(mb,
+				comp_macroblock_impl_shift_by_register,
+				regsin | flags_in,
+				regsout | flags_out);
+	mb->shift_by_register.dest_reg = dest_reg;
+	mb->shift_by_register.count_reg = count_reg;
+	mb->shift_by_register.temp_count = tempc->mapped_reg_num;
+	mb->shift_by_register.temp1 = temp1->mapped_reg_num;
+	mb->shift_by_register.temp2 = temp2->mapped_reg_num;
+	mb->shift_by_register.temp3 = temp3->mapped_reg_num;
+	mb->shift_by_register.size = size;
+	mb->shift_by_register.type = type;
 
-	//Continue after the exception code
-	comp_ppc_branch_target(0);
+	comp_free_temp_register(tempc);
+	comp_free_temp_register(temp1);
+	comp_free_temp_register(temp2);
+	comp_free_temp_register(temp3);
 }
 
-/**
- * Execute division for two 32 bit registers
- * Parameters:
- *    signed_division - if TRUE then the division is signed, otherwise unsigned
- *    quotient_reg - mapped register for quotient
- *    dividend_reg - mapped register with the dividend
- *    divisor_reg - mapped register with the divisor
- *    check_overflow - if TRUE then the overflow checking will be compiled, otherwise skipped
- *  Note: if the overflow checking is set then the function will set up a branch to the end of the
- *  compiled instruction in case of an overflow happened. The caller must set up the branch target at
- *  the end of the division instruction using #1 as target ID.
- */
-STATIC_INLINE void helper_divide_32_bit(BOOL signed_division, comp_ppc_reg quotient_reg, comp_ppc_reg dividend_reg, comp_ppc_reg divisor_reg, BOOL check_overflow)
+void comp_macroblock_impl_shift_by_register(union comp_compiler_mb_union* mb)
 {
-	//Execute division
-	if (signed_division)
-	{
-		comp_ppc_divwo(quotient_reg, dividend_reg, divisor_reg, TRUE);
-	} else {
-		comp_ppc_divwuo(quotient_reg, dividend_reg, divisor_reg, TRUE);
-	}
+	comp_ppc_reg d = mb->shift_by_register.dest_reg;
+	comp_ppc_reg tc = mb->shift_by_register.temp_count;
+	comp_ppc_reg t1 = mb->shift_by_register.temp1;		//result
+	comp_ppc_reg t2 = mb->shift_by_register.temp2;		//C flag (0/1)
+	comp_ppc_reg t3 = mb->shift_by_register.temp3;		//V flag (0/1)
+	int size = mb->shift_by_register.size;
+	int type = mb->shift_by_register.type;
+	int bits = size * 8;
+	BOOL rox = (type == COMP_SHIFT_ROXL || type == COMP_SHIFT_ROXR);
 
-	//Do we need to check for overflow?
-	if (check_overflow)
+	//Count modulo 64 (the destination register can also be the count register: not changed until the end)
+	comp_ppc_andi(tc, mb->shift_by_register.count_reg, 63);
+
+	if (rox)
 	{
-		//Check for overflow
-		if (signed_division)
+		//Rotation through X: k = count modulo (bits + 1), ROXR by k is ROXL by bits + 1 - k
+		comp_ppc_li(t3, bits + 1);
+		comp_ppc_divwuo(t2, tc, t3, FALSE);
+		comp_ppc_mullw(t2, t2, t3, FALSE);
+		comp_ppc_subf(t3, t2, tc, FALSE);
+		if (type == COMP_SHIFT_ROXR)
 		{
-			//Extend result to 32 bit
-			comp_ppc_extsh(PPCR_SPECTMP_MAPPED, quotient_reg, FALSE);
-
-			//If it is the same as the original then there is no overflow
-			comp_ppc_cmplw(PPCR_CR_TMP1, PPCR_SPECTMP_MAPPED, quotient_reg);
+			comp_ppc_subfic(t3, t3, bits + 1);
+			comp_ppc_cmplwi(PPCR_CR_TMP0, t3, bits + 1);
 		} else {
-			//Extract higher 16 bits
-			comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, quotient_reg, 16, 16, 31, FALSE);
+			comp_ppc_cmplwi(PPCR_CR_TMP0, t3, 0);
+		}
+	}
 
-			//Is it zero?
-			comp_ppc_cmplwi(PPCR_CR_TMP1, PPCR_SPECTMP_MAPPED, 0);
+	//Zero count (zero rotation for ROXL/ROXR): nothing is shifted
+	comp_ppc_bc(PPC_B_CR_TMP0_EQ, 0);
+
+	switch (type)
+	{
+	case COMP_SHIFT_ASL:
+	case COMP_SHIFT_LSL:
+		//Operand at the top of the register, the bits shifted out are lost at the top
+		if (size == 1) comp_ppc_rlwinm(t1, d, 24, 0, 7, FALSE);
+		else if (size == 2) comp_ppc_rlwinm(t1, d, 16, 0, 15, FALSE);
+		else comp_ppc_mr(t1, d, FALSE);
+
+		//C: the last bit shifted out (shifts of 32 and more give 0)
+		comp_ppc_addi(t3, tc, -1);
+		comp_ppc_slw(t2, t1, t3, FALSE);
+		comp_ppc_rlwinm(t2, t2, 1, 31, 31, FALSE);
+
+		if (type == COMP_SHIFT_ASL)
+		{
+			//V: the top count + 1 bits are not all the same, i.e. leading zeros of
+			//(operand ^ sign) <= min(count, 31)
+			comp_ppc_srawi(PPCR_SPECTMP_MAPPED, t1, 31, FALSE);
+			comp_ppc_xor(PPCR_SPECTMP_MAPPED, t1, PPCR_SPECTMP_MAPPED, FALSE);
+			comp_ppc_cntlzw(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, FALSE);
+			comp_ppc_rlwinm(t3, tc, 27, 31, 31, FALSE);
+			comp_ppc_neg(t3, t3, FALSE);
+			comp_ppc_or(t3, t3, tc, FALSE);
+			comp_ppc_andi(t3, t3, 31);
+			comp_ppc_subf(t3, PPCR_SPECTMP_MAPPED, t3, FALSE);
+			comp_ppc_rlwinm(t3, t3, 1, 31, 31, FALSE);
+			comp_ppc_xori(t3, t3, 1);
+		} else {
+			comp_ppc_li(t3, 0);
 		}
 
-		//Skip setting V flag and leaving early
-		comp_ppc_bc(PPC_B_CR_TMP1_EQ, 0);
+		//Shift, then back to the bottom of the register
+		comp_ppc_slw(t1, t1, tc, FALSE);
+		if (size == 1) comp_ppc_rlwinm(t1, t1, 8, 24, 31, FALSE);
+		else if (size == 2) comp_ppc_rlwinm(t1, t1, 16, 16, 31, FALSE);
+		break;
 
-		//Set V and N flags (again: N flag supposed to be undefined, but the interpretive sets it)
-		comp_ppc_oris(PPCR_FLAGS_MAPPED, PPCR_FLAGS_MAPPED, (1 << (PPCR_FLAG_V - 16)) | (1 << (PPCR_FLAG_N - 16)));
+	case COMP_SHIFT_LSR:
+		//Zero extended operand, C: the last bit shifted out
+		if (size == 1) comp_ppc_rlwinm(t1, d, 0, 24, 31, FALSE);
+		else if (size == 2) comp_ppc_rlwinm(t1, d, 0, 16, 31, FALSE);
+		else comp_ppc_mr(t1, d, FALSE);
+		comp_ppc_addi(t3, tc, -1);
+		comp_ppc_srw(t2, t1, t3, FALSE);
+		comp_ppc_andi(t2, t2, 1);
+		comp_ppc_srw(t1, t1, tc, FALSE);
+		comp_ppc_li(t3, 0);
+		break;
 
-		//Leave the instruction without any other changes
-		comp_ppc_b(0, 1);
+	case COMP_SHIFT_ASR:
+		//Sign extended operand, C: the last bit shifted out
+		if (size == 1) comp_ppc_extsb(t1, d, FALSE);
+		else if (size == 2) comp_ppc_extsh(t1, d, FALSE);
+		else comp_ppc_mr(t1, d, FALSE);
+		comp_ppc_addi(t3, tc, -1);
+		comp_ppc_sraw(t2, t1, t3, FALSE);
+		comp_ppc_andi(t2, t2, 1);
+		comp_ppc_sraw(t1, t1, tc, FALSE);
+		comp_ppc_li(t3, 0);
+		break;
 
-		//Continue
-		comp_ppc_branch_target(0);
+	case COMP_SHIFT_ROL:
+	case COMP_SHIFT_ROR:
+		//Repeat the byte/word in the whole register: a 32 bit rotation rotates each copy
+		if (size == 1)
+		{
+			comp_ppc_rlwinm(t1, d, 0, 24, 31, FALSE);
+			comp_ppc_rlwimi(t1, t1, 8, 16, 23, FALSE);
+			comp_ppc_rlwimi(t1, t1, 16, 0, 15, FALSE);
+		} else if (size == 2) {
+			comp_ppc_rlwinm(t1, d, 0, 16, 31, FALSE);
+			comp_ppc_rlwimi(t1, t1, 16, 0, 15, FALSE);
+		} else {
+			comp_ppc_mr(t1, d, FALSE);
+		}
+
+		if (type == COMP_SHIFT_ROL)
+		{
+			//C: the lowest bit of the result
+			comp_ppc_rlwnm(t1, t1, tc, 0, 31, FALSE);
+			comp_ppc_andi(t2, t1, 1);
+		} else {
+			//Rotate right = rotate left by -count, C: the highest bit of the result
+			comp_ppc_neg(t3, tc, FALSE);
+			comp_ppc_rlwnm(t1, t1, t3, 0, 31, FALSE);
+			comp_ppc_rlwinm(t2, t1, (33 - bits) & 31, 31, 31, FALSE);
+		}
+		comp_ppc_li(t3, 0);
+		break;
+
+	case COMP_SHIFT_ROXL:
+	case COMP_SHIFT_ROXR:
+		//Rotate left by k (1..bits) through X:
+		//result = (v << k) | (X << (k - 1)) | (v >> (bits + 1 - k)), new X = C = bit (bits - k) of v
+		if (size == 1) comp_ppc_rlwinm(t1, d, 0, 24, 31, FALSE);
+		else if (size == 2) comp_ppc_rlwinm(t1, d, 0, 16, 31, FALSE);
+		else comp_ppc_mr(t1, d, FALSE);
+		comp_ppc_rlwinm(t2, PPCR_FLAGS_MAPPED, 27, 31, 31, FALSE);
+
+		comp_ppc_slw(tc, t1, t3, FALSE);
+		comp_ppc_addi(PPCR_SPECTMP_MAPPED, t3, -1);
+		comp_ppc_slw(PPCR_SPECTMP_MAPPED, t2, PPCR_SPECTMP_MAPPED, FALSE);
+		comp_ppc_or(tc, tc, PPCR_SPECTMP_MAPPED, FALSE);
+		comp_ppc_subfic(PPCR_SPECTMP_MAPPED, t3, bits + 1);
+		comp_ppc_srw(PPCR_SPECTMP_MAPPED, t1, PPCR_SPECTMP_MAPPED, FALSE);
+		comp_ppc_or(tc, tc, PPCR_SPECTMP_MAPPED, FALSE);
+		comp_ppc_subfic(PPCR_SPECTMP_MAPPED, t3, bits);
+		comp_ppc_srw(PPCR_SPECTMP_MAPPED, t1, PPCR_SPECTMP_MAPPED, FALSE);
+		comp_ppc_andi(t2, PPCR_SPECTMP_MAPPED, 1);
+		comp_ppc_mr(t1, tc, FALSE);
+		comp_ppc_li(t3, 0);
+		break;
 	}
 
-	//Save N and Z flags
-#ifdef _ARCH_PWR4
-	comp_ppc_mfocrf(PPCR_CR_TMP0, PPCR_SPECTMP_MAPPED);
-#else
-	comp_ppc_mfcr(PPCR_SPECTMP_MAPPED);
-#endif
-	comp_ppc_rlwimi(PPCR_FLAGS_MAPPED, PPCR_SPECTMP_MAPPED, 0, 0, 2, FALSE);
+	//X = C for a non-zero count (not for ROL/ROR)
+	if (type != COMP_SHIFT_ROL && type != COMP_SHIFT_ROR)
+	{
+		comp_ppc_rlwimi(PPCR_FLAGS_MAPPED, t2, 5, 26, 26, FALSE);
+	}
+	comp_ppc_b(0, 1);
+
+	//Zero count: the operand is unchanged, C cleared (ROXL/ROXR: C = X), V cleared, X unchanged
+	comp_ppc_branch_target(0);
+	comp_ppc_mr(t1, d, FALSE);
+	if (rox)
+		comp_ppc_rlwinm(t2, PPCR_FLAGS_MAPPED, 27, 31, 31, FALSE);
+	else
+		comp_ppc_li(t2, 0);
+	comp_ppc_li(t3, 0);
+
+	comp_ppc_branch_target(1);
+
+	//Insert the result into the destination, N and Z from the result
+	if (size == 1)
+	{
+		comp_ppc_rlwimi(d, t1, 0, 24, 31, FALSE);
+		comp_ppc_extsb(PPCR_SPECTMP_MAPPED, t1, TRUE);
+	} else if (size == 2) {
+		comp_ppc_rlwimi(d, t1, 0, 16, 31, FALSE);
+		comp_ppc_extsh(PPCR_SPECTMP_MAPPED, t1, TRUE);
+	} else {
+		comp_ppc_mr(d, t1, FALSE);
+		comp_ppc_mr(PPCR_SPECTMP_MAPPED, t1, TRUE);
+	}
+	helper_save_nz_flags_from_cr0();
+
+	//C and V
+	comp_ppc_rlwimi(PPCR_FLAGS_MAPPED, t2, 21, 10, 10, FALSE);
+	comp_ppc_rlwimi(PPCR_FLAGS_MAPPED, t3, 22, 9, 9, FALSE);
 }
 
 /**
@@ -3068,63 +3242,40 @@ void comp_macroblock_impl_add_decimal(union comp_compiler_mb_union* mb)
 	comp_ppc_reg output_reg = mb->three_regs_opcode.output_reg;
 	comp_ppc_reg temp_reg = mb->three_regs_opcode.temp_reg;
 
-	//Copy lower decimal digit from source to the spec temp
-	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xf);
+	/* Same as the interpreter (WinUAE):
+	 * lo = (src & 0xf) + (dst & 0xf) + X; newv = (src & 0xf0) + (dst & 0xf0) + lo;
+	 * if (lo > 9) newv += 6; C = (newv & 0x3f0) > 0x90; if (C) newv += 0x60; */
 
-	//Copy lower decimal digit from output to the temp reg
+	//temp = lo
 	comp_ppc_andi(temp_reg, output_reg, 0xf);
-
-	//Summarize the digits from the registers and the X flag
+	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xf);
 	comp_ppc_add(temp_reg, temp_reg, PPCR_SPECTMP_MAPPED, FALSE);
 	comp_ppc_add(temp_reg, temp_reg, xflag_reg, FALSE);
 
-	//Copy higher decimal digit from source to the provided temp
-	comp_ppc_andi(xflag_reg, input_reg, 0xf0);
+	//xflag = newv
+	comp_ppc_andi(xflag_reg, output_reg, 0xf0);
+	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xf0);
+	comp_ppc_add(xflag_reg, xflag_reg, PPCR_SPECTMP_MAPPED, FALSE);
+	comp_ppc_add(xflag_reg, xflag_reg, temp_reg, FALSE);
 
-	//Is the summary result lower digit lower than 10?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 10);
-
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by adding 6
-	comp_ppc_addi(temp_reg, temp_reg, 6);
-
-	//Increment the higher decimal digit (carry over)
-	comp_ppc_addi(xflag_reg, xflag_reg, 0x10);
-
-	//Continue here when there was no carry over
+	//lo > 9: adjust the low digit
+	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 9);
+	comp_ppc_bc(PPC_B_CR_TMP0_LE, 0);
+	comp_ppc_addi(xflag_reg, xflag_reg, 6);
 	comp_ppc_branch_target(0);
 
-	//Insert the lower decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 28, 31, FALSE);
-
-	//Copy higher decimal digit from output to the temp reg
-	comp_ppc_andi(temp_reg, output_reg, 0xf0);
-
-	//Summarize higher decimal digits
-	comp_ppc_add(temp_reg, temp_reg, xflag_reg, FALSE);
-
-	//Clear carry flag (returned in xflag_reg)
-	comp_ppc_li(xflag_reg, 0);
-
-	//Is the summary result lower digit lower than 0xa0?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 0xa0);
-
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by adding 0x60
-	comp_ppc_addi(temp_reg, temp_reg, 0x60);
-
-	//Set carry flag (returned in xflag_reg)
-	comp_ppc_li(xflag_reg, 1);
-
-	//Continue here when there was no carry over
+	//Carry: adjust the high digit, temp = C
+	comp_ppc_andi(temp_reg, xflag_reg, 0x3f0);
+	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 0x90);
+	comp_ppc_li(temp_reg, 0);
+	comp_ppc_bc(PPC_B_CR_TMP0_LE, 0);
+	comp_ppc_addi(xflag_reg, xflag_reg, 0x60);
+	comp_ppc_li(temp_reg, 1);
 	comp_ppc_branch_target(0);
 
-	//Insert the higher decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 24, 27, FALSE);
+	//Insert the result byte into the destination, return C
+	comp_ppc_rlwimi(output_reg, xflag_reg, 0, 24, 31, FALSE);
+	comp_ppc_mr(xflag_reg, temp_reg, FALSE);
 }
 
 /**
@@ -3157,63 +3308,47 @@ void comp_macroblock_impl_sub_decimal(union comp_compiler_mb_union* mb)
 	comp_ppc_reg output_reg = mb->three_regs_opcode.output_reg;
 	comp_ppc_reg temp_reg = mb->three_regs_opcode.temp_reg;
 
-	//Copy lower decimal digit from source to the spec temp
-	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xf);
+	/* Same as the interpreter (WinUAE), with w = (dst & 0xff) - (src & 0xff) - X:
+	 * lo = (dst & 0xf) - (src & 0xf) - X; newv = w; bcd = 0;
+	 * if (lo < 0) { newv -= 6; bcd = 6; } if (w < 0) newv -= 0x60;
+	 * C = (w - bcd) < 0 */
 
-	//Copy lower decimal digit from output to the temp reg
-	comp_ppc_andi(temp_reg, output_reg, 0xf);
-
-	//Subtract the source digits and the X flag from the destination register
+	//temp = w
+	comp_ppc_andi(temp_reg, output_reg, 0xff);
+	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xff);
 	comp_ppc_subf(temp_reg, PPCR_SPECTMP_MAPPED, temp_reg, FALSE);
 	comp_ppc_subf(temp_reg, xflag_reg, temp_reg, FALSE);
 
-	//Copy higher decimal digit from source to the provided temp
-	comp_ppc_andi(xflag_reg, input_reg, 0xf0);
+	//xflag = lo
+	comp_ppc_andi(PPCR_SPECTMP_MAPPED, input_reg, 0xf);
+	comp_ppc_add(xflag_reg, xflag_reg, PPCR_SPECTMP_MAPPED, FALSE);
+	comp_ppc_andi(PPCR_SPECTMP_MAPPED, output_reg, 0xf);
+	comp_ppc_subf(xflag_reg, xflag_reg, PPCR_SPECTMP_MAPPED, FALSE);
 
-	//Is the subtraction result lower digit lower than 10?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 10);
+	//spec temp = w
+	comp_ppc_mr(PPCR_SPECTMP_MAPPED, temp_reg, FALSE);
 
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by subtracting 6
-	comp_ppc_addi(temp_reg, temp_reg, -6);
-
-	//Increment the source higher decimal digit (carry over)
-	comp_ppc_addi(xflag_reg, xflag_reg, 0x10);
-
-	//Continue here when there was no carry over
-	comp_ppc_branch_target(0);
-
-	//Insert the lower decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 28, 31, FALSE);
-
-	//Copy higher decimal digit from output to the temp reg
-	comp_ppc_andi(temp_reg, output_reg, 0xf0);
-
-	//Subtract higher decimal digits
-	comp_ppc_subf(temp_reg, xflag_reg, temp_reg, FALSE);
-
-	//Clear carry flag (returned in xflag_reg)
+	//lo < 0: adjust the low digit
+	comp_ppc_mr(xflag_reg, xflag_reg, TRUE);
 	comp_ppc_li(xflag_reg, 0);
-
-	//Is the subtraction result lower digit lower than 0xa0?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 0xa0);
-
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by subtracting 0x60
-	comp_ppc_addi(temp_reg, temp_reg, -0x60);
-
-	//Set carry flag (returned in xflag_reg)
-	comp_ppc_li(xflag_reg, 1);
-
-	//Continue here when there was no carry over
+	comp_ppc_bc(PPC_B_CR_TMP0_GE, 0);
+	comp_ppc_addi(temp_reg, temp_reg, -6);
 	comp_ppc_branch_target(0);
 
-	//Insert the higher decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 24, 27, FALSE);
+	//C = (w - bcd) < 0
+	comp_ppc_mr(temp_reg, temp_reg, TRUE);
+	comp_ppc_bc(PPC_B_CR_TMP0_GE, 0);
+	comp_ppc_li(xflag_reg, 1);
+	comp_ppc_branch_target(0);
+
+	//w < 0: adjust the high digit
+	comp_ppc_mr(PPCR_SPECTMP_MAPPED, PPCR_SPECTMP_MAPPED, TRUE);
+	comp_ppc_bc(PPC_B_CR_TMP0_GE, 0);
+	comp_ppc_addi(temp_reg, temp_reg, -0x60);
+	comp_ppc_branch_target(0);
+
+	//Insert the result byte into the destination (C is in xflag)
+	comp_ppc_rlwimi(output_reg, temp_reg, 0, 24, 31, FALSE);
 }
 
 /**
@@ -3244,55 +3379,34 @@ void comp_macroblock_impl_negate_decimal(union comp_compiler_mb_union* mb)
 	comp_ppc_reg output_reg = mb->three_regs_opcode.output_reg;
 	comp_ppc_reg temp_reg = mb->three_regs_opcode.temp_reg;
 
-	//Copy lower decimal digit from output to the temp reg
+	/* Same as the interpreter (WinUAE):
+	 * lo = -(dst & 0xf) - X; if (lo != 0) lo -= 6; newv = -(dst & 0xf0) + lo;
+	 * C = (newv & 0x1f0) > 0x90; if (C) newv -= 0x60; */
+
+	//temp = lo
 	comp_ppc_andi(temp_reg, output_reg, 0xf);
+	comp_ppc_add(temp_reg, temp_reg, xflag_reg, FALSE);
+	comp_ppc_neg(temp_reg, temp_reg, TRUE);
 
-	//Subtract destination digit and the X flag from zero
-	comp_ppc_add(temp_reg, xflag_reg, temp_reg, FALSE);
-	comp_ppc_subfic(temp_reg, temp_reg, 0);
-
-	//Copy higher decimal digit from destination to the provided temp
-	comp_ppc_andi(xflag_reg, output_reg, 0xf0);
-
-	//Is the subtraction result lower digit lower than 10?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 10);
-
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by subtracting 6
+	//lo != 0: adjust the low digit
+	comp_ppc_bc(PPC_B_CR_TMP0_EQ, 0);
 	comp_ppc_addi(temp_reg, temp_reg, -6);
-
-	//Increment the destination higher decimal digit (carry over)
-	comp_ppc_addi(xflag_reg, xflag_reg, 0x10);
-
-	//Continue here when there was no carry over
 	comp_ppc_branch_target(0);
 
-	//Insert the lower decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 28, 31, FALSE);
+	//xflag = newv
+	comp_ppc_andi(xflag_reg, output_reg, 0xf0);
+	comp_ppc_subf(xflag_reg, xflag_reg, temp_reg, FALSE);
 
-	//Subtract higher decimal digits from zero
-	comp_ppc_subfic(temp_reg, xflag_reg, 0);
-
-	//Clear carry flag (returned in xflag_reg)
-	comp_ppc_li(xflag_reg, 0);
-
-	//Is the subtraction result lower digit lower than 0xa0?
-	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 0xa0);
-
-	//Then skip the carry over processing
-	comp_ppc_bc(PPC_B_CR_TMP0_LT, 0);
-
-	//Adjust decimal digit by subtracting 0x60
-	comp_ppc_addi(temp_reg, temp_reg, -0x60);
-
-	//Set carry flag (returned in xflag_reg)
-	comp_ppc_li(xflag_reg, 1);
-
-	//Continue here when there was no carry over
+	//Carry: adjust the high digit, temp = C
+	comp_ppc_andi(temp_reg, xflag_reg, 0x1f0);
+	comp_ppc_cmplwi(PPCR_CR_TMP0, temp_reg, 0x90);
+	comp_ppc_li(temp_reg, 0);
+	comp_ppc_bc(PPC_B_CR_TMP0_LE, 0);
+	comp_ppc_addi(xflag_reg, xflag_reg, -0x60);
+	comp_ppc_li(temp_reg, 1);
 	comp_ppc_branch_target(0);
 
-	//Insert the higher decimal digit into the destination
-	comp_ppc_rlwimi(output_reg, temp_reg, 0, 24, 27, FALSE);
+	//Insert the result byte into the destination, return C
+	comp_ppc_rlwimi(output_reg, xflag_reg, 0, 24, 31, FALSE);
+	comp_ppc_mr(xflag_reg, temp_reg, FALSE);
 }

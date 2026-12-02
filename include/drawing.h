@@ -225,6 +225,9 @@ extern uae_u8 *real_bplpt[8];
 /* Functions in drawing.c.  */
 extern int coord_native_to_amiga_y (int);
 extern int coord_native_to_amiga_x (int);
+extern int coord_native_to_amiga_checked (int x, int y, int *ax, int *ay);
+extern int coord_amiga_to_native_x (int);
+extern int coord_amiga_to_native_y (int);
 
 extern void record_diw_line (int first, int last);
 extern void hardware_line_completed (int lineno);

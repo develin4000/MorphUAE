@@ -8,6 +8,8 @@
 #include "compemu.h"
 #include "uae_endian.h"
 #include "gui.h"
+#include "compemu_macroblocks.h"
+#include "comptbl.h"
 #include "compemu_compiler.h"
 #include "compemu_macroblocks.h"
 
@@ -119,6 +121,9 @@ uae_u8* compiled_branch_target[MAX_BRANCH_SCHEDULE];
  * Actually compiled m68k instruction location
  */
 uae_u16* compiled_m68k_location;
+
+//History item of the instruction being compiled
+static const cpu_history* compiled_history;
 
 /**
  * When this flag becomes TRUE then the block compiling cycle is aborted and the block
@@ -648,6 +653,7 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 
 			//Set actually compiled M68k instruction pointer
 			compiled_m68k_location = (uae_u16*) pc_hist[i].pc;
+			compiled_history = &pc_hist[i];
 
 			uae_u16 opcode = do_get_mem_word(pc_hist[i].location);
 
@@ -3186,6 +3192,62 @@ void comp_ppc_exception(uae_u8 level, comp_exception_data* exception_data)
 	comp_ppc_return_from_block(scaled_cycles(50000));
 }
 
+void comp_set_exception_instruction(comp_exception_data* exception_data, int size)
+{
+	uae_u16 opcode = do_get_mem_word(compiled_history->location);
+	int mode = (opcode >> 3) & 7;
+
+	exception_data->instr_address = (uae_u32) compiled_history->pc;
+	exception_data->instr_location = (uae_u32) compiled_history->location;
+	exception_data->opcode = opcode;
+
+	//The source (An)+ or -(An) was already applied to the register by the compiled code,
+	//the interpreter would do it again
+	exception_data->undo_areg = -1;
+	exception_data->undo_value = 0;
+	if (mode == 3 || mode == 4)
+	{
+		//Byte steps are 2 for A7
+		int step = (size == 1 && (opcode & 7) == 7) ? 2 : size;
+		exception_data->undo_areg = opcode & 7;
+		exception_data->undo_value = mode == 3 ? -step : step;
+	}
+}
+
+/* Compiles the execution of the current instruction by the interpreter, then
+ * leaves the block: for the rare cases that are not worth compiling exactly
+ * (e.g. division by zero or overflow, with their undefined flags).
+ * Nothing must have been changed for the instruction before this code.
+ * Parameters:
+ *   exception_data - mapped registers and the instruction (see comp_set_exception_instruction())
+ */
+void comp_ppc_interpret_and_leave(comp_exception_data* exception_data)
+{
+	//Write back the changed mapped registers and the flags, the interpreter works on the Regs structure
+	comp_ppc_save_mapped_registers_from_list(exception_data->mapped_regs);
+	comp_ppc_save_flags();
+
+	//Undo the (An)+/-(An) of the source operand
+	if (exception_data->undo_areg >= 0)
+	{
+		int offset = (8 + exception_data->undo_areg) * 4;
+		comp_ppc_lwz(PPCR_PARAM1_MAPPED, offset, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_addi(PPCR_PARAM1_MAPPED, PPCR_PARAM1_MAPPED, exception_data->undo_value);
+		comp_ppc_stw(PPCR_PARAM1_MAPPED, offset, PPCR_REGS_BASE_MAPPED);
+	}
+
+	//PC points to the instruction itself
+	comp_ppc_load_pc(exception_data->instr_address, exception_data->instr_location);
+
+	//Call the interpreter: R3 - opcode, R4 - Regs structure address
+	comp_ppc_liw(PPCR_PARAM1_MAPPED, exception_data->opcode);
+	comp_ppc_mr(PPCR_PARAM2_MAPPED, PPCR_REGS_BASE_MAPPED, FALSE);
+	comp_ppc_call(PPCR_SPECTMP_MAPPED, (uae_uintptr) cpufunctbl[exception_data->opcode]);
+
+	//Leave the block: the registers and flags are in the Regs structure now
+	comp_ppc_return_from_block(scaled_cycles(50000));
+}
+
 /* Compiles store instructions for each 68k register in the list
  * which was mapped to a PowerPC register.
  * Parameters:
@@ -3268,6 +3330,10 @@ int comp_signed_divide_64_bit(uae_s32 divisor,  uae_u32 dividend_high_regnum, ua
 
 	uae_s64 dividend64 = ((uae_s64)(uae_s32)regs.regs[dividend_high_regnum]) << 32 | regs.regs[dividend_low_regnum];
 
+	//INT64_MIN / -1 would overflow on the host, the 32 bit quotient is out of range anyway
+	if (divisor64 == -1 && dividend64 == (uae_s64)UVAL64(0x8000000000000000))
+		return 1;
+
 	quotient64 = dividend64 / divisor64;
 
 	int overflow = ((quotient64 & UVAL64(0xffffffff80000000)) != 0
@@ -3276,8 +3342,9 @@ int comp_signed_divide_64_bit(uae_s32 divisor,  uae_u32 dividend_high_regnum, ua
 	if (!overflow)
 	{
 		//Modify emulated registers only if there was no overflow
-		regs.regs[dividend_low_regnum] = (uae_u32) quotient64 & 0xffffffffu;
+		//Remainder first: the quotient wins if both are the same register (as the interpreter)
 		regs.regs[dividend_high_regnum] = (uae_u32) (dividend64 % divisor64) & 0xffffffffu;
+		regs.regs[dividend_low_regnum] = (uae_u32) quotient64 & 0xffffffffu;
 	}
 
 	return overflow;
@@ -3307,8 +3374,9 @@ int comp_unsigned_divide_64_bit(uae_u32 divisor, uae_u32 dividend_high_regnum, u
 	if (!overflow)
 	{
 		//Modify emulated registers only if there was no overflow
-		regs.regs[dividend_low_regnum] = (uae_u32) quotient64 & 0xffffffffu;
+		//Remainder first: the quotient wins if both are the same register (as the interpreter)
 		regs.regs[dividend_high_regnum] = (uae_u32) (dividend64 % divisor64) & 0xffffffffu;
+		regs.regs[dividend_low_regnum] = (uae_u32) quotient64 & 0xffffffffu;
 	}
 
 	return overflow;

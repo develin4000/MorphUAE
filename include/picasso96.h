@@ -519,6 +519,7 @@ extern uae_u32 picasso_SetColorArray          (struct regstruct *regs) REGPARAM;
 extern uae_u32 picasso_SetSwitch              (struct regstruct *regs) REGPARAM;
 extern uae_u32 picasso_FindCard               (struct regstruct *regs) REGPARAM;
 extern uae_u32 picasso_InitCard               (struct regstruct *regs) REGPARAM;
+extern void picasso96_install_traps (void);
 extern uae_u32 picasso_BlitPlanar2Chunky      (struct regstruct *regs) REGPARAM;
 extern uae_u32 picasso_BlitPlanar2Direct      (struct regstruct *regs) REGPARAM;
 extern uae_u32 picasso_BlitTemplate           (struct regstruct *regs) REGPARAM;
@@ -567,6 +568,9 @@ extern void gfx_set_picasso_baseaddr (uaecptr);
 extern void gfx_set_picasso_state (int on);
 extern uae_u8 *gfx_lock_picasso (void);
 extern void gfx_unlock_picasso (void);
+/* Host: convert/present the lines reported through DX_Invalidate(). Called
+ * once per vertical blank while the Picasso96 screen is shown. */
+extern void gfx_flush_picasso (void);
 extern int picasso_display_mode_index (uae_u32 x, uae_u32 y, uae_u32 d);
 extern int picasso_nr_resolutions (void);
 extern void picasso_clip_mouse (int *, int *);

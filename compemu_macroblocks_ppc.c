@@ -658,7 +658,7 @@ void comp_addr_pre_indAcp_dest(const cpu_history* history, struct comptbl* props
 void comp_addr_pre_indPCcp_dest(const cpu_history* history, struct comptbl* props) REGPARAM
 {
 	//Load the current PC to the address variable
-	uae_u32 address = COMP_GET_CURRENT_PC - (uae_u32)history->location;
+	uae_u32 address = COMP_GET_CURRENT_PC;
 
 	//Map registers
 	helper_allocate_2_ax_dest_mem_regs(props, FALSE);
@@ -3148,7 +3148,7 @@ void comp_opcode_TAS2REG(const cpu_history* history, struct comptbl* props) REGP
 	helper_check_nz_clear_cv_flags();
 
 	//Set highest bit of the lowest byte in source register
-	comp_macroblock_push_or_high_register_imm(
+	comp_macroblock_push_or_low_register_imm(
 			output_dep,
 			output_dep,
 			dest_reg->mapped_reg_num,
@@ -3158,7 +3158,8 @@ void comp_opcode_TAS2REG(const cpu_history* history, struct comptbl* props) REGP
 void comp_opcode_ASLIMM2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
 	int size = props->size;
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
+	comp_tmp_reg* tmpreg;
+	comp_tmp_reg* vtmpreg;
 	comp_tmp_reg* src_tmpreg;
 
 	//Value 0 means value 8
@@ -3171,18 +3172,18 @@ void comp_opcode_ASLIMM2REG(const cpu_history* history, struct comptbl* props) R
 	//TODO: this could be managed by using the immediate directly
 	src_tmpreg = helper_allocate_tmp_reg_with_init(src_immediate);
 
-	//Extract V flag
-	comp_macroblock_push_arithmetic_left_shift_extract_v_flag(
-			output_dep | src_tmpreg->reg_usage_mapping,
-			dest_reg->mapped_reg_num,
-			src_tmpreg->mapped_reg_num,
-			tmpreg->mapped_reg_num);
-
-	comp_free_temp_register(src_tmpreg);
-	comp_free_temp_register(tmpreg);
-
 	if (size == 4)
 	{
+		//Extract V flag
+		vtmpreg = helper_allocate_tmp_reg();
+		comp_macroblock_push_arithmetic_left_shift_extract_v_flag(
+				output_dep | src_tmpreg->reg_usage_mapping,
+				dest_reg->mapped_reg_num,
+				src_tmpreg->mapped_reg_num,
+				vtmpreg->mapped_reg_num);
+		comp_free_temp_register(src_tmpreg);
+		comp_free_temp_register(vtmpreg);
+
 		//Shifting to the left
 		comp_macroblock_push_rotate_and_mask_bits(
 				output_dep,
@@ -3192,7 +3193,8 @@ void comp_opcode_ASLIMM2REG(const cpu_history* history, struct comptbl* props) R
 				src_immediate,
 				0, 31 - src_immediate, TRUE);
 	} else {
-		//Prepare the source for arithmetic operation
+		//Prepare the source for arithmetic operation: the byte or word is
+		//in the highest bits, the rest is zero
 		if (size == 2)
 		{
 			tmpreg = helper_pre_word(output_dep, dest_reg);
@@ -3200,16 +3202,37 @@ void comp_opcode_ASLIMM2REG(const cpu_history* history, struct comptbl* props) R
 			tmpreg = helper_pre_byte(output_dep, dest_reg);
 		}
 
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits(
-				tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+		//Extract V flag from the byte or word (not from the whole register)
+		vtmpreg = helper_allocate_tmp_reg();
+		comp_macroblock_push_arithmetic_left_shift_extract_v_flag(
+				tmpreg->reg_usage_mapping | src_tmpreg->reg_usage_mapping,
 				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				src_immediate,
-				0,
-				size == 2 ? 15 - src_immediate : 7 - src_immediate,
-				TRUE);
+				src_tmpreg->mapped_reg_num,
+				vtmpreg->mapped_reg_num);
+		comp_free_temp_register(src_tmpreg);
+		comp_free_temp_register(vtmpreg);
+
+		if (src_immediate >= size * 8)
+		{
+			//ASL.B #8: the result is zero (the rotation mask would be empty)
+			comp_macroblock_push_and_low_register_imm(
+					tmpreg->reg_usage_mapping,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					tmpreg->mapped_reg_num,
+					0);
+		} else {
+			//Shifting to the left
+			comp_macroblock_push_rotate_and_mask_bits(
+					tmpreg->reg_usage_mapping,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					tmpreg->mapped_reg_num,
+					src_immediate,
+					0,
+					size == 2 ? 15 - src_immediate : 7 - src_immediate,
+					TRUE);
+		}
 
 		//Copy result to the destination register
 		if (size == 2)
@@ -3225,73 +3248,14 @@ void comp_opcode_ASLIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_ASLREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-	int modulo = (8  * size) - 1;
-
-	//Modulo for shift register
-	comp_macroblock_push_and_low_register_imm(
-			input_dep,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
-			src_reg->mapped_reg_num,
-			modulo);
-
-	//Extract C and X flag, clear V flag
-	helper_extract_cx_clear_v_flags(output_dep | shiftreg->reg_usage_mapping, dest_reg, shiftreg, TRUE);
-
-	//Extract V flag
-	comp_macroblock_push_arithmetic_left_shift_extract_v_flag(
-			output_dep | shiftreg->reg_usage_mapping,
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
 			dest_reg->mapped_reg_num,
-			shiftreg->mapped_reg_num,
-			tmpreg->mapped_reg_num);
-
-	comp_free_temp_register(tmpreg);
-
-	if (size == 4)
-	{
-		//Shifting to the left
-		comp_macroblock_push_logic_shift_left_register_register(
-				output_dep | shiftreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				TRUE);
-	} else {
-		//Prepare the source for arithmetic operation
-		if (size == 2)
-		{
-			tmpreg = helper_pre_word(output_dep, dest_reg);
-		} else {
-			tmpreg = helper_pre_byte(output_dep, dest_reg);
-		}
-
-		//Shifting to the left
-		comp_macroblock_push_logic_shift_left_register_register(
-				tmpreg->reg_usage_mapping | shiftreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				TRUE);
-
-		//Copy result to the destination register
-		if (size == 2)
-		{
-			helper_post_word(output_dep, tmpreg, dest_reg);
-		} else {
-			helper_post_byte(output_dep, tmpreg, dest_reg);
-		}
-	}
-
-	//Free shift reg
-	helper_free_tmp_reg(shiftreg);
-
-	//Check flags
-	helper_check_nz_flags();
+			src_reg->mapped_reg_num,
+			props->size,
+			COMP_SHIFT_ASL);
 }
 void comp_opcode_ASLMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -3306,12 +3270,15 @@ void comp_opcode_ASLMEM(const cpu_history* history, struct comptbl* props) REGPA
 	//Extract C and X flag
 	helper_extract_cx_clear_nzv_flags(dest_tmpreg->reg_usage_mapping, dest_tmpreg, (2 * 8) - 1);
 
+	//Prepare the source for arithmetic operation
+	helper_pre_word_no_alloc(dest_tmpreg->reg_usage_mapping, dest_tmpreg->mapped_reg_num);
+
 	//Load the shifting into a temp register
 	//TODO: this could be managed by using the immediate directly
 	comp_tmp_reg* src_tmpreg = helper_allocate_tmp_reg_with_init(1);
 	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
 
-	//Extract V flag
+	//Extract V flag (from the word, which is in the highest bits now)
 	comp_macroblock_push_arithmetic_left_shift_extract_v_flag(
 			dest_tmpreg->reg_usage_mapping | src_tmpreg->reg_usage_mapping,
 			dest_tmpreg->mapped_reg_num,
@@ -3320,9 +3287,6 @@ void comp_opcode_ASLMEM(const cpu_history* history, struct comptbl* props) REGPA
 
 	comp_free_temp_register(src_tmpreg);
 	comp_free_temp_register(tmpreg);
-
-	//Prepare the source for arithmetic operation
-	helper_pre_word_no_alloc(dest_tmpreg->reg_usage_mapping, dest_tmpreg->mapped_reg_num);
 
 	//Shifting to the left
 	comp_macroblock_push_rotate_and_mask_bits(
@@ -3416,77 +3380,14 @@ void comp_opcode_ASRIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_ASRREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-	int modulo = (8  * size) - 1;
-
-	//Modulo for shift register
-	comp_macroblock_push_and_low_register_imm(
-			input_dep,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
 			src_reg->mapped_reg_num,
-			modulo);
-
-	//Subtract shift register from 32 to reverse direction of shifting for the C flag extraction
-	comp_macroblock_push_sub_register_from_immediate(
-			shiftreg->reg_usage_mapping,
-			tmpreg->reg_usage_mapping,
-			tmpreg->mapped_reg_num,
-			shiftreg->mapped_reg_num,
-			32);
-
-	//Extract C and X flag, always clear V
-	helper_extract_cx_clear_v_flags(output_dep | tmpreg->reg_usage_mapping, dest_reg, tmpreg, FALSE);
-
-	comp_free_temp_register(tmpreg);
-
-	if (size == 4)
-	{
-		//Shifting to the right
-		comp_macroblock_push_arithmetic_shift_right_register_register(
-				output_dep | shiftreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				TRUE);
-	} else {
-		//Prepare the source for arithmetic operation
-		if (size == 2)
-		{
-			tmpreg = helper_pre_word(output_dep, dest_reg);
-		} else {
-			tmpreg = helper_pre_byte(output_dep, dest_reg);
-		}
-
-		//Shifting to the right
-		comp_macroblock_push_arithmetic_shift_right_register_register(
-				tmpreg->reg_usage_mapping | shiftreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				FALSE);
-
-		//Copy result to the destination register
-		if (size == 2)
-		{
-			helper_post_word(output_dep, tmpreg, dest_reg);
-		    comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			helper_post_byte(output_dep, tmpreg, dest_reg);
-		    comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	//Free shift reg
-	helper_free_tmp_reg(shiftreg);
-
-	//Check flags
-	helper_check_nz_flags();
+			props->size,
+			COMP_SHIFT_ASR);
 }
 void comp_opcode_ASRMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -3556,16 +3457,27 @@ void comp_opcode_LSLIMM2REG(const cpu_history* history, struct comptbl* props) R
 			tmpreg = helper_pre_byte(output_dep, dest_reg);
 		}
 
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits(
-				tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				src_immediate,
-				0,
-				size == 2 ? 15 - src_immediate : 7 - src_immediate,
-				TRUE);
+		if (src_immediate >= size * 8)
+		{
+			//LSL.B #8: the result is zero (the rotation mask would be empty)
+			comp_macroblock_push_and_low_register_imm(
+					tmpreg->reg_usage_mapping,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					tmpreg->mapped_reg_num,
+					0);
+		} else {
+			//Shifting to the left
+			comp_macroblock_push_rotate_and_mask_bits(
+					tmpreg->reg_usage_mapping,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					tmpreg->mapped_reg_num,
+					src_immediate,
+					0,
+					size == 2 ? 15 - src_immediate : 7 - src_immediate,
+					TRUE);
+		}
 
 		//Copy result to the destination register
 		if (size == 2)
@@ -3581,74 +3493,14 @@ void comp_opcode_LSLIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_LSLREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-	int modulo = (8  * size) - 1;
-
-	//Modulo for shift register
-	comp_macroblock_push_and_low_register_imm(
-			input_dep,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
 			src_reg->mapped_reg_num,
-			modulo);
-
-	if (size == 4)
-	{
-		//Extract C and X flag, clear V flag
-		helper_extract_cx_clear_v_flags(
-				shiftreg->reg_usage_mapping | output_dep,
-				dest_reg,
-				shiftreg,
-				FALSE);
-
-		//Shifting to the left
-		comp_macroblock_push_logic_shift_left_register_register(
-				shiftreg->reg_usage_mapping | output_dep,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num, TRUE);
-	} else {
-		comp_tmp_reg* tmpreg;
-
-		if (size == 2)
-		{
-			tmpreg = helper_pre_word(output_dep, dest_reg);
-		} else {
-			tmpreg = helper_pre_byte(output_dep, dest_reg);
-		}
-
-		//Extract C and X flag, clear V flag
-		helper_extract_cx_clear_v_flags(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg,
-				shiftreg,
-				TRUE);
-
-		//Shifting to the left
-		comp_macroblock_push_logic_shift_left_register_register(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num, FALSE);
-
-		if (size == 2)
-		{
-			helper_post_word(output_dep, tmpreg, dest_reg);
-		    comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			helper_post_byte(output_dep, tmpreg, dest_reg);
-		    comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	comp_free_temp_register(shiftreg);
-
-	//Check N and Z flags
-	helper_check_nz_flags();
+			props->size,
+			COMP_SHIFT_LSL);
 }
 void comp_opcode_LSLMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -3710,13 +3562,24 @@ void comp_opcode_LSRIMM2REG(const cpu_history* history, struct comptbl* props) R
 		//Get temporary register for the operations
 		comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
 
-		//Simulate SRWI by using RLWINM
-		comp_macroblock_push_rotate_and_mask_bits(
-				output_dep,
-				tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				32 - src_immediate, (32 - size * 8) + src_immediate, 31, TRUE);
+		if (src_immediate >= size * 8)
+		{
+			//LSR.B #8: the result is zero (the mask would start at bit 32)
+			comp_macroblock_push_and_low_register_imm(
+					output_dep,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					dest_reg->mapped_reg_num,
+					0);
+		} else {
+			//Simulate SRWI by using RLWINM
+			comp_macroblock_push_rotate_and_mask_bits(
+					output_dep,
+					tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
+					tmpreg->mapped_reg_num,
+					dest_reg->mapped_reg_num,
+					32 - src_immediate, (32 - size * 8) + src_immediate, 31, TRUE);
+		}
 
 		//Copy result to the destination register
 		if (size == 2)
@@ -3741,92 +3604,14 @@ void comp_opcode_LSRIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_LSRREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-	int modulo = (8  * size) - 1;
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
-
-	//Modulo for shift register
-	comp_macroblock_push_and_low_register_imm(
-			input_dep,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
 			src_reg->mapped_reg_num,
-			modulo);
-
-	//Subtract shift register from 32 to reverse direction of shifting for the C flag extraction
-	comp_macroblock_push_sub_register_from_immediate(
-			shiftreg->reg_usage_mapping,
-			tmpreg->reg_usage_mapping,
-			tmpreg->mapped_reg_num,
-			shiftreg->mapped_reg_num,
-			32);
-
-	if (size == 4)
-	{
-		//Extract C and X flag, clear V flag
-		helper_extract_cx_clear_v_flags(
-				tmpreg->reg_usage_mapping | output_dep,
-				dest_reg,
-				tmpreg,
-				FALSE);
-
-		//Shifting to the right
-		comp_macroblock_push_logic_shift_right_register_register(
-				shiftreg->reg_usage_mapping | output_dep,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num, TRUE);
-	} else {
-		//Extract C and X flag, clear V flag
-		helper_extract_cx_clear_v_flags(
-				tmpreg->reg_usage_mapping | output_dep,
-				dest_reg,
-				tmpreg,
-				FALSE);
-
-		//TODO: it would be nice to get rid of this masking
-		//Clear the rest of the longword
-		comp_macroblock_push_and_low_register_imm(
-				output_dep,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				size == 2 ? 0xffff : 0x00ff);
-
-		//Shifting to the right
-		comp_macroblock_push_logic_shift_right_register_register(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num, FALSE);
-
-		if (size == 2)
-		{
-			comp_macroblock_push_copy_register_word(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-		    comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			comp_macroblock_push_copy_register_byte(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-		    comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	helper_free_tmp_reg(tmpreg);
-	comp_free_temp_register(shiftreg);
-
-	//Check N and Z flags
-	helper_check_nz_flags();
+			props->size,
+			COMP_SHIFT_LSR);
 }
 void comp_opcode_LSRMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -3917,84 +3702,14 @@ void comp_opcode_ROLIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_ROLREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	if (size == 4)
-	{
-		//Extract C flag, clear V flag
-		helper_extract_c_clear_v_flags(
-				input_dep | output_dep,
-				dest_reg,
-				src_reg,
-				TRUE);
-
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				input_dep | output_dep,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				0, 31, TRUE);
-	} else {
-		comp_tmp_reg* tmpreg;
-
-		if (size == 2)
-		{
-			tmpreg = helper_prepare_word_shift(output_dep, dest_reg);
-		} else {
-			tmpreg = helper_prepare_byte_shift_left(output_dep, dest_reg);
-		}
-
-		comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-
-		//Modulo for shift register
-		comp_macroblock_push_and_low_register_imm(
-				input_dep,
-				shiftreg->reg_usage_mapping,
-				shiftreg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				size == 2 ? 15 : 7);
-
-		//Extract C flag, clear V flag
-		helper_extract_c_clear_v_flags(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg,
-				shiftreg,
-				TRUE);
-
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				0, 31, FALSE);
-
-		if (size == 2)
-		{
-			comp_macroblock_push_copy_register_word(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-		    comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			comp_macroblock_push_copy_register_byte(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-		    comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-
-		comp_free_temp_register(tmpreg);
-		comp_free_temp_register(shiftreg);
-	}
-
-	//Check N and Z flags
-	helper_check_nz_flags();
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
+			src_reg->mapped_reg_num,
+			props->size,
+			COMP_SHIFT_ROL);
 }
 void comp_opcode_ROLMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -4006,8 +3721,8 @@ void comp_opcode_ROLMEM(const cpu_history* history, struct comptbl* props) REGPA
 			2,
 			TRUE);
 
-	//Extract C, clear V flag
-	helper_extract_c_clear_nzvx_flags(tmpreg->reg_usage_mapping, tmpreg, (2 * 8) - 1);
+	//Extract C, clear N, Z and V flags (ROL keeps X)
+	helper_extract_c_clear_nzv_flags(tmpreg->reg_usage_mapping, tmpreg, (2 * 8) - 1);
 
 	helper_prepare_word_shift_no_alloc(tmpreg->reg_usage_mapping, tmpreg);
 
@@ -4154,167 +3869,14 @@ void comp_opcode_ROXLIMM2REG(const cpu_history* history, struct comptbl* props) 
 }
 void comp_opcode_ROXLREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
-	comp_tmp_reg* xflagreg = helper_allocate_tmp_reg();
-
-	//Save X flag
-	comp_macroblock_push_copy_register_long(
-			COMP_COMPILER_MACROBLOCK_REG_FLAGX,
-			xflagreg->reg_usage_mapping,
-			xflagreg->mapped_reg_num,
-			PPCR_FLAGS_MAPPED);
-
-	//Clear V flag
-	helper_update_flags(
-			COMP_COMPILER_MACROBLOCK_REG_NONE,
-			COMP_COMPILER_MACROBLOCK_REG_FLAGV,
-			COMP_COMPILER_MACROBLOCK_REG_NONE,
-			FALSE);
-
-	//Copy X flag to C
-	//This is needed only if the shift register is zero, the situation is handled by the next extractor function
-	helper_copy_x_flag_to_c_flag();
-
-	if (size == 4)
-	{
-		//Extract C and X flag (implemented as a macroblock for simplicity)
-		//C flag is required from the previous step, otherwise that step would be optimized away
-		comp_macroblock_push_shift_extract_cx_flag(
-				COMP_COMPILER_MACROBLOCK_REG_FLAGC | input_dep | output_dep,
-				dest_reg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				TRUE);
-
-		//Copy original destination register to a temp register for later use
-		comp_macroblock_push_copy_register_long(
-				output_dep,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num);
-
-		//Prepare higher 16 bit: shift 1 bit to the right
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				32 - 1, 0, 15, FALSE);
-
-		//Insert X flag to the highest bit into the prepared register
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep | xflagreg->reg_usage_mapping,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				xflagreg->mapped_reg_num,
-				32 - 6, 0, 0, FALSE);
-
-		//Rotate the saved original register
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				input_dep | tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				0, 31, FALSE);
-
-		//Rotate the prepared register
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				input_dep | output_dep,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				0, 31, FALSE);
-
-		//Put the two half longword together
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep | tmpreg->reg_usage_mapping,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				0, 0, 15, TRUE);
-	} else {
-		comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-
-		//Modulo for shift register
-		comp_macroblock_push_and_low_register_imm(
-				input_dep,
-				shiftreg->reg_usage_mapping,
-				shiftreg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				size == 2 ? 15 : 7);
-
-		//Extract C and X flag (implemented as a macroblock for simplicity)
-		//C flag is required from the previous step, otherwise that step would be optimized away
-		comp_macroblock_push_shift_extract_cx_flag(
-				COMP_COMPILER_MACROBLOCK_REG_FLAGC | shiftreg->reg_usage_mapping | output_dep,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				TRUE);
-
-		//Copy original destination register to a temp register
-		comp_macroblock_push_copy_register_long(
-				output_dep,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num);
-
-		//Prepare higher 8/16 bit: copy lower word to the top, but 1 bit to the right
-		comp_macroblock_push_rotate_and_copy_bits(
-				tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				(size == 2 ? 16 : 24) - 1,
-				0,
-				(size == 2 ? 15 : 7), FALSE);
-
-		//Insert X flag to the highest bit into the prepared register
-		comp_macroblock_push_rotate_and_copy_bits(
-				tmpreg->reg_usage_mapping | xflagreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				xflagreg->mapped_reg_num,
-				32 - 6, 0, 0, FALSE);
-
-		//Rotate the prepared register
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				tmpreg->reg_usage_mapping | shiftreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				(size == 2 ? 16 : 24), 31, FALSE);
-
-		helper_free_tmp_reg(shiftreg);
-
-		//Check flags on result
-		if (size == 2)
-		{
-			comp_macroblock_push_copy_register_word(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-			comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			comp_macroblock_push_copy_register_byte(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-			comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	//Free temp registers
-	comp_free_temp_register(tmpreg);
-	comp_free_temp_register(xflagreg);
-
-	//Check flags
-	helper_check_nz_flags();
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
+			src_reg->mapped_reg_num,
+			props->size,
+			COMP_SHIFT_ROXL);
 }
 void comp_opcode_ROXLMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -4439,83 +4001,14 @@ void comp_opcode_RORIMM2REG(const cpu_history* history, struct comptbl* props) R
 }
 void comp_opcode_RORREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-	int modulo = (8  * size) - 1;
-
-	//Modulo for shift register
-	comp_macroblock_push_and_low_register_imm(
-			input_dep,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
 			src_reg->mapped_reg_num,
-			modulo);
-
-	//Subtract shift register from 32 to reverse direction of shifting
-	comp_macroblock_push_sub_register_from_immediate(
-			shiftreg->reg_usage_mapping,
-			shiftreg->reg_usage_mapping,
-			shiftreg->mapped_reg_num,
-			shiftreg->mapped_reg_num,
-			32);
-
-	if (size == 4)
-	{
-		//Extract C flag, clear V flag
-		helper_extract_c_clear_v_flags(
-				shiftreg->reg_usage_mapping | output_dep,
-				dest_reg,
-				shiftreg,
-				FALSE);
-
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				shiftreg->reg_usage_mapping | output_dep,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				0, 31, TRUE);
-	} else {
-		comp_tmp_reg* tmpreg;
-
-		if (size == 2)
-		{
-			tmpreg = helper_prepare_word_shift(output_dep, dest_reg);
-		} else {
-			tmpreg = helper_prepare_byte_shift_right(output_dep, dest_reg);
-		}
-
-		//Extract C flag, clear V flag
-		helper_extract_c_clear_v_flags(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				tmpreg,
-				shiftreg,
-				FALSE);
-
-		//Shifting to the left
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				shiftreg->reg_usage_mapping | tmpreg->reg_usage_mapping,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				size == 2 ? 16 : 24, 31, FALSE);
-
-		//Check result in destination register
-		if (size == 2)
-		{
-		    comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-		    comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	comp_free_temp_register(shiftreg);
-
-	//Check N and Z flags
-	helper_check_nz_flags();
+			props->size,
+			COMP_SHIFT_ROR);
 }
 void comp_opcode_RORMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -4686,181 +4179,14 @@ void comp_opcode_ROXRIMM2REG(const cpu_history* history, struct comptbl* props) 
 }
 void comp_opcode_ROXRREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
-	int size = props->size;
-
-	comp_tmp_reg* tmpreg = helper_allocate_tmp_reg();
-	comp_tmp_reg* xflagreg = helper_allocate_tmp_reg();
-	comp_tmp_reg* shiftreg = helper_allocate_tmp_reg();
-
-	//Save X flag
-	comp_macroblock_push_copy_register_long(
-			COMP_COMPILER_MACROBLOCK_REG_FLAGX,
-			xflagreg->reg_usage_mapping,
-			xflagreg->mapped_reg_num,
-			PPCR_FLAGS_MAPPED);
-
-	//Clear V flag
-	helper_update_flags(
-			COMP_COMPILER_MACROBLOCK_REG_NONE,
-			COMP_COMPILER_MACROBLOCK_REG_FLAGV,
-			COMP_COMPILER_MACROBLOCK_REG_NONE,
-			FALSE);
-
-	//Copy X flag to C
-	//This is needed only if the shift register is zero, the situation is handled by the next extractor function
-	helper_copy_x_flag_to_c_flag();
-
-	if (size == 4)
-	{
-		//Subtract shift register from 32 to reverse direction of shifting for the C flag extraction
-		comp_macroblock_push_sub_register_from_immediate(
-				input_dep,
-				shiftreg->reg_usage_mapping,
-				shiftreg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				32);
-
-		//Extract C and X flag (implemented as a macroblock for simplicity)
-		//C flag is required from the previous step, otherwise that step would be optimized away
-		comp_macroblock_push_shift_extract_cx_flag(
-				COMP_COMPILER_MACROBLOCK_REG_FLAGC | shiftreg->reg_usage_mapping | output_dep,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				FALSE);
-
-		//Copy original destination register to a temp register for later use
-		comp_macroblock_push_copy_register_long(
-				output_dep,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num);
-
-		//Prepare lower 16 bit: shift 1 bit to the left
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				1, 16, 31, FALSE);
-
-		//Insert X flag to the highest bit into the prepared register
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep | xflagreg->reg_usage_mapping,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				xflagreg->mapped_reg_num,
-				32 - 5, 31, 31, FALSE);
-
-		//Rotate the saved original register
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				tmpreg->reg_usage_mapping | shiftreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num, 0, 31, FALSE);
-
-		//Rotate the prepared register
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				output_dep | shiftreg->reg_usage_mapping,
-				output_dep,
-				dest_reg->mapped_reg_num,
-				dest_reg->mapped_reg_num,
-				shiftreg->mapped_reg_num, 0, 31, FALSE);
-
-		//Put the two half longword together
-		comp_macroblock_push_rotate_and_copy_bits(
-				output_dep | tmpreg->reg_usage_mapping,
-				output_dep | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN  | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
-				dest_reg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				0, 16, 31, TRUE);
-	} else {
-		//Modulo for shift register
-		comp_macroblock_push_and_low_register_imm(
-				input_dep,
-				shiftreg->reg_usage_mapping,
-				shiftreg->mapped_reg_num,
-				src_reg->mapped_reg_num,
-				size == 2 ? 15 : 7);
-
-		//Subtract shift register from 32 to reverse direction of shifting for the C flag extraction
-		comp_macroblock_push_sub_register_from_immediate(
-				shiftreg->reg_usage_mapping,
-				shiftreg->reg_usage_mapping,
-				shiftreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				32);
-
-		//Copy original destination register to a temp register
-		comp_macroblock_push_copy_register_long(
-				output_dep,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				dest_reg->mapped_reg_num);
-
-		//Prepare higher 8/16 bit: copy lower word to the top, but 1 bit to the left
-		comp_macroblock_push_rotate_and_copy_bits(
-				tmpreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				(size == 2 ? 16 : 8) + 1,
-				0,
-				(size == 2 ? 15 : 23), FALSE);
-
-		//Insert X flag to the highest bit into the prepared register
-		if (size == 2)
-		{
-			comp_macroblock_push_rotate_and_copy_bits(
-					tmpreg->reg_usage_mapping | xflagreg->reg_usage_mapping,
-					tmpreg->reg_usage_mapping,
-					tmpreg->mapped_reg_num,
-					xflagreg->mapped_reg_num,
-					11, 15, 15, FALSE);
-		} else {
-			comp_macroblock_push_rotate_and_copy_bits(
-					tmpreg->reg_usage_mapping | xflagreg->reg_usage_mapping,
-					tmpreg->reg_usage_mapping,
-					tmpreg->mapped_reg_num,
-					xflagreg->mapped_reg_num,
-					3, 23, 23, FALSE);
-		}
-
-		//Rotate the prepared register and insert it into the destination
-		comp_macroblock_push_rotate_and_mask_bits_register(
-				output_dep | tmpreg->reg_usage_mapping | shiftreg->reg_usage_mapping,
-				tmpreg->reg_usage_mapping,
-				tmpreg->mapped_reg_num,
-				tmpreg->mapped_reg_num,
-				shiftreg->mapped_reg_num,
-				(size == 2 ? 16 : 24), 31, FALSE);
-
-		//Check flags on result
-		if (size == 2)
-		{
-			comp_macroblock_push_copy_register_word(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-			comp_macroblock_push_check_word_register(output_dep, dest_reg->mapped_reg_num);
-		} else {
-			comp_macroblock_push_copy_register_byte(
-					tmpreg->reg_usage_mapping,
-					output_dep,
-					dest_reg->mapped_reg_num,
-					tmpreg->mapped_reg_num);
-			comp_macroblock_push_check_byte_register(output_dep, dest_reg->mapped_reg_num);
-		}
-	}
-
-	//Free temp registers
-	comp_free_temp_register(tmpreg);
-	comp_free_temp_register(shiftreg);
-	comp_free_temp_register(xflagreg);
-
-	//Check flags
-	helper_check_nz_flags();
+	//Count modulo 64, flags as the interpreter
+	comp_macroblock_push_shift_by_register(
+			input_dep | output_dep,
+			output_dep,
+			dest_reg->mapped_reg_num,
+			src_reg->mapped_reg_num,
+			props->size,
+			COMP_SHIFT_ROXR);
 }
 void comp_opcode_ROXRMEM(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -5715,6 +5041,18 @@ void comp_opcode_ADDAIMM2REG(const cpu_history* history, struct comptbl* props) 
 			comp_free_temp_register(tmpreg);
 	}
 }
+/* Clears the bits below the top-aligned byte/word result and updates N and Z
+ * from what remains (for ADDX/SUBX.B/W, see helper_pre_byte_filled()). */
+STATIC_INLINE void helper_mask_top_with_flags(comp_tmp_reg* tmpreg, int size)
+{
+	comp_macroblock_push_rotate_and_mask_bits(
+			tmpreg->reg_usage_mapping,
+			tmpreg->reg_usage_mapping,
+			tmpreg->mapped_reg_num,
+			tmpreg->mapped_reg_num,
+			0, 0, size == 2 ? 15 : 7, TRUE);
+}
+
 void comp_opcode_ADDXREG2REG(const cpu_history* history, struct comptbl* props) REGPARAM
 {
 	int size = props->size;
@@ -5751,6 +5089,10 @@ void comp_opcode_ADDXREG2REG(const cpu_history* history, struct comptbl* props) 
 				desttempreg->mapped_reg_num,
 				desttempreg->mapped_reg_num,
 				srctempreg->mapped_reg_num);
+
+		//Update Z (and N) from the top byte/word only: the bits below it are not
+		//zero after an extended add/subtract (the carry/borrow runs through them)
+		helper_mask_top_with_flags(desttempreg, size);
 
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
@@ -5834,6 +5176,10 @@ void comp_opcode_ADDXMEM2MEM(const cpu_history* history, struct comptbl* props) 
 				desttempreg->mapped_reg_num,
 				desttempreg->mapped_reg_num,
 				PPCR_TMP_NONVOL0_MAPPED);
+
+		//Update Z (and N) from the top byte/word only: the bits below it are not
+		//zero after an extended add/subtract (the carry/borrow runs through them)
+		helper_mask_top_with_flags(desttempreg, size);
 
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
@@ -6308,6 +5654,10 @@ void comp_opcode_SUBXREG2REG(const cpu_history* history, struct comptbl* props) 
 				srctempreg->mapped_reg_num,
 				desttempreg->mapped_reg_num);
 
+		//Update Z (and N) from the top byte/word only: the bits below it are not
+		//zero after an extended add/subtract (the carry/borrow runs through them)
+		helper_mask_top_with_flags(desttempreg, size);
+
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
 		{
@@ -6389,6 +5739,10 @@ void comp_opcode_SUBXMEM2MEM(const cpu_history* history, struct comptbl* props) 
 				desttempreg->mapped_reg_num,
 				PPCR_TMP_NONVOL0_MAPPED,
 				desttempreg->mapped_reg_num);
+
+		//Update Z (and N) from the top byte/word only: the bits below it are not
+		//zero after an extended add/subtract (the carry/borrow runs through them)
+		helper_mask_top_with_flags(desttempreg, size);
 
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
@@ -6871,6 +6225,9 @@ void comp_opcode_NEGXREG(const cpu_history* history, struct comptbl* props) REGP
 				desttempreg->mapped_reg_num,
 				srctempreg->mapped_reg_num);
 
+		//Z only from the top byte/word (see ADDX/SUBX)
+		helper_mask_top_with_flags(desttempreg, size);
+
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
 		{
@@ -6923,11 +6280,14 @@ void comp_opcode_NEGXMEM(const cpu_history* history, struct comptbl* props) REGP
 
 		//Compile SUBEO PPC opcode
 		comp_macroblock_push_sub_extended_with_flags(
-				desttempreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_REG_NONVOL0 | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGC,
+				desttempreg->reg_usage_mapping | srctempreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGC,
 				desttempreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAG_ALL,
 				desttempreg->mapped_reg_num,
 				desttempreg->mapped_reg_num,
 				srctempreg->mapped_reg_num);
+
+		//Z only from the top byte/word (see ADDX/SUBX)
+		helper_mask_top_with_flags(desttempreg, size);
 
 		//Shift result back to normal position and insert into the destination register
 		if (size == 2)
@@ -7368,6 +6728,18 @@ void comp_opcode_LINK(const cpu_history* history, struct comptbl* props) REGPARA
 
 	//Allocate temporary register for A7
 	comp_tmp_reg* sptemp = comp_map_temp_register(COMP_COMPILER_REGS_ADDRREG(7), TRUE, TRUE);
+	comp_tmp_reg* pushreg = dest_reg;
+
+	if (props->destreg == 7)
+	{
+		//LINK A7: the value of A7 before the decrement is pushed
+		pushreg = helper_allocate_tmp_reg();
+		comp_macroblock_push_copy_register_long(
+				COMP_COMPILER_MACROBLOCK_REG_AX(7),
+				pushreg->reg_usage_mapping,
+				pushreg->mapped_reg_num,
+				sptemp->mapped_reg_num);
+	}
 
 	//Subtract 4 from SP
 	comp_macroblock_push_add_register_imm(
@@ -7379,10 +6751,10 @@ void comp_opcode_LINK(const cpu_history* history, struct comptbl* props) REGPARA
 
 	//Push input Ax register to the stack
 	helper_write_memory(
-			COMP_COMPILER_MACROBLOCK_REG_AX(7) | input_dep,
+			COMP_COMPILER_MACROBLOCK_REG_AX(7) | input_dep | (pushreg != dest_reg ? pushreg->reg_usage_mapping : 0),
 			history,
 			sptemp,
-			dest_reg,
+			pushreg,
 			4);
 
 	//Get the register mappings again, memory operation might free registers
@@ -7397,12 +6769,26 @@ void comp_opcode_LINK(const cpu_history* history, struct comptbl* props) REGPARA
 			sptemp->mapped_reg_num);
 
 	//Add immediate to the SP
-	comp_macroblock_push_add_register_imm(
-			COMP_COMPILER_MACROBLOCK_REG_AX(7),
-			COMP_COMPILER_MACROBLOCK_REG_AX(7),
-			sptemp->mapped_reg_num,
-			sptemp->mapped_reg_num,
-			src_immediate);
+	if (src_immediate >= -32768 && src_immediate <= 32767)
+	{
+		comp_macroblock_push_add_register_imm(
+				COMP_COMPILER_MACROBLOCK_REG_AX(7),
+				COMP_COMPILER_MACROBLOCK_REG_AX(7),
+				sptemp->mapped_reg_num,
+				sptemp->mapped_reg_num,
+				src_immediate);
+	} else {
+		//LINK.L with a displacement that does not fit into the
+		//16 bit signed immediate of ADDI
+		comp_tmp_reg* immreg = helper_allocate_tmp_reg_with_init(src_immediate);
+		comp_macroblock_push_add(
+				COMP_COMPILER_MACROBLOCK_REG_AX(7) | immreg->reg_usage_mapping,
+				COMP_COMPILER_MACROBLOCK_REG_AX(7),
+				sptemp->mapped_reg_num,
+				sptemp->mapped_reg_num,
+				immreg->mapped_reg_num);
+		comp_free_temp_register(immreg);
+	}
 }
 void comp_opcode_UNLINK(const cpu_history* history, struct comptbl* props) REGPARAM
 {
@@ -8908,9 +8294,11 @@ STATIC_INLINE void helper_extract_c_clear_nzv_flags(uae_u64 regsin, comp_tmp_reg
 			FALSE);
 
 	//Extract C flag and insert it into the flag register
+	//(only C is written: the other flags must stay, so the flag clearing
+	//above is not optimized away)
 	comp_macroblock_push_rotate_and_copy_bits(
 			regsin,
-			COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGV | COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGX,
+			COMP_COMPILER_MACROBLOCK_REG_FLAGC,
 			PPCR_FLAGS_MAPPED,
 			input_reg->mapped_reg_num,
 			shift, 10, 10, FALSE);
@@ -9594,6 +8982,18 @@ STATIC_INLINE void helper_MOVEM2MEM(const cpu_history* history, struct comptbl* 
 						PPCR_REGS_BASE_MAPPED,
 						update ? (15 - i) * 4 : i * 4);
 
+				if (update && currprefs.cpu_level >= 2 && 15 - i == COMP_COMPILER_REGS_ADDRREG(props->destreg))
+				{
+					//68020+: the address register of -(An) is stored
+					//decremented by the operation size
+					comp_macroblock_push_add_register_imm(
+							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+							PPCR_PARAM2_MAPPED,
+							PPCR_PARAM2_MAPPED,
+							-size);
+				}
+
 				//Store register content in memory using special memory access
 				comp_macroblock_push_save_memory_spec(
 						COMP_COMPILER_MACROBLOCK_REG_NONVOL0 | COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
@@ -9658,12 +9058,26 @@ STATIC_INLINE void helper_MOVEM2MEM(const cpu_history* history, struct comptbl* 
 				//Get the temp register if it was mapped already
 				//For this MOVEM instruction the registers are stored in reversed order in the extension word
 				//when the operation is update, normal order otherwise.
+				//j is the register number: 0-7 = D0-D7, 8-15 = A0-A7
 				int j = update ? 15 - i : i;
 				selected_reg = comp_get_mapped_temp_register(
-						j < 8 ? COMP_COMPILER_REGS_ADDRREG(j) :
-								COMP_COMPILER_REGS_DATAREG(j - 8));
+						j < 8 ? COMP_COMPILER_REGS_DATAREG(j) :
+								COMP_COMPILER_REGS_ADDRREG(j - 8));
 
-				if (selected_reg == NULL)
+				if (update && currprefs.cpu_level >= 2 && j == COMP_COMPILER_REGS_ADDRREG(props->destreg))
+				{
+					//68020+: the address register of -(An) is stored
+					//decremented by the operation size
+					comp_macroblock_push_add_register_imm(
+							output_dep,
+							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+							PPCR_SPECTMP_MAPPED,
+							dest_reg->mapped_reg_num,
+							-size);
+
+					selected_reg_mapped = PPCR_SPECTMP_MAPPED;
+				}
+				else if (selected_reg == NULL)
 				{
 					//Not mapped yet, let's read it directly from the register store
 					//Read register content from store to R0
@@ -9856,9 +9270,10 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 			{
 				//Get the temp register if it was mapped already
 				//For this MOVEM instruction the registers are stored in normal order in the extension word
+				//i is the register number: 0-7 = D0-D7, 8-15 = A0-A7
 				selected_reg = comp_get_mapped_temp_register(
-						i < 8 ? COMP_COMPILER_REGS_ADDRREG(i) :
-								COMP_COMPILER_REGS_DATAREG(i - 8));
+						i < 8 ? COMP_COMPILER_REGS_DATAREG(i) :
+								COMP_COMPILER_REGS_ADDRREG(i - 8));
 
 				if (selected_reg == NULL)
 				{
@@ -9866,6 +9281,12 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 					selected_reg_mapped = PPCR_SPECTMP_MAPPED;
 				} else {
 					selected_reg_mapped = selected_reg->mapped_reg_num;
+					//The register is modified: it must be written back
+					//(already mapped, so this only requests the flush)
+					comp_map_temp_register(
+							i < 8 ? COMP_COMPILER_REGS_DATAREG(i) :
+									COMP_COMPILER_REGS_ADDRREG(i - 8),
+							FALSE, TRUE);
 				}
 
 				//Load data from memory, prevent from optimizing away
@@ -9880,20 +9301,13 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 							offset);
 					break;
 				case 2:
-					comp_macroblock_push_save_memory_word(
+					//If the operation size is word then the registers are sign-extended to longword
+					comp_macroblock_push_load_memory_word_extended(
 							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
 							COMP_COMPILER_MACROBLOCK_REG_NONE,
 							selected_reg_mapped,
 							tempaddr_reg->mapped_reg_num,
 							offset);
-
-					//If the operation size is word then the registers are sign-extended to longword
-					comp_macroblock_push_copy_register_word_extended(
-							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
-							COMP_COMPILER_MACROBLOCK_REG_NONE,
-							selected_reg_mapped,
-							selected_reg_mapped,
-							FALSE);
 					break;
 				}
 
@@ -9994,8 +9408,9 @@ STATIC_INLINE void helper_MULS(uae_u64 regsin, comp_ppc_reg src_input_reg_mapped
 			dest_reg->mapped_reg_num,
 			TRUE);
 
-	//Save flags
-	helper_check_nzcv_flags(FALSE);
+	//Save flags: N and Z, a 16x16 bit multiplication never overflows, clear
+	//C and V (the PPC multiplication does not update XER[CA])
+	helper_check_nz_clear_cv_flags();
 }
 
 /*
@@ -10024,8 +9439,9 @@ STATIC_INLINE void helper_MULU(uae_u64 regsin, comp_ppc_reg src_input_reg_mapped
 			dest_reg->mapped_reg_num,
 			TRUE);
 
-	//Save flags
-	helper_check_nzcv_flags(FALSE);
+	//Save flags: N and Z, a 16x16 bit multiplication never overflows, clear
+	//C and V (the PPC multiplication does not update XER[CA])
+	helper_check_nz_clear_cv_flags();
 }
 
 /*
@@ -12226,7 +11642,7 @@ STATIC_INLINE void helper_divl(const cpu_history* history, comp_tmp_reg* local_s
 
 			//Map remainder register
 			comp_tmp_reg* dest_rem_reg = comp_map_temp_register(COMP_COMPILER_REGS_DATAREG(reg_dr), TRUE, TRUE);
-			output_dep = COMP_COMPILER_MACROBLOCK_REG_DX(reg_dr);
+			output_dep |= COMP_COMPILER_MACROBLOCK_REG_DX(reg_dr);
 
 			//32 bit divided by 32 bit
 			comp_macroblock_push_division_32_32bit(
@@ -12314,27 +11730,14 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 				local_dest_low_reg->mapped_reg_num,
 				FALSE);
 
-		//Copy temporary register to the final register if needed
-		if (is_same_reg)
-		{
-			//TODO: probably this situation could be resolved without copy by using the register swapping, but it is complicated to maintain the register dependency then
-			comp_macroblock_push_copy_register_long(
-					tempreg->reg_usage_mapping,
-					local_output_dep,
-					local_dest_high_reg->mapped_reg_num,
-					tempreg->mapped_reg_num);
-
-			//Release temp register
-			helper_free_tmp_reg(tempreg);
-		}
-
-		//Set internal Z flag from the two outputs
+		//Set internal Z flag from the two halves of the 64 bit result,
+		//before Dh overwrites Dl when they are the same register
 		comp_macroblock_push_or_register_register(
-				local_output_dep | output_dep,
+				(is_same_reg ? tempreg->reg_usage_mapping : local_output_dep) | output_dep,
 				COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGZ,
 				PPCR_SPECTMP_MAPPED,
 				local_dest_low_reg->mapped_reg_num,
-				local_dest_high_reg->mapped_reg_num,
+				is_same_reg ? tempreg->mapped_reg_num : local_dest_high_reg->mapped_reg_num,
 				TRUE);
 
 		//Check Z, clear C and V flags
@@ -12344,13 +11747,13 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 				COMP_COMPILER_MACROBLOCK_REG_NONE,
 				FALSE);
 
-		//Set internal N flag from high order output register
+		//Set internal N flag from the high order result
 		comp_macroblock_push_or_register_register(
-				local_output_dep,
+				is_same_reg ? tempreg->reg_usage_mapping : local_output_dep,
 				COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGN,
 				PPCR_SPECTMP_MAPPED,
-				local_dest_high_reg->mapped_reg_num,
-				local_dest_high_reg->mapped_reg_num,
+				is_same_reg ? tempreg->mapped_reg_num : local_dest_high_reg->mapped_reg_num,
+				is_same_reg ? tempreg->mapped_reg_num : local_dest_high_reg->mapped_reg_num,
 				TRUE);
 
 		//Check N flag
@@ -12359,6 +11762,24 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 				COMP_COMPILER_MACROBLOCK_REG_NONE,
 				COMP_COMPILER_MACROBLOCK_REG_NONE,
 				FALSE);
+
+		//Copy temporary register to the final register if needed
+		if (is_same_reg)
+		{
+			//Dh == Dl: the 68020/030 write Dh last, the 68040/060 keep Dl (WinUAE)
+			if (reg_dh != reg_dl || currprefs.cpu_level < 4)
+			{
+				//TODO: probably this situation could be resolved without copy by using the register swapping, but it is complicated to maintain the register dependency then
+				comp_macroblock_push_copy_register_long(
+						tempreg->reg_usage_mapping,
+						local_output_dep,
+						local_dest_high_reg->mapped_reg_num,
+						tempreg->mapped_reg_num);
+			}
+
+			//Release temp register
+			helper_free_tmp_reg(tempreg);
+		}
 
 	} else {
 		//32x32->32 bit multiplication
@@ -12385,14 +11806,6 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 					PPCR_FLAGS_MAPPED,
 					PPCR_SPECTMP_MAPPED,
 					25, 9, 9, FALSE);
-
-			//Also extract N flag
-			comp_macroblock_push_rotate_and_copy_bits(
-					COMP_COMPILER_MACROBLOCK_TMP_REG_SPEC,
-					COMP_COMPILER_MACROBLOCK_REG_FLAGN,
-					PPCR_FLAGS_MAPPED,
-					PPCR_SPECTMP_MAPPED,
-					0, 0, 0, FALSE);
 
 			//Invert V flag
 			comp_macroblock_push_xor_high_register_imm(
@@ -12423,9 +11836,11 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 
 		if (is_signed)
 		{
-			//Signed operation: Save N and Z, clear C flags
+			//Signed operation: Save N and Z, clear C flags (V is set below)
+			//Not N, Z and V together: that case copies XER via PPCR_SPECTMP
+			//on the G5 (_ARCH_PWR4) and would destroy the high order result
 			helper_update_flags(
-					COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGV,
+					COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ,
 					COMP_COMPILER_MACROBLOCK_REG_FLAGC,
 					COMP_COMPILER_MACROBLOCK_REG_NONE,
 					FALSE);
@@ -12487,9 +11902,9 @@ STATIC_INLINE void helper_mull(const cpu_history* history, comp_tmp_reg* local_s
 					PPCR_FLAGS_MAPPED,
 					1 << (PPCR_FLAG_V - 16));
 		} else {
-			//Save Z, clear C flags for unsigned (V and N was calculated earlier for unsigned)
+			//Save N and Z (from the low long result), clear C flags for unsigned (V was calculated earlier)
 			helper_update_flags(
-					COMP_COMPILER_MACROBLOCK_REG_FLAGZ,
+					COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ,
 					COMP_COMPILER_MACROBLOCK_REG_FLAGC,
 					COMP_COMPILER_MACROBLOCK_REG_NONE,
 					FALSE);
@@ -12606,6 +12021,8 @@ STATIC_INLINE comp_tmp_reg* helper_copy_x_flag_to_register()
  */
 STATIC_INLINE void helper_extract_flags_for_decimal(comp_tmp_reg* flagc_reg, comp_tmp_reg* local_dest_reg)
 {
+	comp_tmp_reg* tmpreg;
+
 	//Copy C flag into the flag register
 	comp_macroblock_push_rotate_and_copy_bits(flagc_reg->reg_usage_mapping,
 		COMP_COMPILER_MACROBLOCK_REG_FLAGC,
@@ -12620,14 +12037,56 @@ STATIC_INLINE void helper_extract_flags_for_decimal(comp_tmp_reg* flagc_reg, com
 		PPCR_FLAGS_MAPPED,
 		PPCR_FLAGS_MAPPED, 16, 26, 26, FALSE);
 
-	//TODO: do we need to adjust the V flag? The interpretive changes it, but it is not defined in the documentation
-
-	//Check N and Z flag
-	comp_macroblock_push_check_byte_register(local_dest_reg->reg_usage_mapping, local_dest_reg->mapped_reg_num);
-
-	//Store N and Z flag
-	helper_check_nz_flags();
-
 	//Release C flag register
 	helper_free_tmp_reg(flagc_reg);
+
+	//Check N and Z flag of the result byte
+	comp_macroblock_push_check_byte_register(local_dest_reg->reg_usage_mapping, local_dest_reg->mapped_reg_num);
+
+	tmpreg = helper_allocate_tmp_reg();
+	comp_macroblock_push_copy_nz_flags_to_register(
+			tmpreg->reg_usage_mapping,
+			tmpreg->mapped_reg_num);
+
+	//68020/030: N from the result, V cleared. 68040/060: N and V unchanged (as the interpreter)
+	if (currprefs.cpu_level < 4)
+	{
+		comp_macroblock_push_rotate_and_copy_bits(
+				tmpreg->reg_usage_mapping,
+				COMP_COMPILER_MACROBLOCK_REG_FLAGN,
+				PPCR_FLAGS_MAPPED,
+				tmpreg->mapped_reg_num,
+				0, 0, 0, FALSE);
+
+		//Clear V: mask with all bits but bit 9 (wrapped mask)
+		comp_macroblock_push_rotate_and_mask_bits(
+				COMP_COMPILER_MACROBLOCK_REG_FLAGN | COMP_COMPILER_MACROBLOCK_REG_FLAGZ | COMP_COMPILER_MACROBLOCK_REG_FLAGC | COMP_COMPILER_MACROBLOCK_REG_FLAGX,
+				COMP_COMPILER_MACROBLOCK_REG_FLAGV,
+				PPCR_FLAGS_MAPPED,
+				PPCR_FLAGS_MAPPED,
+				0, 10, 8, FALSE);
+	}
+
+	//Z is only cleared (when the result is not zero): set all bits but Z, then AND to the flags
+	comp_macroblock_push_or_high_register_imm(
+			tmpreg->reg_usage_mapping,
+			tmpreg->reg_usage_mapping,
+			tmpreg->mapped_reg_num,
+			tmpreg->mapped_reg_num,
+			0xdfff);
+	comp_macroblock_push_or_low_register_imm(
+			tmpreg->reg_usage_mapping,
+			tmpreg->reg_usage_mapping,
+			tmpreg->mapped_reg_num,
+			tmpreg->mapped_reg_num,
+			0xffff);
+	comp_macroblock_push_and_register_register(
+			tmpreg->reg_usage_mapping | COMP_COMPILER_MACROBLOCK_REG_FLAGZ,
+			COMP_COMPILER_MACROBLOCK_REG_FLAGZ,
+			PPCR_FLAGS_MAPPED,
+			PPCR_FLAGS_MAPPED,
+			tmpreg->mapped_reg_num,
+			FALSE);
+
+	helper_free_tmp_reg(tmpreg);
 }

@@ -72,6 +72,7 @@ struct socketbase {
     uae_u32 sets [3];
     uae_u32 timeout;
     uae_u32 sigmp;
+    void *curreq;		/* MorphOS host: request the task is blocked in */
 
 } *socketbases;
 
@@ -189,3 +190,9 @@ extern uae_u32 host_gethostname (uae_u32, uae_u32);
 
 extern void bsdlib_install (void);
 extern void bsdlib_reset (void);
+
+/* Set (from any thread) when the bsdsocket interrupt should be raised;
+ * the hsync handler turns it into an EXTER interrupt on the emulator
+ * thread. */
+extern volatile int bsd_int_requested;
+extern void bsdsock_request_int (void);

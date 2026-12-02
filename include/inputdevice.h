@@ -83,6 +83,22 @@ extern int getjoystate (int joy);
 extern int mousehack_alive (void);
 extern int mousehack_allowed (void);
 
+// Magic mouse / virtual mouse driver (absolute_mouse=mousehack)
+
+extern uae_u32 input_mousehack_status (int mode, uae_u32 d0, uae_u32 d2);
+extern void input_mousehack_set_default (uae_u32 addr);
+extern int inputdevice_is_tablet (void);
+extern int inputdevice_mousehack_active (void);
+extern int inputdevice_magicmouse_hostcursor (void);
+extern void inputdevice_mousehack_position (int x, int y);
+extern int magicmouse_alive (void);
+extern uae_u8 magic_sprite_mask;
+
+// Platform: move the host pointer to native framebuffer position x/y.
+// dir: 1 = left, 2 = right, 4 = top, 8 = bottom edge (outside the display).
+
+extern void setmouseactivexy (int x, int y, int dir);
+
 extern void setmousebuttonstateall (int mouse, uae_u32 buttonbits, uae_u32 buttonmask);
 extern void setjoybuttonstateall (int joy, uae_u32 buttonbits, uae_u32 buttonmask);
 extern void setjoybuttonstate (int joy, int button, int state);

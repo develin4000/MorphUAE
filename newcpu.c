@@ -643,6 +643,10 @@ void REGPARAM2 MakeFromSR (struct regstruct *regs)
     regs->m  = (regs->sr >> 12) & 1;
     regs->intmask = (regs->sr >> 8) & 7;
     if (currprefs.cpu_level >= 2) {
+	/* the 68060 has the M bit but no MSP: the ISP is always used */
+	int newm = regs->m;
+	if (currprefs.cpu_level >= 6)
+	    oldm = newm = 0;
 	if (olds != regs->s) {
 	    if (olds) {
 		if (oldm)
@@ -652,9 +656,9 @@ void REGPARAM2 MakeFromSR (struct regstruct *regs)
 		m68k_areg (regs, 7) = regs->usp;
 	    } else {
 		regs->usp = m68k_areg (regs, 7);
-		m68k_areg (regs, 7) = regs->m ? regs->msp : regs->isp;
+		m68k_areg (regs, 7) = newm ? regs->msp : regs->isp;
 	    }
-	} else if (olds && oldm != regs->m) {
+	} else if (olds && oldm != newm) {
 	    if (oldm) {
 		regs->msp = m68k_areg (regs, 7);
 		m68k_areg (regs, 7) = regs->isp;
@@ -663,6 +667,9 @@ void REGPARAM2 MakeFromSR (struct regstruct *regs)
 		m68k_areg (regs, 7) = regs->msp;
 	    }
 	}
+	/* the 68060 has no T0 trace mode, the bit reads as 0 */
+	if (currprefs.cpu_level >= 6)
+	    regs->t0 = 0;
     } else {
 	regs->t0 = regs->m = 0;
 	if (olds != regs->s) {
@@ -690,15 +697,17 @@ void REGPARAM2 MakeFromSR (struct regstruct *regs)
 
 STATIC_INLINE void trace_exception (struct regstruct *regs, unsigned int nr)
 {
+    /* Exceptions caused by the instruction itself: div by zero, chk,
+     * trapv/trapcc and trap #x. On a 68000-68030 the trace stays pending
+     * after them with T1, and on a 68020/030 T0 traces them too. */
+    int internal = nr == 5 || nr == 6 || nr == 7 || (nr >= 32 && nr <= 47);
+    int t0 = regs->t0 && !regs->t1 && currprefs.cpu_level >= 2;
+
     unset_special (regs, SPCFLAG_TRACE | SPCFLAG_DOTRACE);
-    if (regs->t1 && !regs->t0) {
-	/* Trace stays pending if exception is div by zero, chk,
-	 * trapv or trap #x
-	 */
-	if (nr == 5 || nr == 6 || nr ==  7 || (nr >= 32 && nr <= 47))
-	    set_special (regs, SPCFLAG_DOTRACE);
-    }
-    regs->t1 = regs->t0 = regs->m = 0;
+    if (internal && currprefs.cpu_level < 4 && (regs->t1 || t0))
+	set_special (regs, SPCFLAG_DOTRACE);
+    /* M is only cleared by interrupts (see Exception_normal) */
+    regs->t1 = regs->t0 = 0;
 }
 
 static void exception_debug (int nr)
@@ -830,7 +839,7 @@ STATIC_INLINE void Exception_normal (int nr, struct regstruct *regs, uaecptr old
     if (!regs->s) {
 	regs->usp = m68k_areg (regs, 7);
 	if (currprefs.cpu_level >= 2)
-	    m68k_areg (regs, 7) = regs->m ? regs->msp : regs->isp;
+	    m68k_areg (regs, 7) = regs->m && currprefs.cpu_level < 6 ? regs->msp : regs->isp;
 	else
 	    m68k_areg (regs, 7) = regs->isp;
 	regs->s = 1;
@@ -893,7 +902,7 @@ STATIC_INLINE void Exception_normal (int nr, struct regstruct *regs, uaecptr old
 	    put_long (m68k_areg (regs, 7), oldpc);
 	    m68k_areg (regs, 7) -= 2;
 	    put_word (m68k_areg (regs, 7), 0x2000 + nr * 4);
-	} else if (regs->m && nr >= 24 && nr < 32) { /* M + Interrupt */
+	} else if (regs->m && nr >= 24 && nr < 32 && currprefs.cpu_level < 6) { /* M + Interrupt */
 	    m68k_areg (regs, 7) -= 2;
 	    put_word  (m68k_areg (regs, 7), nr * 4);
 	    m68k_areg (regs, 7) -= 4;
@@ -905,6 +914,8 @@ STATIC_INLINE void Exception_normal (int nr, struct regstruct *regs, uaecptr old
 	    m68k_areg (regs, 7) = regs->isp;
 	    m68k_areg (regs, 7) -= 2;
 	    put_word  (m68k_areg (regs, 7), 0x1000 + nr * 4);
+	    /* an interrupt switches to the interrupt stack and clears M */
+	    regs->m = 0;
 	} else {
 	    m68k_areg (regs, 7) -= 2;
 	    put_word (m68k_areg (regs, 7), nr * 4);
@@ -982,11 +993,25 @@ void Interrupt (unsigned int level)
 
 static uae_u32 caar, cacr, itt0, itt1, dtt0, dtt1, tc, mmusr, urp, srp, buscr, pcr;
 
+/* 68060 FPU disabled through PCR: FPU instructions take the F-line trap */
+int m68k_fpu_disabled (void)
+{
+    return currprefs.cpu_level >= 6 && (pcr & 2);
+}
+
 #ifndef CPUEMU_68000_ONLY
 
 static int movec_illg (int regno)
 {
     int regno2 = regno & 0x7ff;
+    if (currprefs.cpu_level >= 6) { /* 68060: no CAAR, MSP, ISP, MMUSR */
+	if (regno <= 8)
+	    return 0;
+	if (regno == 0x800 || regno == 0x801 || regno == 0x806
+	    || regno == 0x807 || regno == 0x808)
+	    return 0;
+	return 1;
+    }
     if (currprefs.cpu_level == 1) { /* 68010 */
 	if (regno2 < 2)
 	    return 0;
@@ -1013,14 +1038,21 @@ int m68k_move2c (int regno, uae_u32 *regp)
 {
 //    write_log ("move2c %04x <- %08x\n", regno, *regp);
     if (movec_illg (regno)) {
-	op_illg (0x4E7B, &regs);
+	if (currprefs.cpu_level < 6 && !regs.s)
+	    Exception (8, &regs, 0);
+	else
+	    op_illg (0x4E7B, &regs);
+	return 0;
+    } else if (!regs.s) {
+	Exception (8, &regs, 0);
 	return 0;
     } else {
 	switch (regno) {
 	case 0: regs.sfc = *regp & 7; break;
 	case 1: regs.dfc = *regp & 7; break;
 	case 2:
-	    cacr = *regp & (currprefs.cpu_level < 4 ? 0x3 :  0x80008000);
+	    cacr = *regp & (currprefs.cpu_level < 4 ? 0x3
+			    : currprefs.cpu_level == 4 ? 0x80008000 : 0xf8e0e000);
 
 	    if (currprefs.cpu_level < 4) {
 		set_cache_state (cacr & 1);
@@ -1035,13 +1067,13 @@ int m68k_move2c (int regno, uae_u32 *regp)
 	    }
 
 	    break;
-	case 3: tc = *regp & 0xc000; break;
+	case 3: tc = *regp & (currprefs.cpu_level >= 6 ? 0xfffe : 0xc000); break;
 	    /* Mask out fields that should be zero.  */
 	case 4: itt0 = *regp & 0xffffe364; break;
 	case 5: itt1 = *regp & 0xffffe364; break;
 	case 6: dtt0 = *regp & 0xffffe364; break;
 	case 7: dtt1 = *regp & 0xffffe364; break;
-	case 8: buscr = *regp & 0xf0000000; break;
+	case 8: buscr = (buscr & 0x50000000) | (*regp & 0xa0000000); break;	/* bits 30, 28: status, read only */
 
 	case 0x800: regs.usp = *regp; break;
 	case 0x801: regs.vbr = *regp; break;
@@ -1064,13 +1096,19 @@ int m68k_movec2 (int regno, uae_u32 *regp)
 {
 //    write_log ("movec2 %04x ", regno);
     if (movec_illg (regno)) {
-	op_illg (0x4E7A, &regs);
+	if (currprefs.cpu_level < 6 && !regs.s)
+	    Exception (8, &regs, 0);
+	else
+	    op_illg (0x4E7A, &regs);
+	return 0;
+    } else if (!regs.s) {
+	Exception (8, &regs, 0);
 	return 0;
     } else {
 	switch (regno) {
 	case 0: *regp = regs.sfc; break;
 	case 1: *regp = regs.dfc; break;
-	case 2: *regp = cacr; break;
+	case 2: *regp = cacr & (currprefs.cpu_level >= 6 ? 0xf880e000 : 0xffffffff); break;
 	case 3: *regp = tc; break;
 	case 4: *regp = itt0; break;
 	case 5: *regp = itt1; break;
@@ -1122,13 +1160,48 @@ div_unsigned(uae_u32 src_hi, uae_u32 src_lo, uae_u32 div, uae_u32 *quot, uae_u32
 	return 0;
 }
 
+/* Undefined flags after DIVSL/DIVUL overflow and divide by zero, like the
+ * real CPUs (ported from WinUAE). 68040/060 leave N and Z unchanged. */
+static void divsl_overflow (uae_u16 extra, uae_s64 a, uae_s32 divider)
+{
+    SET_VFLG (&regs.ccrflags, 1);
+    SET_CFLG (&regs.ccrflags, 0);
+    if (currprefs.cpu_level < 4) {
+	uae_s32 a32 = (uae_s32)a;
+	int neg64 = a < 0;
+	int neg32 = a32 < 0;
+	if (extra & 0x0400) {
+	    uae_s32 ahigh = (uae_s32)(a >> 32);
+	    if (ahigh == 0) {
+		SET_ZFLG (&regs.ccrflags, 1);
+		SET_NFLG (&regs.ccrflags, 0);
+	    } else if (ahigh < 0 && divider < 0 && ahigh > divider) {
+		SET_ZFLG (&regs.ccrflags, 0);
+		SET_NFLG (&regs.ccrflags, 0);
+	    } else {
+		SET_ZFLG (&regs.ccrflags, a32 == 0);
+		SET_NFLG (&regs.ccrflags, a32 == 0 ? 0 : (neg32 ^ neg64));
+	    }
+	} else {
+	    SET_ZFLG (&regs.ccrflags, a32 == 0);
+	    SET_NFLG (&regs.ccrflags, a32 == 0 ? 0 : neg32);
+	}
+    }
+}
+
+static void divul_overflow (uae_s64 a)
+{
+    SET_VFLG (&regs.ccrflags, 1);
+    SET_CFLG (&regs.ccrflags, 0);
+    if (currprefs.cpu_level < 4) {
+	SET_NFLG (&regs.ccrflags, (uae_s32)a < 0);
+	SET_ZFLG (&regs.ccrflags, (uae_s32)a == 0);
+    }
+}
+
 void m68k_divl (uae_u32 opcode, uae_u32 src, uae_u16 extra, uaecptr oldpc)
 {
 #if defined(uae_s64)
-    if (src == 0) {
-	Exception (5, &regs, oldpc);
-	return;
-    }
     if (extra & 0x800) {
 	/* signed variant */
 	uae_s64 a = (uae_s64)(uae_s32)m68k_dreg (&regs, (extra >> 12) & 7);
@@ -1138,14 +1211,26 @@ void m68k_divl (uae_u32 opcode, uae_u32 src, uae_u16 extra, uaecptr oldpc)
 	    a &= 0xffffffffu;
 	    a |= (uae_s64)m68k_dreg (&regs, extra & 7) << 32;
 	}
+	if (src == 0) {
+	    SET_CFLG (&regs.ccrflags, 0);
+	    if (currprefs.cpu_level < 4) {
+		SET_NFLG (&regs.ccrflags, 0);
+		SET_ZFLG (&regs.ccrflags, 1);
+	    }
+	    Exception (5, &regs, oldpc);
+	    return;
+	}
+	if ((uae_s32)src == -1 && a == (uae_s64)UVAL64(0x8000000000000000)) {
+	    /* the host divide would overflow */
+	    divsl_overflow (extra, a, (uae_s32)src);
+	    return;
+	}
 	rem = a % (uae_s64)(uae_s32)src;
 	quot = a / (uae_s64)(uae_s32)src;
 	if ((quot & UVAL64(0xffffffff80000000)) != 0
 	    && (quot & UVAL64(0xffffffff80000000)) != UVAL64(0xffffffff80000000))
 	{
-	    SET_VFLG (&regs.ccrflags, 1);
-	    SET_NFLG (&regs.ccrflags, 1);
-	    SET_CFLG (&regs.ccrflags, 0);
+	    divsl_overflow (extra, a, (uae_s32)src);
 	} else {
 	    if (((uae_s32)rem < 0) != ((uae_s64)a < 0)) rem = -rem;
 	    SET_VFLG (&regs.ccrflags, 0);
@@ -1164,12 +1249,20 @@ void m68k_divl (uae_u32 opcode, uae_u32 src, uae_u16 extra, uaecptr oldpc)
 	    a &= 0xffffffffu;
 	    a |= (uae_u64)m68k_dreg (&regs, extra & 7) << 32;
 	}
+	if (src == 0) {
+	    SET_CFLG (&regs.ccrflags, 0);
+	    if (currprefs.cpu_level < 4) {
+		SET_NFLG (&regs.ccrflags, (uae_s32)a < 0);
+		SET_ZFLG (&regs.ccrflags, (uae_s32)a == 0);
+		SET_VFLG (&regs.ccrflags, 1);
+	    }
+	    Exception (5, &regs, oldpc);
+	    return;
+	}
 	rem = a % (uae_u64)src;
 	quot = a / (uae_u64)src;
 	if (quot > 0xffffffffu) {
-	    SET_VFLG (&regs.ccrflags, 1);
-	    SET_NFLG (&regs.ccrflags, 1);
-	    SET_CFLG (&regs.ccrflags, 0);
+	    divul_overflow ((uae_s64)a);
 	} else {
 	    SET_VFLG (&regs.ccrflags, 0);
 	    SET_CFLG (&regs.ccrflags, 0);
@@ -1272,8 +1365,14 @@ void m68k_mull (uae_u32 opcode, uae_u32 src, uae_u16 extra)
 	a *= (uae_s64)(uae_s32)src;
 	SET_VFLG (&regs.ccrflags, 0);
 	SET_CFLG (&regs.ccrflags, 0);
-	SET_ZFLG (&regs.ccrflags, a == 0);
-	SET_NFLG (&regs.ccrflags, a < 0);
+	if (extra & 0x400) {
+	    SET_ZFLG (&regs.ccrflags, a == 0);
+	    SET_NFLG (&regs.ccrflags, a < 0);
+	} else {
+	    /* 32-bit result: N and Z come from the low long only */
+	    SET_ZFLG (&regs.ccrflags, (uae_u32)a == 0);
+	    SET_NFLG (&regs.ccrflags, (uae_s32)a < 0);
+	}
 	if (extra & 0x400)
 	    m68k_dreg (&regs, extra & 7) = (uae_u32)(a >> 32);
 	else if ((a & UVAL64(0xffffffff80000000)) != 0
@@ -1282,6 +1381,9 @@ void m68k_mull (uae_u32 opcode, uae_u32 src, uae_u16 extra)
 	    SET_VFLG (&regs.ccrflags, 1);
 	}
 	m68k_dreg (&regs, (extra >> 12) & 7) = (uae_u32)a;
+	/* 68020/030 write Dh last, so Dh wins when Dh == Dl (68040+: Dl) */
+	if ((extra & 0x400) && currprefs.cpu_level < 4)
+	    m68k_dreg (&regs, extra & 7) = (uae_u32)(a >> 32);
     } else {
 	/* unsigned */
 	uae_u64 a = (uae_u64)(uae_u32)m68k_dreg (&regs, (extra >> 12) & 7);
@@ -1289,14 +1391,23 @@ void m68k_mull (uae_u32 opcode, uae_u32 src, uae_u16 extra)
 	a *= (uae_u64)src;
 	SET_VFLG (&regs.ccrflags, 0);
 	SET_CFLG (&regs.ccrflags, 0);
-	SET_ZFLG (&regs.ccrflags, a == 0);
-	SET_NFLG (&regs.ccrflags, ((uae_s64)a) < 0);
+	if (extra & 0x400) {
+	    SET_ZFLG (&regs.ccrflags, a == 0);
+	    SET_NFLG (&regs.ccrflags, ((uae_s64)a) < 0);
+	} else {
+	    /* 32-bit result: N and Z come from the low long only */
+	    SET_ZFLG (&regs.ccrflags, (uae_u32)a == 0);
+	    SET_NFLG (&regs.ccrflags, (uae_s32)a < 0);
+	}
 	if (extra & 0x400)
 	    m68k_dreg (&regs, extra & 7) = (uae_u32)(a >> 32);
 	else if ((a & UVAL64(0xffffffff00000000)) != 0) {
 	    SET_VFLG (&regs.ccrflags, 1);
 	}
 	m68k_dreg (&regs, (extra >> 12) & 7) = (uae_u32)a;
+	/* 68020/030 write Dh last, so Dh wins when Dh == Dl (68040+: Dl) */
+	if ((extra & 0x400) && currprefs.cpu_level < 4)
+	    m68k_dreg (&regs, extra & 7) = (uae_u32)(a >> 32);
     }
 #else
     if (extra & 0x800) {
@@ -1352,8 +1463,227 @@ void m68k_mull (uae_u32 opcode, uae_u32 src, uae_u16 extra)
 #endif
 
 
+/*
+ * DIVU/DIVS undefined flags, like the real CPUs (ported from WinUAE).
+ *
+ * Divide by zero:
+ *  68000/010: signed NVC=0 Z=1, unsigned VC=0 N=(dst>>16)<0 Z=(dst>>16)==0
+ *  68020/030: signed Z=1 NVC=0, unsigned V=1 C=0 N/Z as above
+ *  68040/060: C=0, the rest unchanged
+ */
+void divbyzero_special (struct regstruct *regs, int issigned, uae_s32 dst)
+{
+    if (currprefs.cpu_level >= 4) {
+	SET_CFLG (&regs->ccrflags, 0);
+	return;
+    }
+    CLEAR_CZNV (&regs->ccrflags);
+    if (issigned) {
+	SET_ZFLG (&regs->ccrflags, 1);
+    } else {
+	uae_s16 d = dst >> 16;
+	if (d < 0)
+	    SET_NFLG (&regs->ccrflags, 1);
+	else if (d == 0)
+	    SET_ZFLG (&regs->ccrflags, 1);
+	if (currprefs.cpu_level >= 2)
+	    SET_VFLG (&regs->ccrflags, 1);
+    }
+}
+
+/* DIVU overflow: 68000 V=1 N=1 C=0 Z=0, 68010 N depends on the signs,
+ * 68020/030 N=dividend<0, 68040/060 V=1 C=0 with N and Z unchanged. */
+void setdivuflags (struct regstruct *regs, uae_u32 dividend, uae_u16 divisor)
+{
+    SET_VFLG (&regs->ccrflags, 1);
+    SET_CFLG (&regs->ccrflags, 0);
+    if (currprefs.cpu_level >= 4)
+	return;
+    SET_ZFLG (&regs->ccrflags, 0);
+    if (currprefs.cpu_level >= 2)
+	SET_NFLG (&regs->ccrflags, (uae_s32)dividend < 0);
+    else if (currprefs.cpu_level == 1)
+	SET_NFLG (&regs->ccrflags, !((uae_s32)dividend < 0 && (uae_s16)divisor < 0));
+    else
+	SET_NFLG (&regs->ccrflags, 1);
+}
+
+/* DIVS overflow: 68000/010 V=1 N=1 Z=C=0. 68020/030: N and Z come from
+ * the low byte of the internal quotient unless the overflow is detected
+ * before dividing. 68040/060 V=1 C=0 with N and Z unchanged. */
+void setdivsflags (struct regstruct *regs, uae_s32 dividend, uae_s16 divisor)
+{
+    if (currprefs.cpu_level >= 4) {
+	SET_VFLG (&regs->ccrflags, 1);
+	SET_CFLG (&regs->ccrflags, 0);
+	return;
+    }
+    CLEAR_CZNV (&regs->ccrflags);
+    SET_VFLG (&regs->ccrflags, 1);
+    if (currprefs.cpu_level >= 2) {
+	uae_u32 adividend = dividend < 0 ? -(uae_u32)dividend : (uae_u32)dividend;
+	uae_u16 adivisor = divisor < 0 ? -(uae_u16)divisor : (uae_u16)divisor;
+	uae_u32 aquot;
+	if ((adividend >> 16) >= adivisor)
+	    return;
+	aquot = adividend / adivisor;
+	if ((uae_s8)aquot == 0)
+	    SET_ZFLG (&regs->ccrflags, 1);
+	if ((uae_s8)aquot < 0)
+	    SET_NFLG (&regs->ccrflags, 1);
+    } else {
+	SET_NFLG (&regs->ccrflags, 1);
+    }
+}
+
+/*
+ * Undefined CCR flags of CHK and CHK2/CMP2, as on the real CPUs.
+ * Ported from WinUAE (newcpu_common.cpp), verified there with cputest.
+ * currprefs.cpu_level: 0 = 68000, 1 = 68010, 2/3 = 68020, 4 = 68040, 6 = 68060
+ */
+void setchkundefinedflags (struct regstruct *regs, uae_s32 src, uae_s32 dst, int is_word)
+{
+    struct flag_struct *f = &regs->ccrflags;
+    int level = currprefs.cpu_level;
+
+    if (level < 2) {
+	CLEAR_CZNV (f);
+	if (dst == 0)
+	    SET_ZFLG (f, 1);
+	if (dst < 0)
+	    SET_NFLG (f, 1);
+	else if (dst > src)
+	    SET_NFLG (f, 0);
+    } else if (level < 4) {
+	CLEAR_CZNV (f);
+	if (dst == 0)
+	    SET_ZFLG (f, 1);
+	SET_NFLG (f, dst < 0 ? 1 : 0);
+	if (dst < 0 || dst > src) {
+	    int flgs, flgo, flgn;
+	    if (is_word) {
+		uae_s16 val = (uae_s16)((uae_u16)src - (uae_u16)dst);
+		flgs = ((uae_s16)dst) < 0;
+		flgo = ((uae_s16)src) < 0;
+		flgn = val < 0;
+	    } else {
+		uae_s32 val = (uae_s32)((uae_u32)src - (uae_u32)dst);
+		flgs = dst < 0;
+		flgo = src < 0;
+		flgn = val < 0;
+	    }
+	    SET_VFLG (f, (flgs ^ flgo) & (flgn ^ flgo));
+	    if (dst < 0)
+		SET_CFLG (f, (dst > src || src >= 0) ? 1 : 0);
+	    else
+		SET_CFLG (f, src >= 0 ? 1 : 0);
+	}
+    } else if (level == 4) {
+	SET_CFLG (f, 0);
+	if (dst < 0 || dst > src) {
+	    if (dst < 0 && src >= 0)
+		SET_CFLG (f, 1);
+	    else if (src >= 0 && dst >= src)
+		SET_CFLG (f, 1);
+	    else if (dst < 0 && src < dst)
+		SET_CFLG (f, 1);
+	}
+	SET_NFLG (f, dst < 0 ? 1 : 0);
+    } else {
+	SET_NFLG (f, 0);
+	if (dst < 0 || dst > src)
+	    SET_NFLG (f, dst < 0 ? 1 : 0);
+    }
+}
+
+/* Signed subtraction with two's complement wrap (no C overflow) */
+STATIC_INLINE uae_u32 chk2_sub_wrap (uae_s32 a, uae_s32 b)
+{
+    return (uae_u32)a - (uae_u32)b;
+}
+
+void setchk2undefinedflags (struct regstruct *regs, uae_s32 lower, uae_s32 upper, uae_s32 val)
+{
+    struct flag_struct *f = &regs->ccrflags;
+    int level = currprefs.cpu_level;
+
+    if (level >= 5) {
+	SET_VFLG (f, 0);
+	SET_NFLG (f, val < 0 ? 1 : 0);
+	return;
+    } else if (level == 4) {
+	return;
+    }
+
+    SET_NFLG (f, 0);
+    SET_VFLG (f, 0);
+
+    if (val == lower || val == upper)
+	return;
+
+    if (lower < 0 && upper >= 0) {
+	if (val < lower)
+	    SET_NFLG (f, 1);
+	if (val >= 0 && val < upper)
+	    SET_NFLG (f, 1);
+	if (val >= 0 && (chk2_sub_wrap (lower, val) & 0x80000000u) == 0) {
+	    SET_VFLG (f, 1);
+	    SET_NFLG (f, 0);
+	    if (val > upper)
+		SET_NFLG (f, 1);
+	}
+    } else if (lower >= 0 && upper < 0) {
+	if (val >= 0)
+	    SET_NFLG (f, 1);
+	if (val > upper)
+	    SET_NFLG (f, 1);
+	if (val > lower && (chk2_sub_wrap (upper, val) & 0x80000000u) == 0) {
+	    SET_VFLG (f, 1);
+	    SET_NFLG (f, 0);
+	}
+    } else if (lower >= 0 && upper >= 0 && lower > upper) {
+	if (val > upper && val < lower)
+	    SET_NFLG (f, 1);
+	if (val < 0 && (chk2_sub_wrap (lower, val) & 0x80000000u) != 0)
+	    SET_VFLG (f, 1);
+	if (val < 0 && (chk2_sub_wrap (lower, val) & 0x80000000u) == 0)
+	    SET_NFLG (f, 1);
+    } else if (lower >= 0 && upper >= 0 && lower <= upper) {
+	if (val >= 0 && val < lower)
+	    SET_NFLG (f, 1);
+	if (val > upper)
+	    SET_NFLG (f, 1);
+	if (val < 0 && (chk2_sub_wrap (upper, val) & 0x80000000u) != 0) {
+	    SET_VFLG (f, 1);
+	    SET_NFLG (f, 1);
+	}
+    } else if (lower < 0 && upper < 0 && lower > upper) {
+	if (val >= 0)
+	    SET_NFLG (f, 1);
+	if (val > upper && val < lower)
+	    SET_NFLG (f, 1);
+	if (val >= 0 && (chk2_sub_wrap (val, lower) & 0x80000000u) != 0) {
+	    SET_NFLG (f, 0);
+	    SET_VFLG (f, 1);
+	}
+    } else if (lower < 0 && upper < 0 && lower <= upper) {
+	if (val < lower)
+	    SET_NFLG (f, 1);
+	if (val < 0 && val > upper)
+	    SET_NFLG (f, 1);
+	if (val >= 0 && (chk2_sub_wrap (val, lower) & 0x80000000u) != 0) {
+	    SET_NFLG (f, 1);
+	    SET_VFLG (f, 1);
+	}
+    }
+}
+
 void m68k_reset (void)
 {
+    // memory_reset() may have switched to a 32-bit address space
+    if (regs.address_space_mask != (currprefs.address_space_24 ? 0x00ffffff : 0xffffffff))
+	build_cpufunctbl ();
+
     regs.kick_mask = 0x00F80000;
     regs.spcflags = 0;
 
@@ -1386,8 +1716,12 @@ void m68k_reset (void)
     regs.vbr = regs.sfc = regs.dfc = 0;
 
     regs.fpcr = regs.fpsr = regs.fpiar = 0;
-    regs.fp_result=1;
     regs.irc = 0xffff;
+    /* 68060: the FPU starts disabled (PCR bit 1, DFP), like 68060
+     * accelerator boards do: Kickstart 3.1 and older don't know the 68060
+     * FSAVE/FRESTORE frames and would crash switching tasks.
+     * 68060.library enables it again (WinUAE does the same). */
+    pcr = currprefs.cpu_level >= 6 ? 2 : 0;
 
     fill_prefetch_slow (&regs);
 
@@ -1402,6 +1736,25 @@ STATIC_INLINE int in_rom (uaecptr pc)
 STATIC_INLINE int in_rtarea (uaecptr pc)
 {
     return (munge24 (pc) & 0xFFFF0000) == RTAREA_BASE;
+}
+
+/* cpSAVE and cpRESTORE are privileged: on a 68020/030 a missing
+ * coprocessor still gives a privilege violation in user mode (WinUAE). */
+static int privileged_copro_instruction (uae_u32 opcode, struct regstruct *regs)
+{
+    int reg = opcode & 7;
+    int mode = (opcode >> 3) & 7;
+    int id = (opcode >> 9) & 7;
+
+    if (currprefs.cpu_level < 2 || regs->s)
+	return 0;
+    if (currprefs.cpu_level >= 4 && id != 1)
+	return 0;
+    if ((opcode & 0xf1c0) == 0xf100)		/* cpSAVE */
+	return mode == 2 || (mode >= 4 && mode <= 6) || (mode == 7 && reg <= 1);
+    if ((opcode & 0xf1c0) == 0xf140)		/* cpRESTORE */
+	return mode == 2 || mode == 3 || mode == 5 || mode == 6 || (mode == 7 && reg <= 3);
+    return 0;
 }
 
 unsigned long REGPARAM2 op_illg (uae_u32 opcode, struct regstruct *regs)
@@ -1439,6 +1792,51 @@ unsigned long REGPARAM2 op_illg (uae_u32 opcode, struct regstruct *regs)
 	}
     }
 
+    /* 68060-only instructions, encoded in opcodes that are illegal on
+     * the other CPUs (WinUAE) */
+    if (currprefs.cpu_level >= 6) {
+	if (opcode == 0x4acc) {
+	    /* PULSE: does nothing visible */
+	    m68k_setpc (regs, pc + 2);
+	    fill_prefetch_slow (regs);
+	    return 4;
+	}
+	if (opcode == 0x4ac8) {
+	    /* HALT: privileged; the CPU halts only while a debugger is
+	     * attached, so in supervisor mode it continues like a NOP */
+	    if (!regs->s) {
+		Exception (8, regs, 0);
+		return 4;
+	    }
+	    m68k_setpc (regs, pc + 2);
+	    fill_prefetch_slow (regs);
+	    return 4;
+	}
+	if (opcode == 0xf800) {
+	    /* LPSTOP #imm: like STOP, privileged, extension word $01C0 */
+	    uae_u16 newsr;
+	    if (get_word (pc + 2) != 0x01c0) {
+		Exception (11, regs, 0);
+		return 4;
+	    }
+	    if (!regs->s) {
+		Exception (8, regs, 0);
+		return 4;
+	    }
+	    newsr = get_word (pc + 4);
+	    if (!(newsr & 0x2000)) {
+		Exception (8, regs, 0);
+		return 4;
+	    }
+	    regs->sr = newsr;
+	    MakeFromSR (regs);
+	    m68k_setpc (regs, pc + 6);
+	    m68k_setstopped (regs, 1);
+	    fill_prefetch_slow (regs);
+	    return 4;
+	}
+    }
+
     if ((opcode & 0xF000) == 0xA000 && inrt) {
 	/* Calltrap. */
 	m68k_incpc (regs, 2);
@@ -1448,6 +1846,10 @@ unsigned long REGPARAM2 op_illg (uae_u32 opcode, struct regstruct *regs)
     }
 
     if ((opcode & 0xF000) == 0xF000) {
+	if (privileged_copro_instruction (opcode, regs)) {
+	    Exception (8, regs, 0);
+	    return 4;
+	}
 	if (warned < 20) {
 	    write_log ("B-Trap %04x at %08x (%p)\n", opcode, m68k_getpc (regs) + m68kpc_offset, regs->pc_p);
 	    warned++;
@@ -1483,44 +1885,70 @@ void mmu_op(uae_u32 opcode, struct regstruct *regs, uae_u16 extra)
     } else if ((opcode & 0x0FD8) == 0x548) {
 	/* PTEST */
 	write_log ("PTEST @ %08x\n", m68k_getpc (regs));
-    } else
+    } else {
+	/* line F: the stacked PC is the instruction's address */
+	m68k_setpc (regs, m68k_getpc (regs) - 2);
 	op_illg (opcode, regs);
+    }
 }
 
 static uaecptr last_trace_ad = 0;
 
+/* A taken branch that do_trace() cannot see in advance (FBcc, FDBcc),
+ * or a 68040 FPU instruction that T0 traces: trace it in T0 mode */
+void branch_trace (struct regstruct *regs)
+{
+    if (regs->t0 && !regs->t1 && currprefs.cpu_level >= 2) {
+	unset_special (regs, SPCFLAG_TRACE);
+	set_special (regs, SPCFLAG_DOTRACE);
+    }
+}
+
 static NOINLINE void do_trace (struct regstruct *regs)
 {
-    if (regs->t0 && currprefs.cpu_level >= 2) {
+    /* T1 traces every instruction. It takes priority over T0, so
+     * T1=1/T0=1 traces every instruction too (like a real 68020). */
+    if (regs->t1) {
+	last_trace_ad = m68k_getpc (regs);
+	unset_special (regs, SPCFLAG_TRACE);
+	set_special (regs, SPCFLAG_DOTRACE);
+    } else if (regs->t0 && currprefs.cpu_level >= 2) {
 	uae_u16 opcode;
-	/* should also include TRAP, CHK, SR modification FPcc */
-	/* probably never used so why bother */
-	/* We can afford this to be inefficient... */
+	/* T0 traces instructions that change the program flow or SR.
+	 * Exceptions (TRAP, CHK, ...) are handled in trace_exception(). */
 	m68k_setpc (regs, m68k_getpc (regs));
 	fill_prefetch_slow (regs);
 	opcode = get_word (regs->pc);
-	if (   opcode == 0x4e72 		/* RTE */
+	last_trace_ad = m68k_getpc (regs);
+	if (   opcode == 0x4e73 		/* RTE */
 	    || opcode == 0x4e74 		/* RTD */
 	    || opcode == 0x4e75 		/* RTS */
 	    || opcode == 0x4e77 		/* RTR */
-	    || opcode == 0x4e76 		/* TRAPV */
 	    || (opcode & 0xffc0) == 0x4e80 	/* JSR */
 	    || (opcode & 0xffc0) == 0x4ec0 	/* JMP */
 	    || (opcode & 0xff00) == 0x6100 	/* BSR */
 	    || ((opcode & 0xf000) == 0x6000	/* Bcc */
 		&& cctrue (&regs->ccrflags, (opcode >> 8) & 0xf))
-	    || ((opcode & 0xf0f0) == 0x5050 /* DBcc */
+	    || ((opcode & 0xf0f8) == 0x50c8 	/* DBcc */
 		&& !cctrue (&regs->ccrflags, (opcode >> 8) & 0xf)
-		&& (uae_s16) m68k_dreg (regs, opcode & 7) != 0))
+		&& (uae_s16) m68k_dreg (regs, opcode & 7) != 0)
+	    || (opcode & 0xffc0) == 0x46c0 	/* MOVE to SR */
+	    || opcode == 0x007c || opcode == 0x027c || opcode == 0x0a7c	/* ORI/ANDI/EORI to SR */
+	    || (currprefs.cpu_level < 4	/* ORI/ANDI/EORI to CCR, 68020/030 only */
+		&& (opcode == 0x003c || opcode == 0x023c || opcode == 0x0a3c))
+	    || (currprefs.cpu_level == 4	/* 68040 only: */
+		&& (   (opcode & 0xfff8) == 0x4e60	/* MOVE An,USP */
+		    || opcode == 0x4e71		/* NOP */
+		    || opcode == 0x4e7b		/* MOVEC Rn,Rc */
+		    || ((opcode & 0xf9c0) == 0x08c0	/* CAS, CAS2 */
+			&& (opcode & 0x0600) != 0)
+		    || (opcode & 0xff00) == 0x0e00	/* MOVES */
+		    || (opcode & 0xffe0) == 0xf500	/* PFLUSH */
+		    || (opcode & 0xffd8) == 0xf548)))	/* PTEST */
 	{
-	    last_trace_ad = m68k_getpc (regs);
 	    unset_special (regs, SPCFLAG_TRACE);
 	    set_special (regs, SPCFLAG_DOTRACE);
 	}
-    } else if (regs->t1) {
-	last_trace_ad = m68k_getpc (regs);
-	unset_special (regs, SPCFLAG_TRACE);
-	set_special (regs, SPCFLAG_DOTRACE);
     }
 }
 
@@ -1704,6 +2132,7 @@ STATIC_INLINE int do_specialties (int cycles, struct regstruct *regs)
     }
     return 0;
 }
+
 
 
 

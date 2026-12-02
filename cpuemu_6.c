@@ -178,7 +178,7 @@ void REGPARAM2 CPUFUNC(op_0050_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3719;
+		goto endlabel3717;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -187,7 +187,7 @@ void REGPARAM2 CPUFUNC(op_0050_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3719: ;
+endlabel3717: ;
 }
 /* OR.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -197,7 +197,7 @@ void REGPARAM2 CPUFUNC(op_0058_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3720;
+		goto endlabel3718;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -207,7 +207,7 @@ void REGPARAM2 CPUFUNC(op_0058_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3720: ;
+endlabel3718: ;
 }
 /* OR.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -219,7 +219,7 @@ void REGPARAM2 CPUFUNC(op_0060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3721;
+		goto endlabel3719;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -229,7 +229,7 @@ void REGPARAM2 CPUFUNC(op_0060_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3721: ;
+endlabel3719: ;
 }
 /* OR.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -237,6 +237,45 @@ void REGPARAM2 CPUFUNC(op_0068_6)(uae_u32 opcode, struct regstruct *regs)
 	uae_u32 dstreg = opcode & 7;
 {{	uae_s16 src = get_word_ce_prefetch (regs, 4);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
+	if (dsta & 1) {
+		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
+		goto endlabel3720;
+	}
+{{	uae_s16 dst = get_word_ce (dsta);
+	src |= dst;
+	optflag_testw (regs, (uae_s16)(src));
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 8);
+	put_word_ce (dsta,src);
+}}}}}	m68k_incpc (regs, 6);
+endlabel3720: ;
+}
+/* OR.W #<data>.W,(d8,An,Xn) */
+void REGPARAM2 CPUFUNC(op_0070_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 dstreg = opcode & 7;
+{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
+{	uaecptr dsta;
+	dsta = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (dsta & 1) {
+		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
+		goto endlabel3721;
+	}
+{{	uae_s16 dst = get_word_ce (dsta);
+	src |= dst;
+	optflag_testw (regs, (uae_s16)(src));
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 8);
+	put_word_ce (dsta,src);
+}}}}}	m68k_incpc (regs, 6);
+endlabel3721: ;
+}
+/* OR.W #<data>.W,(xxx).W */
+void REGPARAM2 CPUFUNC(op_0078_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
+{	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
 		goto endlabel3722;
@@ -250,45 +289,6 @@ void REGPARAM2 CPUFUNC(op_0068_6)(uae_u32 opcode, struct regstruct *regs)
 }}}}}	m68k_incpc (regs, 6);
 endlabel3722: ;
 }
-/* OR.W #<data>.W,(d8,An,Xn) */
-void REGPARAM2 CPUFUNC(op_0070_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = opcode & 7;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr dsta;
-	dsta = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (dsta & 1) {
-		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3723;
-	}
-{{	uae_s16 dst = get_word_ce (dsta);
-	src |= dst;
-	optflag_testw (regs, (uae_s16)(src));
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	put_word_ce (dsta,src);
-}}}}}	m68k_incpc (regs, 6);
-endlabel3723: ;
-}
-/* OR.W #<data>.W,(xxx).W */
-void REGPARAM2 CPUFUNC(op_0078_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
-	if (dsta & 1) {
-		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3724;
-	}
-{{	uae_s16 dst = get_word_ce (dsta);
-	src |= dst;
-	optflag_testw (regs, (uae_s16)(src));
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	put_word_ce (dsta,src);
-}}}}}	m68k_incpc (regs, 6);
-endlabel3724: ;
-}
 /* OR.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0079_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -298,7 +298,7 @@ void REGPARAM2 CPUFUNC(op_0079_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3725;
+		goto endlabel3723;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -307,12 +307,12 @@ void REGPARAM2 CPUFUNC(op_0079_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3725: ;
+endlabel3723: ;
 }
 /* ORSR.W #<data>.W */
 void REGPARAM2 CPUFUNC(op_007c_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel3726; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel3724; }
 {	MakeSR (regs);
 {	uae_s16 src = get_word_ce_prefetch (regs, 4);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -321,7 +321,7 @@ void REGPARAM2 CPUFUNC(op_007c_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->sr |= src;
 	MakeFromSR (regs);
 }}}	m68k_incpc (regs, 4);
-endlabel3726: ;
+endlabel3724: ;
 }
 /* OR.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0080_6)(uae_u32 opcode, struct regstruct *regs)
@@ -349,7 +349,7 @@ void REGPARAM2 CPUFUNC(op_0090_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3728;
+		goto endlabel3726;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -358,7 +358,7 @@ void REGPARAM2 CPUFUNC(op_0090_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3728: ;
+endlabel3726: ;
 }
 /* OR.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -370,7 +370,7 @@ void REGPARAM2 CPUFUNC(op_0098_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3729;
+		goto endlabel3727;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -380,7 +380,7 @@ void REGPARAM2 CPUFUNC(op_0098_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3729: ;
+endlabel3727: ;
 }
 /* OR.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_00a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -394,7 +394,7 @@ void REGPARAM2 CPUFUNC(op_00a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3730;
+		goto endlabel3728;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -404,7 +404,7 @@ void REGPARAM2 CPUFUNC(op_00a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3730: ;
+endlabel3728: ;
 }
 /* OR.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_00a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -416,7 +416,7 @@ void REGPARAM2 CPUFUNC(op_00a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3731;
+		goto endlabel3729;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -425,7 +425,7 @@ void REGPARAM2 CPUFUNC(op_00a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3731: ;
+endlabel3729: ;
 }
 /* OR.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_00b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -439,7 +439,7 @@ void REGPARAM2 CPUFUNC(op_00b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3732;
+		goto endlabel3730;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -448,7 +448,7 @@ void REGPARAM2 CPUFUNC(op_00b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3732: ;
+endlabel3730: ;
 }
 /* OR.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_00b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -459,7 +459,7 @@ void REGPARAM2 CPUFUNC(op_00b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3733;
+		goto endlabel3731;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -468,7 +468,7 @@ void REGPARAM2 CPUFUNC(op_00b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3733: ;
+endlabel3731: ;
 }
 /* OR.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_00b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -481,7 +481,7 @@ void REGPARAM2 CPUFUNC(op_00b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3734;
+		goto endlabel3732;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -490,7 +490,7 @@ void REGPARAM2 CPUFUNC(op_00b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 12);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 10);
-endlabel3734: ;
+endlabel3732: ;
 }
 /* BTST.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_0100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -814,43 +814,6 @@ void REGPARAM2 CPUFUNC(op_0179_6)(uae_u32 opcode, struct regstruct *regs)
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 6);
 }
-/* BCHG.B Dn,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_017a_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 2;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr dsta = m68k_getpc (regs) + 2;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	dst ^= (1 << src);
-	SET_ZFLG (&regs->ccrflags, ((uae_u32)dst & (1 << src)) >> src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
-}
-/* BCHG.B Dn,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_017b_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 3;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 2;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 4));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	dst ^= (1 << src);
-	SET_ZFLG (&regs->ccrflags, ((uae_u32)dst & (1 << src)) >> src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
-}
 /* BCLR.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_0180_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -996,43 +959,6 @@ void REGPARAM2 CPUFUNC(op_01b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dst &= ~(1 << src);
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 6);
-}
-/* BCLR.B Dn,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_01ba_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 2;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr dsta = m68k_getpc (regs) + 2;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst &= ~(1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
-}
-/* BCLR.B Dn,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_01bb_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 3;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 2;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 4));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst &= ~(1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
 }
 /* BSET.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_01c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1180,43 +1106,6 @@ void REGPARAM2 CPUFUNC(op_01f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dst |= (1 << src);
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 6);
-}
-/* BSET.B Dn,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_01fa_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 2;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr dsta = m68k_getpc (regs) + 2;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst |= (1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
-}
-/* BSET.B Dn,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_01fb_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = ((opcode >> 9) & 7);
-	uae_u32 dstreg = 3;
-{{	uae_s8 src = m68k_dreg (regs, srcreg);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 2;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 4));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 6);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst |= (1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 4);
 }
 /* AND.B #<data>.B,Dn */
 void REGPARAM2 CPUFUNC(op_0200_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1369,7 +1258,7 @@ void REGPARAM2 CPUFUNC(op_0250_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3790;
+		goto endlabel3782;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -1378,7 +1267,7 @@ void REGPARAM2 CPUFUNC(op_0250_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3790: ;
+endlabel3782: ;
 }
 /* AND.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0258_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1388,7 +1277,7 @@ void REGPARAM2 CPUFUNC(op_0258_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3791;
+		goto endlabel3783;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -1398,7 +1287,7 @@ void REGPARAM2 CPUFUNC(op_0258_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3791: ;
+endlabel3783: ;
 }
 /* AND.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0260_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1410,7 +1299,7 @@ void REGPARAM2 CPUFUNC(op_0260_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3792;
+		goto endlabel3784;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -1420,7 +1309,7 @@ void REGPARAM2 CPUFUNC(op_0260_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3792: ;
+endlabel3784: ;
 }
 /* AND.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0268_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1430,7 +1319,7 @@ void REGPARAM2 CPUFUNC(op_0268_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3793;
+		goto endlabel3785;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -1439,7 +1328,7 @@ void REGPARAM2 CPUFUNC(op_0268_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3793: ;
+endlabel3785: ;
 }
 /* AND.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0270_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1451,7 +1340,7 @@ void REGPARAM2 CPUFUNC(op_0270_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3794;
+		goto endlabel3786;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -1460,7 +1349,7 @@ void REGPARAM2 CPUFUNC(op_0270_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3794: ;
+endlabel3786: ;
 }
 /* AND.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0278_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1469,7 +1358,7 @@ void REGPARAM2 CPUFUNC(op_0278_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3795;
+		goto endlabel3787;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -1478,7 +1367,7 @@ void REGPARAM2 CPUFUNC(op_0278_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3795: ;
+endlabel3787: ;
 }
 /* AND.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0279_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1489,7 +1378,7 @@ void REGPARAM2 CPUFUNC(op_0279_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3796;
+		goto endlabel3788;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -1498,12 +1387,12 @@ void REGPARAM2 CPUFUNC(op_0279_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3796: ;
+endlabel3788: ;
 }
 /* ANDSR.W #<data>.W */
 void REGPARAM2 CPUFUNC(op_027c_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel3797; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel3789; }
 {	MakeSR (regs);
 {	uae_s16 src = get_word_ce_prefetch (regs, 4);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -1512,7 +1401,7 @@ void REGPARAM2 CPUFUNC(op_027c_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->sr &= src;
 	MakeFromSR (regs);
 }}}	m68k_incpc (regs, 4);
-endlabel3797: ;
+endlabel3789: ;
 }
 /* AND.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0280_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1540,7 +1429,7 @@ void REGPARAM2 CPUFUNC(op_0290_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3799;
+		goto endlabel3791;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -1549,7 +1438,7 @@ void REGPARAM2 CPUFUNC(op_0290_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3799: ;
+endlabel3791: ;
 }
 /* AND.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0298_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1561,7 +1450,7 @@ void REGPARAM2 CPUFUNC(op_0298_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3800;
+		goto endlabel3792;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -1571,7 +1460,7 @@ void REGPARAM2 CPUFUNC(op_0298_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3800: ;
+endlabel3792: ;
 }
 /* AND.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_02a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1585,7 +1474,7 @@ void REGPARAM2 CPUFUNC(op_02a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3801;
+		goto endlabel3793;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -1595,7 +1484,7 @@ void REGPARAM2 CPUFUNC(op_02a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3801: ;
+endlabel3793: ;
 }
 /* AND.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_02a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1607,7 +1496,7 @@ void REGPARAM2 CPUFUNC(op_02a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3802;
+		goto endlabel3794;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -1616,7 +1505,7 @@ void REGPARAM2 CPUFUNC(op_02a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3802: ;
+endlabel3794: ;
 }
 /* AND.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_02b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1630,7 +1519,7 @@ void REGPARAM2 CPUFUNC(op_02b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3803;
+		goto endlabel3795;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -1639,7 +1528,7 @@ void REGPARAM2 CPUFUNC(op_02b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3803: ;
+endlabel3795: ;
 }
 /* AND.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_02b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1650,7 +1539,7 @@ void REGPARAM2 CPUFUNC(op_02b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3804;
+		goto endlabel3796;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -1659,7 +1548,7 @@ void REGPARAM2 CPUFUNC(op_02b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3804: ;
+endlabel3796: ;
 }
 /* AND.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_02b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1672,7 +1561,7 @@ void REGPARAM2 CPUFUNC(op_02b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3805;
+		goto endlabel3797;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -1681,7 +1570,7 @@ void REGPARAM2 CPUFUNC(op_02b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 12);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 10);
-endlabel3805: ;
+endlabel3797: ;
 }
 /* SUB.B #<data>.B,Dn */
 void REGPARAM2 CPUFUNC(op_0400_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1821,7 +1710,7 @@ void REGPARAM2 CPUFUNC(op_0450_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3815;
+		goto endlabel3807;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -1830,7 +1719,7 @@ void REGPARAM2 CPUFUNC(op_0450_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3815: ;
+endlabel3807: ;
 }
 /* SUB.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0458_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1840,7 +1729,7 @@ void REGPARAM2 CPUFUNC(op_0458_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3816;
+		goto endlabel3808;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -1850,7 +1739,7 @@ void REGPARAM2 CPUFUNC(op_0458_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3816: ;
+endlabel3808: ;
 }
 /* SUB.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0460_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1862,7 +1751,7 @@ void REGPARAM2 CPUFUNC(op_0460_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3817;
+		goto endlabel3809;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -1872,7 +1761,7 @@ void REGPARAM2 CPUFUNC(op_0460_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3817: ;
+endlabel3809: ;
 }
 /* SUB.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0468_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1882,7 +1771,7 @@ void REGPARAM2 CPUFUNC(op_0468_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3818;
+		goto endlabel3810;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -1891,7 +1780,7 @@ void REGPARAM2 CPUFUNC(op_0468_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3818: ;
+endlabel3810: ;
 }
 /* SUB.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0470_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1903,7 +1792,7 @@ void REGPARAM2 CPUFUNC(op_0470_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3819;
+		goto endlabel3811;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -1912,7 +1801,7 @@ void REGPARAM2 CPUFUNC(op_0470_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3819: ;
+endlabel3811: ;
 }
 /* SUB.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0478_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1921,7 +1810,7 @@ void REGPARAM2 CPUFUNC(op_0478_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3820;
+		goto endlabel3812;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -1930,7 +1819,7 @@ void REGPARAM2 CPUFUNC(op_0478_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3820: ;
+endlabel3812: ;
 }
 /* SUB.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0479_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1941,7 +1830,7 @@ void REGPARAM2 CPUFUNC(op_0479_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3821;
+		goto endlabel3813;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -1950,7 +1839,7 @@ void REGPARAM2 CPUFUNC(op_0479_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3821: ;
+endlabel3813: ;
 }
 /* SUB.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0480_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1978,7 +1867,7 @@ void REGPARAM2 CPUFUNC(op_0490_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3823;
+		goto endlabel3815;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -1987,7 +1876,7 @@ void REGPARAM2 CPUFUNC(op_0490_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3823: ;
+endlabel3815: ;
 }
 /* SUB.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0498_6)(uae_u32 opcode, struct regstruct *regs)
@@ -1999,7 +1888,7 @@ void REGPARAM2 CPUFUNC(op_0498_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3824;
+		goto endlabel3816;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -2009,7 +1898,7 @@ void REGPARAM2 CPUFUNC(op_0498_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3824: ;
+endlabel3816: ;
 }
 /* SUB.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_04a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2023,7 +1912,7 @@ void REGPARAM2 CPUFUNC(op_04a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3825;
+		goto endlabel3817;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -2033,7 +1922,7 @@ void REGPARAM2 CPUFUNC(op_04a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3825: ;
+endlabel3817: ;
 }
 /* SUB.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_04a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2045,7 +1934,7 @@ void REGPARAM2 CPUFUNC(op_04a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3826;
+		goto endlabel3818;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2054,7 +1943,7 @@ void REGPARAM2 CPUFUNC(op_04a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3826: ;
+endlabel3818: ;
 }
 /* SUB.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_04b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2068,7 +1957,7 @@ void REGPARAM2 CPUFUNC(op_04b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3827;
+		goto endlabel3819;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2077,7 +1966,7 @@ void REGPARAM2 CPUFUNC(op_04b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3827: ;
+endlabel3819: ;
 }
 /* SUB.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_04b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2088,7 +1977,7 @@ void REGPARAM2 CPUFUNC(op_04b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3828;
+		goto endlabel3820;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2097,7 +1986,7 @@ void REGPARAM2 CPUFUNC(op_04b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3828: ;
+endlabel3820: ;
 }
 /* SUB.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_04b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2110,7 +1999,7 @@ void REGPARAM2 CPUFUNC(op_04b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3829;
+		goto endlabel3821;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2119,7 +2008,7 @@ void REGPARAM2 CPUFUNC(op_04b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 10);
-endlabel3829: ;
+endlabel3821: ;
 }
 /* ADD.B #<data>.B,Dn */
 void REGPARAM2 CPUFUNC(op_0600_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2259,7 +2148,7 @@ void REGPARAM2 CPUFUNC(op_0650_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3839;
+		goto endlabel3831;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -2268,7 +2157,7 @@ void REGPARAM2 CPUFUNC(op_0650_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3839: ;
+endlabel3831: ;
 }
 /* ADD.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0658_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2278,7 +2167,7 @@ void REGPARAM2 CPUFUNC(op_0658_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3840;
+		goto endlabel3832;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -2288,7 +2177,7 @@ void REGPARAM2 CPUFUNC(op_0658_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3840: ;
+endlabel3832: ;
 }
 /* ADD.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0660_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2300,7 +2189,7 @@ void REGPARAM2 CPUFUNC(op_0660_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3841;
+		goto endlabel3833;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -2310,7 +2199,7 @@ void REGPARAM2 CPUFUNC(op_0660_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel3841: ;
+endlabel3833: ;
 }
 /* ADD.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0668_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2320,7 +2209,7 @@ void REGPARAM2 CPUFUNC(op_0668_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3842;
+		goto endlabel3834;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -2329,7 +2218,7 @@ void REGPARAM2 CPUFUNC(op_0668_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3842: ;
+endlabel3834: ;
 }
 /* ADD.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0670_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2341,7 +2230,7 @@ void REGPARAM2 CPUFUNC(op_0670_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3843;
+		goto endlabel3835;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -2350,7 +2239,7 @@ void REGPARAM2 CPUFUNC(op_0670_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3843: ;
+endlabel3835: ;
 }
 /* ADD.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0678_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2359,7 +2248,7 @@ void REGPARAM2 CPUFUNC(op_0678_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3844;
+		goto endlabel3836;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -2368,7 +2257,7 @@ void REGPARAM2 CPUFUNC(op_0678_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3844: ;
+endlabel3836: ;
 }
 /* ADD.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0679_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2379,7 +2268,7 @@ void REGPARAM2 CPUFUNC(op_0679_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3845;
+		goto endlabel3837;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -2388,7 +2277,7 @@ void REGPARAM2 CPUFUNC(op_0679_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3845: ;
+endlabel3837: ;
 }
 /* ADD.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0680_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2416,7 +2305,7 @@ void REGPARAM2 CPUFUNC(op_0690_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3847;
+		goto endlabel3839;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2425,7 +2314,7 @@ void REGPARAM2 CPUFUNC(op_0690_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3847: ;
+endlabel3839: ;
 }
 /* ADD.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0698_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2437,7 +2326,7 @@ void REGPARAM2 CPUFUNC(op_0698_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3848;
+		goto endlabel3840;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -2447,7 +2336,7 @@ void REGPARAM2 CPUFUNC(op_0698_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3848: ;
+endlabel3840: ;
 }
 /* ADD.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_06a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2461,7 +2350,7 @@ void REGPARAM2 CPUFUNC(op_06a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3849;
+		goto endlabel3841;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -2471,7 +2360,7 @@ void REGPARAM2 CPUFUNC(op_06a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel3849: ;
+endlabel3841: ;
 }
 /* ADD.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_06a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2483,7 +2372,7 @@ void REGPARAM2 CPUFUNC(op_06a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3850;
+		goto endlabel3842;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2492,7 +2381,7 @@ void REGPARAM2 CPUFUNC(op_06a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3850: ;
+endlabel3842: ;
 }
 /* ADD.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_06b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2506,7 +2395,7 @@ void REGPARAM2 CPUFUNC(op_06b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3851;
+		goto endlabel3843;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2515,7 +2404,7 @@ void REGPARAM2 CPUFUNC(op_06b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3851: ;
+endlabel3843: ;
 }
 /* ADD.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_06b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2526,7 +2415,7 @@ void REGPARAM2 CPUFUNC(op_06b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3852;
+		goto endlabel3844;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2535,7 +2424,7 @@ void REGPARAM2 CPUFUNC(op_06b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 8);
-endlabel3852: ;
+endlabel3844: ;
 }
 /* ADD.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_06b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2548,7 +2437,7 @@ void REGPARAM2 CPUFUNC(op_06b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3853;
+		goto endlabel3845;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -2557,7 +2446,7 @@ void REGPARAM2 CPUFUNC(op_06b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 10);
-endlabel3853: ;
+endlabel3845: ;
 }
 /* BTST.L #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_0800_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2700,17 +2589,6 @@ void REGPARAM2 CPUFUNC(op_083b_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
 }}}}	m68k_incpc (regs, 6);
 }
-/* BTST.B #<data>.W,#<data>.B */
-void REGPARAM2 CPUFUNC(op_083c_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uae_s8 dst = (uae_u8)get_word_ce_prefetch (regs, 6);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-}}}	m68k_incpc (regs, 6);
-}
 /* BCHG.L #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_0840_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -2836,41 +2714,6 @@ void REGPARAM2 CPUFUNC(op_0879_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_ZFLG (&regs->ccrflags, ((uae_u32)dst & (1 << src)) >> src);
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 8);
-}
-/* BCHG.B #<data>.W,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_087a_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 2;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr dsta = m68k_getpc (regs) + 4;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	dst ^= (1 << src);
-	SET_ZFLG (&regs->ccrflags, ((uae_u32)dst & (1 << src)) >> src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
-}
-/* BCHG.B #<data>.W,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_087b_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 3;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 4;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 6));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	dst ^= (1 << src);
-	SET_ZFLG (&regs->ccrflags, ((uae_u32)dst & (1 << src)) >> src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
 }
 /* BCLR.L #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_0880_6)(uae_u32 opcode, struct regstruct *regs)
@@ -2998,41 +2841,6 @@ void REGPARAM2 CPUFUNC(op_08b9_6)(uae_u32 opcode, struct regstruct *regs)
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 8);
 }
-/* BCLR.B #<data>.W,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_08ba_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 2;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr dsta = m68k_getpc (regs) + 4;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst &= ~(1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
-}
-/* BCLR.B #<data>.W,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_08bb_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 3;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 4;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 6));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst &= ~(1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
-}
 /* BSET.L #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_08c0_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -3158,41 +2966,6 @@ void REGPARAM2 CPUFUNC(op_08f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dst |= (1 << src);
 	put_byte_ce (dsta,dst);
 }}}}	m68k_incpc (regs, 8);
-}
-/* BSET.B #<data>.W,(d16,PC) */
-void REGPARAM2 CPUFUNC(op_08fa_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 2;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr dsta = m68k_getpc (regs) + 4;
-	dsta += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst |= (1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
-}
-/* BSET.B #<data>.W,(d8,PC,Xn) */
-void REGPARAM2 CPUFUNC(op_08fb_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 dstreg = 3;
-{{	uae_s16 src = get_word_ce_prefetch (regs, 4);
-{	uaecptr tmppc;
-	uaecptr dsta;
-	tmppc = m68k_getpc (regs) + 4;
-	dsta = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 6));
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-{	uae_s8 dst = get_byte_ce (dsta);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 8);
-	src &= 7;
-	SET_ZFLG (&regs->ccrflags, 1 ^ ((dst >> src) & 1));
-	dst |= (1 << src);
-	put_byte_ce (dsta,dst);
-}}}}	m68k_incpc (regs, 6);
 }
 /* EOR.B #<data>.B,Dn */
 void REGPARAM2 CPUFUNC(op_0a00_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3345,7 +3118,7 @@ void REGPARAM2 CPUFUNC(op_0a50_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3905;
+		goto endlabel3890;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -3354,7 +3127,7 @@ void REGPARAM2 CPUFUNC(op_0a50_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3905: ;
+endlabel3890: ;
 }
 /* EOR.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0a58_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3364,7 +3137,7 @@ void REGPARAM2 CPUFUNC(op_0a58_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3906;
+		goto endlabel3891;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -3374,7 +3147,7 @@ void REGPARAM2 CPUFUNC(op_0a58_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3906: ;
+endlabel3891: ;
 }
 /* EOR.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0a60_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3386,7 +3159,7 @@ void REGPARAM2 CPUFUNC(op_0a60_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3907;
+		goto endlabel3892;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -3396,7 +3169,7 @@ void REGPARAM2 CPUFUNC(op_0a60_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel3907: ;
+endlabel3892: ;
 }
 /* EOR.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0a68_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3406,7 +3179,7 @@ void REGPARAM2 CPUFUNC(op_0a68_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3908;
+		goto endlabel3893;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -3415,7 +3188,7 @@ void REGPARAM2 CPUFUNC(op_0a68_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3908: ;
+endlabel3893: ;
 }
 /* EOR.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0a70_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3427,7 +3200,7 @@ void REGPARAM2 CPUFUNC(op_0a70_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3909;
+		goto endlabel3894;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -3436,7 +3209,7 @@ void REGPARAM2 CPUFUNC(op_0a70_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3909: ;
+endlabel3894: ;
 }
 /* EOR.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0a78_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3445,7 +3218,7 @@ void REGPARAM2 CPUFUNC(op_0a78_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3910;
+		goto endlabel3895;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -3454,7 +3227,7 @@ void REGPARAM2 CPUFUNC(op_0a78_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3910: ;
+endlabel3895: ;
 }
 /* EOR.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0a79_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3465,7 +3238,7 @@ void REGPARAM2 CPUFUNC(op_0a79_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3911;
+		goto endlabel3896;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -3474,15 +3247,12 @@ void REGPARAM2 CPUFUNC(op_0a79_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3911: ;
+endlabel3896: ;
 }
-#endif
-
-#ifdef PART_2
 /* EORSR.W #<data>.W */
 void REGPARAM2 CPUFUNC(op_0a7c_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel3912; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel3897; }
 {	MakeSR (regs);
 {	uae_s16 src = get_word_ce_prefetch (regs, 4);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -3491,7 +3261,7 @@ void REGPARAM2 CPUFUNC(op_0a7c_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->sr ^= src;
 	MakeFromSR (regs);
 }}}	m68k_incpc (regs, 4);
-endlabel3912: ;
+endlabel3897: ;
 }
 /* EOR.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0a80_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3519,7 +3289,7 @@ void REGPARAM2 CPUFUNC(op_0a90_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3914;
+		goto endlabel3899;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -3528,7 +3298,7 @@ void REGPARAM2 CPUFUNC(op_0a90_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3914: ;
+endlabel3899: ;
 }
 /* EOR.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0a98_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3540,7 +3310,7 @@ void REGPARAM2 CPUFUNC(op_0a98_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3915;
+		goto endlabel3900;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -3550,7 +3320,7 @@ void REGPARAM2 CPUFUNC(op_0a98_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3915: ;
+endlabel3900: ;
 }
 /* EOR.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_0aa0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3564,7 +3334,7 @@ void REGPARAM2 CPUFUNC(op_0aa0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3916;
+		goto endlabel3901;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -3574,7 +3344,7 @@ void REGPARAM2 CPUFUNC(op_0aa0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel3916: ;
+endlabel3901: ;
 }
 /* EOR.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0aa8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3586,7 +3356,7 @@ void REGPARAM2 CPUFUNC(op_0aa8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3917;
+		goto endlabel3902;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -3595,7 +3365,7 @@ void REGPARAM2 CPUFUNC(op_0aa8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3917: ;
+endlabel3902: ;
 }
 /* EOR.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0ab0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3609,7 +3379,7 @@ void REGPARAM2 CPUFUNC(op_0ab0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3918;
+		goto endlabel3903;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -3618,7 +3388,7 @@ void REGPARAM2 CPUFUNC(op_0ab0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3918: ;
+endlabel3903: ;
 }
 /* EOR.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0ab8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3629,7 +3399,7 @@ void REGPARAM2 CPUFUNC(op_0ab8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3919;
+		goto endlabel3904;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -3638,7 +3408,7 @@ void REGPARAM2 CPUFUNC(op_0ab8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 10);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 8);
-endlabel3919: ;
+endlabel3904: ;
 }
 /* EOR.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0ab9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3651,7 +3421,7 @@ void REGPARAM2 CPUFUNC(op_0ab9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3920;
+		goto endlabel3905;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -3660,8 +3430,11 @@ void REGPARAM2 CPUFUNC(op_0ab9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 12);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 10);
-endlabel3920: ;
+endlabel3905: ;
 }
+#endif
+
+#ifdef PART_2
 /* CMP.B #<data>.B,Dn */
 void REGPARAM2 CPUFUNC(op_0c00_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -3782,14 +3555,14 @@ void REGPARAM2 CPUFUNC(op_0c50_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3930;
+		goto endlabel3915;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel3930: ;
+endlabel3915: ;
 }
 /* CMP.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_0c58_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3799,7 +3572,7 @@ void REGPARAM2 CPUFUNC(op_0c58_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3931;
+		goto endlabel3916;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -3807,7 +3580,7 @@ void REGPARAM2 CPUFUNC(op_0c58_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel3931: ;
+endlabel3916: ;
 }
 /* CMP.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_0c60_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3819,7 +3592,7 @@ void REGPARAM2 CPUFUNC(op_0c60_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3932;
+		goto endlabel3917;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -3827,7 +3600,7 @@ void REGPARAM2 CPUFUNC(op_0c60_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel3932: ;
+endlabel3917: ;
 }
 /* CMP.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0c68_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3837,14 +3610,14 @@ void REGPARAM2 CPUFUNC(op_0c68_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3933;
+		goto endlabel3918;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3933: ;
+endlabel3918: ;
 }
 /* CMP.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0c70_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3856,14 +3629,14 @@ void REGPARAM2 CPUFUNC(op_0c70_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3934;
+		goto endlabel3919;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3934: ;
+endlabel3919: ;
 }
 /* CMP.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0c78_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3872,14 +3645,14 @@ void REGPARAM2 CPUFUNC(op_0c78_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3935;
+		goto endlabel3920;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3935: ;
+endlabel3920: ;
 }
 /* CMP.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0c79_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3890,14 +3663,14 @@ void REGPARAM2 CPUFUNC(op_0c79_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel3936;
+		goto endlabel3921;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 8);
-endlabel3936: ;
+endlabel3921: ;
 }
 /* CMP.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_0c80_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3923,14 +3696,14 @@ void REGPARAM2 CPUFUNC(op_0c90_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3938;
+		goto endlabel3923;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3938: ;
+endlabel3923: ;
 }
 /* CMP.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_0c98_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3942,7 +3715,7 @@ void REGPARAM2 CPUFUNC(op_0c98_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3939;
+		goto endlabel3924;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -3950,7 +3723,7 @@ void REGPARAM2 CPUFUNC(op_0c98_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3939: ;
+endlabel3924: ;
 }
 /* CMP.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_0ca0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3964,7 +3737,7 @@ void REGPARAM2 CPUFUNC(op_0ca0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3940;
+		goto endlabel3925;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -3972,7 +3745,7 @@ void REGPARAM2 CPUFUNC(op_0ca0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel3940: ;
+endlabel3925: ;
 }
 /* CMP.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_0ca8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -3984,14 +3757,14 @@ void REGPARAM2 CPUFUNC(op_0ca8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3941;
+		goto endlabel3926;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 8);
-endlabel3941: ;
+endlabel3926: ;
 }
 /* CMP.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_0cb0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -4005,14 +3778,14 @@ void REGPARAM2 CPUFUNC(op_0cb0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3942;
+		goto endlabel3927;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 8);
-endlabel3942: ;
+endlabel3927: ;
 }
 /* CMP.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_0cb8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -4023,14 +3796,14 @@ void REGPARAM2 CPUFUNC(op_0cb8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3943;
+		goto endlabel3928;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 8);
-endlabel3943: ;
+endlabel3928: ;
 }
 /* CMP.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_0cb9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -4043,14 +3816,14 @@ void REGPARAM2 CPUFUNC(op_0cb9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel3944;
+		goto endlabel3929;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 12);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 10);
-endlabel3944: ;
+endlabel3929: ;
 }
 /* MOVE.B Dn,Dn */
 void REGPARAM2 CPUFUNC(op_1000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5417,7 +5190,7 @@ void REGPARAM2 CPUFUNC(op_2010_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4035;
+		goto endlabel4020;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5425,7 +5198,7 @@ void REGPARAM2 CPUFUNC(op_2010_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4035: ;
+}}}}}endlabel4020: ;
 }
 /* MOVE.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_2018_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5435,7 +5208,7 @@ void REGPARAM2 CPUFUNC(op_2018_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4036;
+		goto endlabel4021;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -5444,7 +5217,7 @@ void REGPARAM2 CPUFUNC(op_2018_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4036: ;
+}}}}}endlabel4021: ;
 }
 /* MOVE.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_2020_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5456,7 +5229,7 @@ void REGPARAM2 CPUFUNC(op_2020_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4037;
+		goto endlabel4022;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -5465,7 +5238,7 @@ void REGPARAM2 CPUFUNC(op_2020_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4037: ;
+}}}}}endlabel4022: ;
 }
 /* MOVE.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_2028_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5475,7 +5248,7 @@ void REGPARAM2 CPUFUNC(op_2028_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4038;
+		goto endlabel4023;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5483,7 +5256,7 @@ void REGPARAM2 CPUFUNC(op_2028_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4038: ;
+}}}}}endlabel4023: ;
 }
 /* MOVE.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_2030_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5495,7 +5268,7 @@ void REGPARAM2 CPUFUNC(op_2030_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4039;
+		goto endlabel4024;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5503,7 +5276,7 @@ void REGPARAM2 CPUFUNC(op_2030_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4039: ;
+}}}}}endlabel4024: ;
 }
 /* MOVE.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_2038_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5512,7 +5285,7 @@ void REGPARAM2 CPUFUNC(op_2038_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4040;
+		goto endlabel4025;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5520,7 +5293,7 @@ void REGPARAM2 CPUFUNC(op_2038_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4040: ;
+}}}}}endlabel4025: ;
 }
 /* MOVE.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_2039_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5531,7 +5304,7 @@ void REGPARAM2 CPUFUNC(op_2039_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4041;
+		goto endlabel4026;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5539,7 +5312,7 @@ void REGPARAM2 CPUFUNC(op_2039_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4041: ;
+}}}}}endlabel4026: ;
 }
 /* MOVE.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_203a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5549,7 +5322,7 @@ void REGPARAM2 CPUFUNC(op_203a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4042;
+		goto endlabel4027;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5557,7 +5330,7 @@ void REGPARAM2 CPUFUNC(op_203a_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4042: ;
+}}}}}endlabel4027: ;
 }
 /* MOVE.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_203b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5570,7 +5343,7 @@ void REGPARAM2 CPUFUNC(op_203b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4043;
+		goto endlabel4028;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_dreg (regs, dstreg) = (src);
@@ -5578,7 +5351,7 @@ void REGPARAM2 CPUFUNC(op_203b_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4043: ;
+}}}}}endlabel4028: ;
 }
 /* MOVE.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_203c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5623,14 +5396,14 @@ void REGPARAM2 CPUFUNC(op_2050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4047;
+		goto endlabel4032;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4047: ;
+}}}}}endlabel4032: ;
 }
 /* MOVEA.L (An)+,An */
 void REGPARAM2 CPUFUNC(op_2058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5640,7 +5413,7 @@ void REGPARAM2 CPUFUNC(op_2058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4048;
+		goto endlabel4033;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -5648,7 +5421,7 @@ void REGPARAM2 CPUFUNC(op_2058_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4048: ;
+}}}}}endlabel4033: ;
 }
 /* MOVEA.L -(An),An */
 void REGPARAM2 CPUFUNC(op_2060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5660,7 +5433,7 @@ void REGPARAM2 CPUFUNC(op_2060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4049;
+		goto endlabel4034;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -5668,7 +5441,7 @@ void REGPARAM2 CPUFUNC(op_2060_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4049: ;
+}}}}}endlabel4034: ;
 }
 /* MOVEA.L (d16,An),An */
 void REGPARAM2 CPUFUNC(op_2068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5678,14 +5451,14 @@ void REGPARAM2 CPUFUNC(op_2068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4050;
+		goto endlabel4035;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4050: ;
+}}}}}endlabel4035: ;
 }
 /* MOVEA.L (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_2070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5697,14 +5470,14 @@ void REGPARAM2 CPUFUNC(op_2070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4051;
+		goto endlabel4036;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4051: ;
+}}}}}endlabel4036: ;
 }
 /* MOVEA.L (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_2078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5713,14 +5486,14 @@ void REGPARAM2 CPUFUNC(op_2078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4052;
+		goto endlabel4037;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4052: ;
+}}}}}endlabel4037: ;
 }
 /* MOVEA.L (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_2079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5731,14 +5504,14 @@ void REGPARAM2 CPUFUNC(op_2079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4053;
+		goto endlabel4038;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4053: ;
+}}}}}endlabel4038: ;
 }
 /* MOVEA.L (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_207a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5748,14 +5521,14 @@ void REGPARAM2 CPUFUNC(op_207a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4054;
+		goto endlabel4039;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4054: ;
+}}}}}endlabel4039: ;
 }
 /* MOVEA.L (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_207b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5768,14 +5541,14 @@ void REGPARAM2 CPUFUNC(op_207b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4055;
+		goto endlabel4040;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	m68k_areg (regs, dstreg) = (src);
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4055: ;
+}}}}}endlabel4040: ;
 }
 /* MOVEA.L #<data>.L,An */
 void REGPARAM2 CPUFUNC(op_207c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5798,14 +5571,14 @@ void REGPARAM2 CPUFUNC(op_2080_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4057;
+		goto endlabel4042;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4057: ;
+}}}}endlabel4042: ;
 }
 /* MOVE.L An,(An) */
 void REGPARAM2 CPUFUNC(op_2088_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5816,14 +5589,14 @@ void REGPARAM2 CPUFUNC(op_2088_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4058;
+		goto endlabel4043;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4058: ;
+}}}}endlabel4043: ;
 }
 /* MOVE.L (An),(An) */
 void REGPARAM2 CPUFUNC(op_2090_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5833,20 +5606,20 @@ void REGPARAM2 CPUFUNC(op_2090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4059;
+		goto endlabel4044;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4059;
+		goto endlabel4044;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4059: ;
+}}}}}}endlabel4044: ;
 }
 /* MOVE.L (An)+,(An) */
 void REGPARAM2 CPUFUNC(op_2098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5856,21 +5629,21 @@ void REGPARAM2 CPUFUNC(op_2098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4060;
+		goto endlabel4045;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4060;
+		goto endlabel4045;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4060: ;
+}}}}}}endlabel4045: ;
 }
 /* MOVE.L -(An),(An) */
 void REGPARAM2 CPUFUNC(op_20a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5882,21 +5655,21 @@ void REGPARAM2 CPUFUNC(op_20a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4061;
+		goto endlabel4046;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4061;
+		goto endlabel4046;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4061: ;
+}}}}}}endlabel4046: ;
 }
 /* MOVE.L (d16,An),(An) */
 void REGPARAM2 CPUFUNC(op_20a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5906,20 +5679,20 @@ void REGPARAM2 CPUFUNC(op_20a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4062;
+		goto endlabel4047;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4062;
+		goto endlabel4047;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4062: ;
+}}}}}}endlabel4047: ;
 }
 /* MOVE.L (d8,An,Xn),(An) */
 void REGPARAM2 CPUFUNC(op_20b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5931,20 +5704,20 @@ void REGPARAM2 CPUFUNC(op_20b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4063;
+		goto endlabel4048;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4063;
+		goto endlabel4048;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4063: ;
+}}}}}}endlabel4048: ;
 }
 /* MOVE.L (xxx).W,(An) */
 void REGPARAM2 CPUFUNC(op_20b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5953,20 +5726,20 @@ void REGPARAM2 CPUFUNC(op_20b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4064;
+		goto endlabel4049;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4064;
+		goto endlabel4049;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4064: ;
+}}}}}}endlabel4049: ;
 }
 /* MOVE.L (xxx).L,(An) */
 void REGPARAM2 CPUFUNC(op_20b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -5977,20 +5750,20 @@ void REGPARAM2 CPUFUNC(op_20b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4065;
+		goto endlabel4050;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4065;
+		goto endlabel4050;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4065: ;
+}}}}}}endlabel4050: ;
 }
 /* MOVE.L (d16,PC),(An) */
 void REGPARAM2 CPUFUNC(op_20ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6000,20 +5773,20 @@ void REGPARAM2 CPUFUNC(op_20ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4066;
+		goto endlabel4051;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4066;
+		goto endlabel4051;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4066: ;
+}}}}}}endlabel4051: ;
 }
 /* MOVE.L (d8,PC,Xn),(An) */
 void REGPARAM2 CPUFUNC(op_20bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6026,20 +5799,20 @@ void REGPARAM2 CPUFUNC(op_20bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4067;
+		goto endlabel4052;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4067;
+		goto endlabel4052;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4067: ;
+}}}}}}endlabel4052: ;
 }
 /* MOVE.L #<data>.L,(An) */
 void REGPARAM2 CPUFUNC(op_20bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6051,14 +5824,14 @@ void REGPARAM2 CPUFUNC(op_20bc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4068;
+		goto endlabel4053;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4068: ;
+}}}}endlabel4053: ;
 }
 /* MOVE.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_20c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6069,7 +5842,7 @@ void REGPARAM2 CPUFUNC(op_20c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4069;
+		goto endlabel4054;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6077,7 +5850,7 @@ void REGPARAM2 CPUFUNC(op_20c0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4069: ;
+}}}}endlabel4054: ;
 }
 /* MOVE.L An,(An)+ */
 void REGPARAM2 CPUFUNC(op_20c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6088,7 +5861,7 @@ void REGPARAM2 CPUFUNC(op_20c8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4070;
+		goto endlabel4055;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6096,7 +5869,7 @@ void REGPARAM2 CPUFUNC(op_20c8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4070: ;
+}}}}endlabel4055: ;
 }
 /* MOVE.L (An),(An)+ */
 void REGPARAM2 CPUFUNC(op_20d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6106,13 +5879,13 @@ void REGPARAM2 CPUFUNC(op_20d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4071;
+		goto endlabel4056;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4071;
+		goto endlabel4056;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6120,7 +5893,7 @@ void REGPARAM2 CPUFUNC(op_20d0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4071: ;
+}}}}}}endlabel4056: ;
 }
 /* MOVE.L (An)+,(An)+ */
 void REGPARAM2 CPUFUNC(op_20d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6130,14 +5903,14 @@ void REGPARAM2 CPUFUNC(op_20d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4072;
+		goto endlabel4057;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4072;
+		goto endlabel4057;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6145,7 +5918,7 @@ void REGPARAM2 CPUFUNC(op_20d8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4072: ;
+}}}}}}endlabel4057: ;
 }
 /* MOVE.L -(An),(An)+ */
 void REGPARAM2 CPUFUNC(op_20e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6157,14 +5930,14 @@ void REGPARAM2 CPUFUNC(op_20e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4073;
+		goto endlabel4058;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4073;
+		goto endlabel4058;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6172,7 +5945,7 @@ void REGPARAM2 CPUFUNC(op_20e0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4073: ;
+}}}}}}endlabel4058: ;
 }
 /* MOVE.L (d16,An),(An)+ */
 void REGPARAM2 CPUFUNC(op_20e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6182,13 +5955,13 @@ void REGPARAM2 CPUFUNC(op_20e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4074;
+		goto endlabel4059;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4074;
+		goto endlabel4059;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6196,7 +5969,7 @@ void REGPARAM2 CPUFUNC(op_20e8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4074: ;
+}}}}}}endlabel4059: ;
 }
 /* MOVE.L (d8,An,Xn),(An)+ */
 void REGPARAM2 CPUFUNC(op_20f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6208,13 +5981,13 @@ void REGPARAM2 CPUFUNC(op_20f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4075;
+		goto endlabel4060;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4075;
+		goto endlabel4060;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6222,7 +5995,7 @@ void REGPARAM2 CPUFUNC(op_20f0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4075: ;
+}}}}}}endlabel4060: ;
 }
 /* MOVE.L (xxx).W,(An)+ */
 void REGPARAM2 CPUFUNC(op_20f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6231,13 +6004,13 @@ void REGPARAM2 CPUFUNC(op_20f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4076;
+		goto endlabel4061;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4076;
+		goto endlabel4061;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6245,7 +6018,7 @@ void REGPARAM2 CPUFUNC(op_20f8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4076: ;
+}}}}}}endlabel4061: ;
 }
 /* MOVE.L (xxx).L,(An)+ */
 void REGPARAM2 CPUFUNC(op_20f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6256,13 +6029,13 @@ void REGPARAM2 CPUFUNC(op_20f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4077;
+		goto endlabel4062;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4077;
+		goto endlabel4062;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6270,7 +6043,7 @@ void REGPARAM2 CPUFUNC(op_20f9_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4077: ;
+}}}}}}endlabel4062: ;
 }
 /* MOVE.L (d16,PC),(An)+ */
 void REGPARAM2 CPUFUNC(op_20fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6280,13 +6053,13 @@ void REGPARAM2 CPUFUNC(op_20fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4078;
+		goto endlabel4063;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4078;
+		goto endlabel4063;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6294,7 +6067,7 @@ void REGPARAM2 CPUFUNC(op_20fa_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4078: ;
+}}}}}}endlabel4063: ;
 }
 /* MOVE.L (d8,PC,Xn),(An)+ */
 void REGPARAM2 CPUFUNC(op_20fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6307,13 +6080,13 @@ void REGPARAM2 CPUFUNC(op_20fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4079;
+		goto endlabel4064;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4079;
+		goto endlabel4064;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6321,7 +6094,7 @@ void REGPARAM2 CPUFUNC(op_20fb_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4079: ;
+}}}}}}endlabel4064: ;
 }
 /* MOVE.L #<data>.L,(An)+ */
 void REGPARAM2 CPUFUNC(op_20fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6333,7 +6106,7 @@ void REGPARAM2 CPUFUNC(op_20fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4080;
+		goto endlabel4065;
 	}
 {	m68k_areg (regs, dstreg) += 4;
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
@@ -6341,7 +6114,7 @@ void REGPARAM2 CPUFUNC(op_20fc_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4080: ;
+}}}}endlabel4065: ;
 }
 /* MOVE.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_2100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6353,7 +6126,7 @@ void REGPARAM2 CPUFUNC(op_2100_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4081;
+		goto endlabel4066;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6361,7 +6134,7 @@ void REGPARAM2 CPUFUNC(op_2100_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
-}}}}endlabel4081: ;
+}}}}endlabel4066: ;
 }
 /* MOVE.L An,-(An) */
 void REGPARAM2 CPUFUNC(op_2108_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6373,7 +6146,7 @@ void REGPARAM2 CPUFUNC(op_2108_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4082;
+		goto endlabel4067;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6381,7 +6154,7 @@ void REGPARAM2 CPUFUNC(op_2108_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
-}}}}endlabel4082: ;
+}}}}endlabel4067: ;
 }
 /* MOVE.L (An),-(An) */
 void REGPARAM2 CPUFUNC(op_2110_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6391,14 +6164,14 @@ void REGPARAM2 CPUFUNC(op_2110_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4083;
+		goto endlabel4068;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4083;
+		goto endlabel4068;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6406,7 +6179,7 @@ void REGPARAM2 CPUFUNC(op_2110_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4083: ;
+}}}}}}endlabel4068: ;
 }
 /* MOVE.L (An)+,-(An) */
 void REGPARAM2 CPUFUNC(op_2118_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6416,7 +6189,7 @@ void REGPARAM2 CPUFUNC(op_2118_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4084;
+		goto endlabel4069;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -6424,7 +6197,7 @@ void REGPARAM2 CPUFUNC(op_2118_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4084;
+		goto endlabel4069;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6432,7 +6205,7 @@ void REGPARAM2 CPUFUNC(op_2118_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4084: ;
+}}}}}}endlabel4069: ;
 }
 /* MOVE.L -(An),-(An) */
 void REGPARAM2 CPUFUNC(op_2120_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6444,7 +6217,7 @@ void REGPARAM2 CPUFUNC(op_2120_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4085;
+		goto endlabel4070;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -6452,7 +6225,7 @@ void REGPARAM2 CPUFUNC(op_2120_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4085;
+		goto endlabel4070;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6460,7 +6233,7 @@ void REGPARAM2 CPUFUNC(op_2120_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4085: ;
+}}}}}}endlabel4070: ;
 }
 /* MOVE.L (d16,An),-(An) */
 void REGPARAM2 CPUFUNC(op_2128_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6470,14 +6243,14 @@ void REGPARAM2 CPUFUNC(op_2128_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4086;
+		goto endlabel4071;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4086;
+		goto endlabel4071;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6485,7 +6258,7 @@ void REGPARAM2 CPUFUNC(op_2128_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4086: ;
+}}}}}}endlabel4071: ;
 }
 /* MOVE.L (d8,An,Xn),-(An) */
 void REGPARAM2 CPUFUNC(op_2130_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6497,14 +6270,14 @@ void REGPARAM2 CPUFUNC(op_2130_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4087;
+		goto endlabel4072;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4087;
+		goto endlabel4072;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6512,7 +6285,7 @@ void REGPARAM2 CPUFUNC(op_2130_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4087: ;
+}}}}}}endlabel4072: ;
 }
 /* MOVE.L (xxx).W,-(An) */
 void REGPARAM2 CPUFUNC(op_2138_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6521,14 +6294,14 @@ void REGPARAM2 CPUFUNC(op_2138_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4088;
+		goto endlabel4073;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4088;
+		goto endlabel4073;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6536,7 +6309,7 @@ void REGPARAM2 CPUFUNC(op_2138_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4088: ;
+}}}}}}endlabel4073: ;
 }
 /* MOVE.L (xxx).L,-(An) */
 void REGPARAM2 CPUFUNC(op_2139_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6547,14 +6320,14 @@ void REGPARAM2 CPUFUNC(op_2139_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4089;
+		goto endlabel4074;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4089;
+		goto endlabel4074;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6562,7 +6335,7 @@ void REGPARAM2 CPUFUNC(op_2139_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
-}}}}}}endlabel4089: ;
+}}}}}}endlabel4074: ;
 }
 /* MOVE.L (d16,PC),-(An) */
 void REGPARAM2 CPUFUNC(op_213a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6572,14 +6345,14 @@ void REGPARAM2 CPUFUNC(op_213a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4090;
+		goto endlabel4075;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4090;
+		goto endlabel4075;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6587,7 +6360,7 @@ void REGPARAM2 CPUFUNC(op_213a_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4090: ;
+}}}}}}endlabel4075: ;
 }
 /* MOVE.L (d8,PC,Xn),-(An) */
 void REGPARAM2 CPUFUNC(op_213b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6600,14 +6373,14 @@ void REGPARAM2 CPUFUNC(op_213b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4091;
+		goto endlabel4076;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4091;
+		goto endlabel4076;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6615,7 +6388,7 @@ void REGPARAM2 CPUFUNC(op_213b_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4091: ;
+}}}}}}endlabel4076: ;
 }
 /* MOVE.L #<data>.L,-(An) */
 void REGPARAM2 CPUFUNC(op_213c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6628,7 +6401,7 @@ void REGPARAM2 CPUFUNC(op_213c_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4092;
+		goto endlabel4077;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -6636,7 +6409,7 @@ void REGPARAM2 CPUFUNC(op_213c_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
-}}}}endlabel4092: ;
+}}}}endlabel4077: ;
 }
 /* MOVE.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_2140_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6647,14 +6420,14 @@ void REGPARAM2 CPUFUNC(op_2140_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4093;
+		goto endlabel4078;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4093: ;
+}}}}endlabel4078: ;
 }
 /* MOVE.L An,(d16,An) */
 void REGPARAM2 CPUFUNC(op_2148_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6665,18 +6438,15 @@ void REGPARAM2 CPUFUNC(op_2148_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4094;
+		goto endlabel4079;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4094: ;
+}}}}endlabel4079: ;
 }
-#endif
-
-#ifdef PART_3
 /* MOVE.L (An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_2150_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -6685,20 +6455,20 @@ void REGPARAM2 CPUFUNC(op_2150_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4095;
+		goto endlabel4080;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4095;
+		goto endlabel4080;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4095: ;
+}}}}}}endlabel4080: ;
 }
 /* MOVE.L (An)+,(d16,An) */
 void REGPARAM2 CPUFUNC(op_2158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6708,21 +6478,21 @@ void REGPARAM2 CPUFUNC(op_2158_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4096;
+		goto endlabel4081;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4096;
+		goto endlabel4081;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4096: ;
+}}}}}}endlabel4081: ;
 }
 /* MOVE.L -(An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_2160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6734,21 +6504,21 @@ void REGPARAM2 CPUFUNC(op_2160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4097;
+		goto endlabel4082;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4097;
+		goto endlabel4082;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4097: ;
+}}}}}}endlabel4082: ;
 }
 /* MOVE.L (d16,An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_2168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6758,20 +6528,20 @@ void REGPARAM2 CPUFUNC(op_2168_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4098;
+		goto endlabel4083;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4098;
+		goto endlabel4083;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4098: ;
+}}}}}}endlabel4083: ;
 }
 /* MOVE.L (d8,An,Xn),(d16,An) */
 void REGPARAM2 CPUFUNC(op_2170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6783,20 +6553,20 @@ void REGPARAM2 CPUFUNC(op_2170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4099;
+		goto endlabel4084;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4099;
+		goto endlabel4084;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4099: ;
+}}}}}}endlabel4084: ;
 }
 /* MOVE.L (xxx).W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_2178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6805,20 +6575,20 @@ void REGPARAM2 CPUFUNC(op_2178_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4100;
+		goto endlabel4085;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4100;
+		goto endlabel4085;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4100: ;
+}}}}}}endlabel4085: ;
 }
 /* MOVE.L (xxx).L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_2179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6829,20 +6599,20 @@ void REGPARAM2 CPUFUNC(op_2179_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4101;
+		goto endlabel4086;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4101;
+		goto endlabel4086;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4101: ;
+}}}}}}endlabel4086: ;
 }
 /* MOVE.L (d16,PC),(d16,An) */
 void REGPARAM2 CPUFUNC(op_217a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6852,20 +6622,20 @@ void REGPARAM2 CPUFUNC(op_217a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4102;
+		goto endlabel4087;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4102;
+		goto endlabel4087;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4102: ;
+}}}}}}endlabel4087: ;
 }
 /* MOVE.L (d8,PC,Xn),(d16,An) */
 void REGPARAM2 CPUFUNC(op_217b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6878,20 +6648,20 @@ void REGPARAM2 CPUFUNC(op_217b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4103;
+		goto endlabel4088;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4103;
+		goto endlabel4088;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4103: ;
+}}}}}}endlabel4088: ;
 }
 /* MOVE.L #<data>.L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_217c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6903,15 +6673,18 @@ void REGPARAM2 CPUFUNC(op_217c_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4104;
+		goto endlabel4089;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4104: ;
+}}}}endlabel4089: ;
 }
+#endif
+
+#ifdef PART_3
 /* MOVE.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_2180_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -6923,14 +6696,14 @@ void REGPARAM2 CPUFUNC(op_2180_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4105;
+		goto endlabel4090;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4105: ;
+}}}}endlabel4090: ;
 }
 /* MOVE.L An,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_2188_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6943,14 +6716,14 @@ void REGPARAM2 CPUFUNC(op_2188_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4106;
+		goto endlabel4091;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4106: ;
+}}}}endlabel4091: ;
 }
 /* MOVE.L (An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_2190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6960,7 +6733,7 @@ void REGPARAM2 CPUFUNC(op_2190_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4107;
+		goto endlabel4092;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -6968,14 +6741,14 @@ void REGPARAM2 CPUFUNC(op_2190_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4107;
+		goto endlabel4092;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4107: ;
+}}}}}}endlabel4092: ;
 }
 /* MOVE.L (An)+,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_2198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -6985,7 +6758,7 @@ void REGPARAM2 CPUFUNC(op_2198_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4108;
+		goto endlabel4093;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -6994,14 +6767,14 @@ void REGPARAM2 CPUFUNC(op_2198_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4108;
+		goto endlabel4093;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4108: ;
+}}}}}}endlabel4093: ;
 }
 /* MOVE.L -(An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7013,7 +6786,7 @@ void REGPARAM2 CPUFUNC(op_21a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4109;
+		goto endlabel4094;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -7022,14 +6795,14 @@ void REGPARAM2 CPUFUNC(op_21a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4109;
+		goto endlabel4094;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4109: ;
+}}}}}}endlabel4094: ;
 }
 /* MOVE.L (d16,An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7039,7 +6812,7 @@ void REGPARAM2 CPUFUNC(op_21a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4110;
+		goto endlabel4095;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7047,14 +6820,14 @@ void REGPARAM2 CPUFUNC(op_21a8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4110;
+		goto endlabel4095;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4110: ;
+}}}}}}endlabel4095: ;
 }
 /* MOVE.L (d8,An,Xn),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7066,7 +6839,7 @@ void REGPARAM2 CPUFUNC(op_21b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4111;
+		goto endlabel4096;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7074,14 +6847,14 @@ void REGPARAM2 CPUFUNC(op_21b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4111;
+		goto endlabel4096;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4111: ;
+}}}}}}endlabel4096: ;
 }
 /* MOVE.L (xxx).W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7090,7 +6863,7 @@ void REGPARAM2 CPUFUNC(op_21b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4112;
+		goto endlabel4097;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7098,14 +6871,14 @@ void REGPARAM2 CPUFUNC(op_21b8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4112;
+		goto endlabel4097;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4112: ;
+}}}}}}endlabel4097: ;
 }
 /* MOVE.L (xxx).L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7116,7 +6889,7 @@ void REGPARAM2 CPUFUNC(op_21b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4113;
+		goto endlabel4098;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7124,14 +6897,14 @@ void REGPARAM2 CPUFUNC(op_21b9_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4113;
+		goto endlabel4098;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4113: ;
+}}}}}}endlabel4098: ;
 }
 /* MOVE.L (d16,PC),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7141,7 +6914,7 @@ void REGPARAM2 CPUFUNC(op_21ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4114;
+		goto endlabel4099;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7149,14 +6922,14 @@ void REGPARAM2 CPUFUNC(op_21ba_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4114;
+		goto endlabel4099;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4114: ;
+}}}}}}endlabel4099: ;
 }
 /* MOVE.L (d8,PC,Xn),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7169,7 +6942,7 @@ void REGPARAM2 CPUFUNC(op_21bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4115;
+		goto endlabel4100;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7177,14 +6950,14 @@ void REGPARAM2 CPUFUNC(op_21bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4115;
+		goto endlabel4100;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4115: ;
+}}}}}}endlabel4100: ;
 }
 /* MOVE.L #<data>.L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_21bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7198,14 +6971,14 @@ void REGPARAM2 CPUFUNC(op_21bc_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4116;
+		goto endlabel4101;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4116: ;
+}}}}endlabel4101: ;
 }
 /* MOVE.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7215,14 +6988,14 @@ void REGPARAM2 CPUFUNC(op_21c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4117;
+		goto endlabel4102;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4117: ;
+}}}}endlabel4102: ;
 }
 /* MOVE.L An,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7232,14 +7005,14 @@ void REGPARAM2 CPUFUNC(op_21c8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4118;
+		goto endlabel4103;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4118: ;
+}}}}endlabel4103: ;
 }
 /* MOVE.L (An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7248,20 +7021,20 @@ void REGPARAM2 CPUFUNC(op_21d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4119;
+		goto endlabel4104;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4119;
+		goto endlabel4104;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4119: ;
+}}}}}}endlabel4104: ;
 }
 /* MOVE.L (An)+,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7270,21 +7043,21 @@ void REGPARAM2 CPUFUNC(op_21d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4120;
+		goto endlabel4105;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4120;
+		goto endlabel4105;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4120: ;
+}}}}}}endlabel4105: ;
 }
 /* MOVE.L -(An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7295,21 +7068,21 @@ void REGPARAM2 CPUFUNC(op_21e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4121;
+		goto endlabel4106;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4121;
+		goto endlabel4106;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4121: ;
+}}}}}}endlabel4106: ;
 }
 /* MOVE.L (d16,An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7318,20 +7091,20 @@ void REGPARAM2 CPUFUNC(op_21e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4122;
+		goto endlabel4107;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4122;
+		goto endlabel4107;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4122: ;
+}}}}}}endlabel4107: ;
 }
 /* MOVE.L (d8,An,Xn),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7342,20 +7115,20 @@ void REGPARAM2 CPUFUNC(op_21f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4123;
+		goto endlabel4108;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4123;
+		goto endlabel4108;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4123: ;
+}}}}}}endlabel4108: ;
 }
 /* MOVE.L (xxx).W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7363,20 +7136,20 @@ void REGPARAM2 CPUFUNC(op_21f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4124;
+		goto endlabel4109;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4124;
+		goto endlabel4109;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4124: ;
+}}}}}}endlabel4109: ;
 }
 /* MOVE.L (xxx).L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7386,20 +7159,20 @@ void REGPARAM2 CPUFUNC(op_21f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4125;
+		goto endlabel4110;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4125;
+		goto endlabel4110;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4125: ;
+}}}}}}endlabel4110: ;
 }
 /* MOVE.L (d16,PC),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7408,20 +7181,20 @@ void REGPARAM2 CPUFUNC(op_21fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4126;
+		goto endlabel4111;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4126;
+		goto endlabel4111;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4126: ;
+}}}}}}endlabel4111: ;
 }
 /* MOVE.L (d8,PC,Xn),(xxx).W */
 void REGPARAM2 CPUFUNC(op_21fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7433,20 +7206,20 @@ void REGPARAM2 CPUFUNC(op_21fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4127;
+		goto endlabel4112;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4127;
+		goto endlabel4112;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4127: ;
+}}}}}}endlabel4112: ;
 }
 /* MOVE.L #<data>.L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_21fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7457,14 +7230,14 @@ void REGPARAM2 CPUFUNC(op_21fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4128;
+		goto endlabel4113;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4128: ;
+}}}}endlabel4113: ;
 }
 /* MOVE.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7476,14 +7249,14 @@ void REGPARAM2 CPUFUNC(op_23c0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4129;
+		goto endlabel4114;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4129: ;
+}}}}endlabel4114: ;
 }
 /* MOVE.L An,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7495,14 +7268,14 @@ void REGPARAM2 CPUFUNC(op_23c8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4130;
+		goto endlabel4115;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4130: ;
+}}}}endlabel4115: ;
 }
 /* MOVE.L (An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7511,7 +7284,7 @@ void REGPARAM2 CPUFUNC(op_23d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4131;
+		goto endlabel4116;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7519,7 +7292,7 @@ void REGPARAM2 CPUFUNC(op_23d0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4131;
+		goto endlabel4116;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7527,7 +7300,7 @@ void REGPARAM2 CPUFUNC(op_23d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4131: ;
+}}}}}}endlabel4116: ;
 }
 /* MOVE.L (An)+,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7536,7 +7309,7 @@ void REGPARAM2 CPUFUNC(op_23d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4132;
+		goto endlabel4117;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -7545,7 +7318,7 @@ void REGPARAM2 CPUFUNC(op_23d8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4132;
+		goto endlabel4117;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7553,7 +7326,7 @@ void REGPARAM2 CPUFUNC(op_23d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4132: ;
+}}}}}}endlabel4117: ;
 }
 /* MOVE.L -(An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7564,7 +7337,7 @@ void REGPARAM2 CPUFUNC(op_23e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4133;
+		goto endlabel4118;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -7573,7 +7346,7 @@ void REGPARAM2 CPUFUNC(op_23e0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4133;
+		goto endlabel4118;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7581,7 +7354,7 @@ void REGPARAM2 CPUFUNC(op_23e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4133: ;
+}}}}}}endlabel4118: ;
 }
 /* MOVE.L (d16,An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7590,7 +7363,7 @@ void REGPARAM2 CPUFUNC(op_23e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4134;
+		goto endlabel4119;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7598,7 +7371,7 @@ void REGPARAM2 CPUFUNC(op_23e8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4134;
+		goto endlabel4119;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7606,7 +7379,7 @@ void REGPARAM2 CPUFUNC(op_23e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4134: ;
+}}}}}}endlabel4119: ;
 }
 /* MOVE.L (d8,An,Xn),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7617,7 +7390,7 @@ void REGPARAM2 CPUFUNC(op_23f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4135;
+		goto endlabel4120;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7625,7 +7398,7 @@ void REGPARAM2 CPUFUNC(op_23f0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4135;
+		goto endlabel4120;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7633,7 +7406,7 @@ void REGPARAM2 CPUFUNC(op_23f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4135: ;
+}}}}}}endlabel4120: ;
 }
 /* MOVE.L (xxx).W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7641,7 +7414,7 @@ void REGPARAM2 CPUFUNC(op_23f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4136;
+		goto endlabel4121;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7649,7 +7422,7 @@ void REGPARAM2 CPUFUNC(op_23f8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4136;
+		goto endlabel4121;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7657,7 +7430,7 @@ void REGPARAM2 CPUFUNC(op_23f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4136: ;
+}}}}}}endlabel4121: ;
 }
 /* MOVE.L (xxx).L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7667,7 +7440,7 @@ void REGPARAM2 CPUFUNC(op_23f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4137;
+		goto endlabel4122;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7675,7 +7448,7 @@ void REGPARAM2 CPUFUNC(op_23f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4137;
+		goto endlabel4122;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7683,7 +7456,7 @@ void REGPARAM2 CPUFUNC(op_23f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4137: ;
+}}}}}}endlabel4122: ;
 }
 /* MOVE.L (d16,PC),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7692,7 +7465,7 @@ void REGPARAM2 CPUFUNC(op_23fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4138;
+		goto endlabel4123;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7700,7 +7473,7 @@ void REGPARAM2 CPUFUNC(op_23fa_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4138;
+		goto endlabel4123;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7708,7 +7481,7 @@ void REGPARAM2 CPUFUNC(op_23fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4138: ;
+}}}}}}endlabel4123: ;
 }
 /* MOVE.L (d8,PC,Xn),(xxx).L */
 void REGPARAM2 CPUFUNC(op_23fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7720,7 +7493,7 @@ void REGPARAM2 CPUFUNC(op_23fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4139;
+		goto endlabel4124;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uaecptr dsta;
@@ -7728,7 +7501,7 @@ void REGPARAM2 CPUFUNC(op_23fb_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4139;
+		goto endlabel4124;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
@@ -7736,7 +7509,7 @@ void REGPARAM2 CPUFUNC(op_23fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4139: ;
+}}}}}}endlabel4124: ;
 }
 /* MOVE.L #<data>.L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_23fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7749,14 +7522,14 @@ void REGPARAM2 CPUFUNC(op_23fc_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 10);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4140;
+		goto endlabel4125;
 	}
 {	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 	optflag_testl (regs, (uae_s32)(src));
 	m68k_incpc (regs, 10);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4140: ;
+}}}}endlabel4125: ;
 }
 /* MOVE.W Dn,Dn */
 void REGPARAM2 CPUFUNC(op_3000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7790,7 +7563,7 @@ void REGPARAM2 CPUFUNC(op_3010_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4143;
+		goto endlabel4128;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7798,7 +7571,7 @@ void REGPARAM2 CPUFUNC(op_3010_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4143: ;
+}}}}}endlabel4128: ;
 }
 /* MOVE.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_3018_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7808,7 +7581,7 @@ void REGPARAM2 CPUFUNC(op_3018_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4144;
+		goto endlabel4129;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -7817,7 +7590,7 @@ void REGPARAM2 CPUFUNC(op_3018_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4144: ;
+}}}}}endlabel4129: ;
 }
 /* MOVE.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_3020_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7829,7 +7602,7 @@ void REGPARAM2 CPUFUNC(op_3020_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4145;
+		goto endlabel4130;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -7838,7 +7611,7 @@ void REGPARAM2 CPUFUNC(op_3020_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4145: ;
+}}}}}endlabel4130: ;
 }
 /* MOVE.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_3028_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7848,7 +7621,7 @@ void REGPARAM2 CPUFUNC(op_3028_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4146;
+		goto endlabel4131;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7856,7 +7629,7 @@ void REGPARAM2 CPUFUNC(op_3028_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4146: ;
+}}}}}endlabel4131: ;
 }
 /* MOVE.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_3030_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7868,7 +7641,7 @@ void REGPARAM2 CPUFUNC(op_3030_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4147;
+		goto endlabel4132;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7876,7 +7649,7 @@ void REGPARAM2 CPUFUNC(op_3030_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4147: ;
+}}}}}endlabel4132: ;
 }
 /* MOVE.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_3038_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7885,7 +7658,7 @@ void REGPARAM2 CPUFUNC(op_3038_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4148;
+		goto endlabel4133;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7893,7 +7666,7 @@ void REGPARAM2 CPUFUNC(op_3038_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4148: ;
+}}}}}endlabel4133: ;
 }
 /* MOVE.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_3039_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7904,7 +7677,7 @@ void REGPARAM2 CPUFUNC(op_3039_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4149;
+		goto endlabel4134;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7912,7 +7685,7 @@ void REGPARAM2 CPUFUNC(op_3039_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4149: ;
+}}}}}endlabel4134: ;
 }
 /* MOVE.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_303a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7922,7 +7695,7 @@ void REGPARAM2 CPUFUNC(op_303a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4150;
+		goto endlabel4135;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7930,7 +7703,7 @@ void REGPARAM2 CPUFUNC(op_303a_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4150: ;
+}}}}}endlabel4135: ;
 }
 /* MOVE.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_303b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7943,7 +7716,7 @@ void REGPARAM2 CPUFUNC(op_303b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4151;
+		goto endlabel4136;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
@@ -7951,7 +7724,7 @@ void REGPARAM2 CPUFUNC(op_303b_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4151: ;
+}}}}}endlabel4136: ;
 }
 /* MOVE.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_303c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -7996,7 +7769,7 @@ void REGPARAM2 CPUFUNC(op_3050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4155;
+		goto endlabel4140;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8004,7 +7777,7 @@ void REGPARAM2 CPUFUNC(op_3050_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4155: ;
+}}}}}endlabel4140: ;
 }
 /* MOVEA.W (An)+,An */
 void REGPARAM2 CPUFUNC(op_3058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8014,7 +7787,7 @@ void REGPARAM2 CPUFUNC(op_3058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4156;
+		goto endlabel4141;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -8023,7 +7796,7 @@ void REGPARAM2 CPUFUNC(op_3058_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4156: ;
+}}}}}endlabel4141: ;
 }
 /* MOVEA.W -(An),An */
 void REGPARAM2 CPUFUNC(op_3060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8035,7 +7808,7 @@ void REGPARAM2 CPUFUNC(op_3060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4157;
+		goto endlabel4142;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -8044,7 +7817,7 @@ void REGPARAM2 CPUFUNC(op_3060_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4157: ;
+}}}}}endlabel4142: ;
 }
 /* MOVEA.W (d16,An),An */
 void REGPARAM2 CPUFUNC(op_3068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8054,7 +7827,7 @@ void REGPARAM2 CPUFUNC(op_3068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4158;
+		goto endlabel4143;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8062,7 +7835,7 @@ void REGPARAM2 CPUFUNC(op_3068_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4158: ;
+}}}}}endlabel4143: ;
 }
 /* MOVEA.W (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_3070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8074,7 +7847,7 @@ void REGPARAM2 CPUFUNC(op_3070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4159;
+		goto endlabel4144;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8082,7 +7855,7 @@ void REGPARAM2 CPUFUNC(op_3070_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4159: ;
+}}}}}endlabel4144: ;
 }
 /* MOVEA.W (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_3078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8091,7 +7864,7 @@ void REGPARAM2 CPUFUNC(op_3078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4160;
+		goto endlabel4145;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8099,7 +7872,7 @@ void REGPARAM2 CPUFUNC(op_3078_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4160: ;
+}}}}}endlabel4145: ;
 }
 /* MOVEA.W (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_3079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8110,7 +7883,7 @@ void REGPARAM2 CPUFUNC(op_3079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4161;
+		goto endlabel4146;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8118,7 +7891,7 @@ void REGPARAM2 CPUFUNC(op_3079_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4161: ;
+}}}}}endlabel4146: ;
 }
 /* MOVEA.W (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_307a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8128,7 +7901,7 @@ void REGPARAM2 CPUFUNC(op_307a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4162;
+		goto endlabel4147;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8136,7 +7909,7 @@ void REGPARAM2 CPUFUNC(op_307a_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4162: ;
+}}}}}endlabel4147: ;
 }
 /* MOVEA.W (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_307b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8149,7 +7922,7 @@ void REGPARAM2 CPUFUNC(op_307b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4163;
+		goto endlabel4148;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	src = (uae_s32)(uae_s16)src;
@@ -8157,7 +7930,7 @@ void REGPARAM2 CPUFUNC(op_307b_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4163: ;
+}}}}}endlabel4148: ;
 }
 /* MOVEA.W #<data>.W,An */
 void REGPARAM2 CPUFUNC(op_307c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8179,14 +7952,14 @@ void REGPARAM2 CPUFUNC(op_3080_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4165;
+		goto endlabel4150;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4165: ;
+}}}}endlabel4150: ;
 }
 /* MOVE.W An,(An) */
 void REGPARAM2 CPUFUNC(op_3088_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8197,14 +7970,14 @@ void REGPARAM2 CPUFUNC(op_3088_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4166;
+		goto endlabel4151;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4166: ;
+}}}}endlabel4151: ;
 }
 /* MOVE.W (An),(An) */
 void REGPARAM2 CPUFUNC(op_3090_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8214,20 +7987,20 @@ void REGPARAM2 CPUFUNC(op_3090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4167;
+		goto endlabel4152;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4167;
+		goto endlabel4152;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4167: ;
+}}}}}}endlabel4152: ;
 }
 /* MOVE.W (An)+,(An) */
 void REGPARAM2 CPUFUNC(op_3098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8237,21 +8010,21 @@ void REGPARAM2 CPUFUNC(op_3098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4168;
+		goto endlabel4153;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4168;
+		goto endlabel4153;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4168: ;
+}}}}}}endlabel4153: ;
 }
 /* MOVE.W -(An),(An) */
 void REGPARAM2 CPUFUNC(op_30a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8263,21 +8036,21 @@ void REGPARAM2 CPUFUNC(op_30a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4169;
+		goto endlabel4154;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4169;
+		goto endlabel4154;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4169: ;
+}}}}}}endlabel4154: ;
 }
 /* MOVE.W (d16,An),(An) */
 void REGPARAM2 CPUFUNC(op_30a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8287,20 +8060,20 @@ void REGPARAM2 CPUFUNC(op_30a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4170;
+		goto endlabel4155;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4170;
+		goto endlabel4155;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4170: ;
+}}}}}}endlabel4155: ;
 }
 /* MOVE.W (d8,An,Xn),(An) */
 void REGPARAM2 CPUFUNC(op_30b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8312,20 +8085,20 @@ void REGPARAM2 CPUFUNC(op_30b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4171;
+		goto endlabel4156;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4171;
+		goto endlabel4156;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4171: ;
+}}}}}}endlabel4156: ;
 }
 /* MOVE.W (xxx).W,(An) */
 void REGPARAM2 CPUFUNC(op_30b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8334,20 +8107,20 @@ void REGPARAM2 CPUFUNC(op_30b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4172;
+		goto endlabel4157;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4172;
+		goto endlabel4157;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4172: ;
+}}}}}}endlabel4157: ;
 }
 /* MOVE.W (xxx).L,(An) */
 void REGPARAM2 CPUFUNC(op_30b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8358,20 +8131,20 @@ void REGPARAM2 CPUFUNC(op_30b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4173;
+		goto endlabel4158;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4173;
+		goto endlabel4158;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4173: ;
+}}}}}}endlabel4158: ;
 }
 /* MOVE.W (d16,PC),(An) */
 void REGPARAM2 CPUFUNC(op_30ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8381,20 +8154,20 @@ void REGPARAM2 CPUFUNC(op_30ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4174;
+		goto endlabel4159;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4174;
+		goto endlabel4159;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4174: ;
+}}}}}}endlabel4159: ;
 }
 /* MOVE.W (d8,PC,Xn),(An) */
 void REGPARAM2 CPUFUNC(op_30bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8407,20 +8180,20 @@ void REGPARAM2 CPUFUNC(op_30bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4175;
+		goto endlabel4160;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4175;
+		goto endlabel4160;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4175: ;
+}}}}}}endlabel4160: ;
 }
 /* MOVE.W #<data>.W,(An) */
 void REGPARAM2 CPUFUNC(op_30bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8430,14 +8203,14 @@ void REGPARAM2 CPUFUNC(op_30bc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4176;
+		goto endlabel4161;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4176: ;
+}}}}endlabel4161: ;
 }
 /* MOVE.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_30c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8448,7 +8221,7 @@ void REGPARAM2 CPUFUNC(op_30c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4177;
+		goto endlabel4162;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8456,7 +8229,7 @@ void REGPARAM2 CPUFUNC(op_30c0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4177: ;
+}}}}endlabel4162: ;
 }
 /* MOVE.W An,(An)+ */
 void REGPARAM2 CPUFUNC(op_30c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8467,7 +8240,7 @@ void REGPARAM2 CPUFUNC(op_30c8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4178;
+		goto endlabel4163;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8475,7 +8248,7 @@ void REGPARAM2 CPUFUNC(op_30c8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4178: ;
+}}}}endlabel4163: ;
 }
 /* MOVE.W (An),(An)+ */
 void REGPARAM2 CPUFUNC(op_30d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8485,13 +8258,13 @@ void REGPARAM2 CPUFUNC(op_30d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4179;
+		goto endlabel4164;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4179;
+		goto endlabel4164;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8499,7 +8272,7 @@ void REGPARAM2 CPUFUNC(op_30d0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4179: ;
+}}}}}}endlabel4164: ;
 }
 /* MOVE.W (An)+,(An)+ */
 void REGPARAM2 CPUFUNC(op_30d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8509,14 +8282,14 @@ void REGPARAM2 CPUFUNC(op_30d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4180;
+		goto endlabel4165;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4180;
+		goto endlabel4165;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8524,7 +8297,7 @@ void REGPARAM2 CPUFUNC(op_30d8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4180: ;
+}}}}}}endlabel4165: ;
 }
 /* MOVE.W -(An),(An)+ */
 void REGPARAM2 CPUFUNC(op_30e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8536,14 +8309,14 @@ void REGPARAM2 CPUFUNC(op_30e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4181;
+		goto endlabel4166;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4181;
+		goto endlabel4166;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8551,7 +8324,7 @@ void REGPARAM2 CPUFUNC(op_30e0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4181: ;
+}}}}}}endlabel4166: ;
 }
 /* MOVE.W (d16,An),(An)+ */
 void REGPARAM2 CPUFUNC(op_30e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8561,13 +8334,13 @@ void REGPARAM2 CPUFUNC(op_30e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4182;
+		goto endlabel4167;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4182;
+		goto endlabel4167;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8575,7 +8348,7 @@ void REGPARAM2 CPUFUNC(op_30e8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4182: ;
+}}}}}}endlabel4167: ;
 }
 /* MOVE.W (d8,An,Xn),(An)+ */
 void REGPARAM2 CPUFUNC(op_30f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8587,13 +8360,13 @@ void REGPARAM2 CPUFUNC(op_30f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4183;
+		goto endlabel4168;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4183;
+		goto endlabel4168;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8601,7 +8374,7 @@ void REGPARAM2 CPUFUNC(op_30f0_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4183: ;
+}}}}}}endlabel4168: ;
 }
 /* MOVE.W (xxx).W,(An)+ */
 void REGPARAM2 CPUFUNC(op_30f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8610,13 +8383,13 @@ void REGPARAM2 CPUFUNC(op_30f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4184;
+		goto endlabel4169;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4184;
+		goto endlabel4169;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8624,7 +8397,7 @@ void REGPARAM2 CPUFUNC(op_30f8_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4184: ;
+}}}}}}endlabel4169: ;
 }
 /* MOVE.W (xxx).L,(An)+ */
 void REGPARAM2 CPUFUNC(op_30f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8635,13 +8408,13 @@ void REGPARAM2 CPUFUNC(op_30f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4185;
+		goto endlabel4170;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4185;
+		goto endlabel4170;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8649,7 +8422,7 @@ void REGPARAM2 CPUFUNC(op_30f9_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4185: ;
+}}}}}}endlabel4170: ;
 }
 /* MOVE.W (d16,PC),(An)+ */
 void REGPARAM2 CPUFUNC(op_30fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8659,13 +8432,13 @@ void REGPARAM2 CPUFUNC(op_30fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4186;
+		goto endlabel4171;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4186;
+		goto endlabel4171;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8673,7 +8446,7 @@ void REGPARAM2 CPUFUNC(op_30fa_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4186: ;
+}}}}}}endlabel4171: ;
 }
 /* MOVE.W (d8,PC,Xn),(An)+ */
 void REGPARAM2 CPUFUNC(op_30fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8686,13 +8459,13 @@ void REGPARAM2 CPUFUNC(op_30fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4187;
+		goto endlabel4172;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4187;
+		goto endlabel4172;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8700,7 +8473,7 @@ void REGPARAM2 CPUFUNC(op_30fb_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4187: ;
+}}}}}}endlabel4172: ;
 }
 /* MOVE.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_30fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8710,7 +8483,7 @@ void REGPARAM2 CPUFUNC(op_30fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4188;
+		goto endlabel4173;
 	}
 {	m68k_areg (regs, dstreg) += 2;
 	put_word_ce (dsta,src);
@@ -8718,7 +8491,7 @@ void REGPARAM2 CPUFUNC(op_30fc_6)(uae_u32 opcode, struct regstruct *regs)
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4188: ;
+}}}}endlabel4173: ;
 }
 /* MOVE.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_3100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8730,7 +8503,7 @@ void REGPARAM2 CPUFUNC(op_3100_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4189;
+		goto endlabel4174;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8738,7 +8511,7 @@ void REGPARAM2 CPUFUNC(op_3100_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
-}}}}endlabel4189: ;
+}}}}endlabel4174: ;
 }
 /* MOVE.W An,-(An) */
 void REGPARAM2 CPUFUNC(op_3108_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8750,7 +8523,7 @@ void REGPARAM2 CPUFUNC(op_3108_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4190;
+		goto endlabel4175;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8758,7 +8531,7 @@ void REGPARAM2 CPUFUNC(op_3108_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
-}}}}endlabel4190: ;
+}}}}endlabel4175: ;
 }
 /* MOVE.W (An),-(An) */
 void REGPARAM2 CPUFUNC(op_3110_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8768,14 +8541,14 @@ void REGPARAM2 CPUFUNC(op_3110_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4191;
+		goto endlabel4176;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4191;
+		goto endlabel4176;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8783,7 +8556,7 @@ void REGPARAM2 CPUFUNC(op_3110_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4191: ;
+}}}}}}endlabel4176: ;
 }
 /* MOVE.W (An)+,-(An) */
 void REGPARAM2 CPUFUNC(op_3118_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8793,7 +8566,7 @@ void REGPARAM2 CPUFUNC(op_3118_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4192;
+		goto endlabel4177;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -8801,7 +8574,7 @@ void REGPARAM2 CPUFUNC(op_3118_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4192;
+		goto endlabel4177;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8809,7 +8582,7 @@ void REGPARAM2 CPUFUNC(op_3118_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4192: ;
+}}}}}}endlabel4177: ;
 }
 /* MOVE.W -(An),-(An) */
 void REGPARAM2 CPUFUNC(op_3120_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8821,7 +8594,7 @@ void REGPARAM2 CPUFUNC(op_3120_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4193;
+		goto endlabel4178;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -8829,7 +8602,7 @@ void REGPARAM2 CPUFUNC(op_3120_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4193;
+		goto endlabel4178;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8837,7 +8610,7 @@ void REGPARAM2 CPUFUNC(op_3120_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 2);
-}}}}}}endlabel4193: ;
+}}}}}}endlabel4178: ;
 }
 /* MOVE.W (d16,An),-(An) */
 void REGPARAM2 CPUFUNC(op_3128_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8847,14 +8620,14 @@ void REGPARAM2 CPUFUNC(op_3128_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4194;
+		goto endlabel4179;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4194;
+		goto endlabel4179;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8862,7 +8635,7 @@ void REGPARAM2 CPUFUNC(op_3128_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4194: ;
+}}}}}}endlabel4179: ;
 }
 /* MOVE.W (d8,An,Xn),-(An) */
 void REGPARAM2 CPUFUNC(op_3130_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8874,14 +8647,14 @@ void REGPARAM2 CPUFUNC(op_3130_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4195;
+		goto endlabel4180;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4195;
+		goto endlabel4180;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8889,7 +8662,7 @@ void REGPARAM2 CPUFUNC(op_3130_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4195: ;
+}}}}}}endlabel4180: ;
 }
 /* MOVE.W (xxx).W,-(An) */
 void REGPARAM2 CPUFUNC(op_3138_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8898,14 +8671,14 @@ void REGPARAM2 CPUFUNC(op_3138_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4196;
+		goto endlabel4181;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4196;
+		goto endlabel4181;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8913,7 +8686,7 @@ void REGPARAM2 CPUFUNC(op_3138_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4196: ;
+}}}}}}endlabel4181: ;
 }
 /* MOVE.W (xxx).L,-(An) */
 void REGPARAM2 CPUFUNC(op_3139_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8924,14 +8697,14 @@ void REGPARAM2 CPUFUNC(op_3139_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4197;
+		goto endlabel4182;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4197;
+		goto endlabel4182;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8939,7 +8712,7 @@ void REGPARAM2 CPUFUNC(op_3139_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
-}}}}}}endlabel4197: ;
+}}}}}}endlabel4182: ;
 }
 /* MOVE.W (d16,PC),-(An) */
 void REGPARAM2 CPUFUNC(op_313a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8949,14 +8722,14 @@ void REGPARAM2 CPUFUNC(op_313a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4198;
+		goto endlabel4183;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4198;
+		goto endlabel4183;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8964,7 +8737,7 @@ void REGPARAM2 CPUFUNC(op_313a_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4198: ;
+}}}}}}endlabel4183: ;
 }
 /* MOVE.W (d8,PC,Xn),-(An) */
 void REGPARAM2 CPUFUNC(op_313b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -8977,14 +8750,14 @@ void REGPARAM2 CPUFUNC(op_313b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4199;
+		goto endlabel4184;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4199;
+		goto endlabel4184;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -8992,7 +8765,7 @@ void REGPARAM2 CPUFUNC(op_313b_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}}}endlabel4199: ;
+}}}}}}endlabel4184: ;
 }
 /* MOVE.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_313c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9003,7 +8776,7 @@ void REGPARAM2 CPUFUNC(op_313c_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4200;
+		goto endlabel4185;
 	}
 {	m68k_areg (regs, dstreg) = dsta;
 	regs->ir = regs->irc;
@@ -9011,7 +8784,7 @@ void REGPARAM2 CPUFUNC(op_313c_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
-}}}}endlabel4200: ;
+}}}}endlabel4185: ;
 }
 /* MOVE.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_3140_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9022,14 +8795,14 @@ void REGPARAM2 CPUFUNC(op_3140_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4201;
+		goto endlabel4186;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4201: ;
+}}}}endlabel4186: ;
 }
 /* MOVE.W An,(d16,An) */
 void REGPARAM2 CPUFUNC(op_3148_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9040,14 +8813,14 @@ void REGPARAM2 CPUFUNC(op_3148_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4202;
+		goto endlabel4187;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4202: ;
+}}}}endlabel4187: ;
 }
 /* MOVE.W (An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_3150_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9057,20 +8830,20 @@ void REGPARAM2 CPUFUNC(op_3150_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4203;
+		goto endlabel4188;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4203;
+		goto endlabel4188;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4203: ;
+}}}}}}endlabel4188: ;
 }
 /* MOVE.W (An)+,(d16,An) */
 void REGPARAM2 CPUFUNC(op_3158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9080,21 +8853,21 @@ void REGPARAM2 CPUFUNC(op_3158_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4204;
+		goto endlabel4189;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4204;
+		goto endlabel4189;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4204: ;
+}}}}}}endlabel4189: ;
 }
 /* MOVE.W -(An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_3160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9106,21 +8879,21 @@ void REGPARAM2 CPUFUNC(op_3160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4205;
+		goto endlabel4190;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4205;
+		goto endlabel4190;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4205: ;
+}}}}}}endlabel4190: ;
 }
 /* MOVE.W (d16,An),(d16,An) */
 void REGPARAM2 CPUFUNC(op_3168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9130,20 +8903,20 @@ void REGPARAM2 CPUFUNC(op_3168_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4206;
+		goto endlabel4191;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4206;
+		goto endlabel4191;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4206: ;
+}}}}}}endlabel4191: ;
 }
 /* MOVE.W (d8,An,Xn),(d16,An) */
 void REGPARAM2 CPUFUNC(op_3170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9155,20 +8928,20 @@ void REGPARAM2 CPUFUNC(op_3170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4207;
+		goto endlabel4192;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4207;
+		goto endlabel4192;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4207: ;
+}}}}}}endlabel4192: ;
 }
 /* MOVE.W (xxx).W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_3178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9177,20 +8950,20 @@ void REGPARAM2 CPUFUNC(op_3178_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4208;
+		goto endlabel4193;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4208;
+		goto endlabel4193;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4208: ;
+}}}}}}endlabel4193: ;
 }
 /* MOVE.W (xxx).L,(d16,An) */
 void REGPARAM2 CPUFUNC(op_3179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9201,20 +8974,20 @@ void REGPARAM2 CPUFUNC(op_3179_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4209;
+		goto endlabel4194;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4209;
+		goto endlabel4194;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4209: ;
+}}}}}}endlabel4194: ;
 }
 /* MOVE.W (d16,PC),(d16,An) */
 void REGPARAM2 CPUFUNC(op_317a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9224,20 +8997,20 @@ void REGPARAM2 CPUFUNC(op_317a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4210;
+		goto endlabel4195;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4210;
+		goto endlabel4195;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4210: ;
+}}}}}}endlabel4195: ;
 }
 /* MOVE.W (d8,PC,Xn),(d16,An) */
 void REGPARAM2 CPUFUNC(op_317b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9250,20 +9023,20 @@ void REGPARAM2 CPUFUNC(op_317b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4211;
+		goto endlabel4196;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4211;
+		goto endlabel4196;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4211: ;
+}}}}}}endlabel4196: ;
 }
 /* MOVE.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_317c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9273,14 +9046,14 @@ void REGPARAM2 CPUFUNC(op_317c_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4212;
+		goto endlabel4197;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4212: ;
+}}}}endlabel4197: ;
 }
 /* MOVE.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_3180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9293,14 +9066,14 @@ void REGPARAM2 CPUFUNC(op_3180_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4213;
+		goto endlabel4198;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4213: ;
+}}}}endlabel4198: ;
 }
 /* MOVE.W An,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_3188_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9313,14 +9086,14 @@ void REGPARAM2 CPUFUNC(op_3188_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4214;
+		goto endlabel4199;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4214: ;
+}}}}endlabel4199: ;
 }
 /* MOVE.W (An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_3190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9330,7 +9103,7 @@ void REGPARAM2 CPUFUNC(op_3190_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4215;
+		goto endlabel4200;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9338,14 +9111,14 @@ void REGPARAM2 CPUFUNC(op_3190_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4215;
+		goto endlabel4200;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4215: ;
+}}}}}}endlabel4200: ;
 }
 /* MOVE.W (An)+,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_3198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9355,7 +9128,7 @@ void REGPARAM2 CPUFUNC(op_3198_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4216;
+		goto endlabel4201;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -9364,14 +9137,14 @@ void REGPARAM2 CPUFUNC(op_3198_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4216;
+		goto endlabel4201;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4216: ;
+}}}}}}endlabel4201: ;
 }
 /* MOVE.W -(An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9383,7 +9156,7 @@ void REGPARAM2 CPUFUNC(op_31a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4217;
+		goto endlabel4202;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -9392,14 +9165,14 @@ void REGPARAM2 CPUFUNC(op_31a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4217;
+		goto endlabel4202;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4217: ;
+}}}}}}endlabel4202: ;
 }
 /* MOVE.W (d16,An),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9409,7 +9182,7 @@ void REGPARAM2 CPUFUNC(op_31a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4218;
+		goto endlabel4203;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9417,14 +9190,14 @@ void REGPARAM2 CPUFUNC(op_31a8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4218;
+		goto endlabel4203;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4218: ;
+}}}}}}endlabel4203: ;
 }
 /* MOVE.W (d8,An,Xn),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9436,7 +9209,7 @@ void REGPARAM2 CPUFUNC(op_31b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4219;
+		goto endlabel4204;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9444,14 +9217,14 @@ void REGPARAM2 CPUFUNC(op_31b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4219;
+		goto endlabel4204;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4219: ;
+}}}}}}endlabel4204: ;
 }
 /* MOVE.W (xxx).W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9460,7 +9233,7 @@ void REGPARAM2 CPUFUNC(op_31b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4220;
+		goto endlabel4205;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9468,14 +9241,14 @@ void REGPARAM2 CPUFUNC(op_31b8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4220;
+		goto endlabel4205;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4220: ;
+}}}}}}endlabel4205: ;
 }
 /* MOVE.W (xxx).L,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9486,7 +9259,7 @@ void REGPARAM2 CPUFUNC(op_31b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4221;
+		goto endlabel4206;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9494,14 +9267,14 @@ void REGPARAM2 CPUFUNC(op_31b9_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4221;
+		goto endlabel4206;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4221: ;
+}}}}}}endlabel4206: ;
 }
 /* MOVE.W (d16,PC),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9511,7 +9284,7 @@ void REGPARAM2 CPUFUNC(op_31ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4222;
+		goto endlabel4207;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9519,14 +9292,14 @@ void REGPARAM2 CPUFUNC(op_31ba_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4222;
+		goto endlabel4207;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4222: ;
+}}}}}}endlabel4207: ;
 }
 /* MOVE.W (d8,PC,Xn),(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9539,7 +9312,7 @@ void REGPARAM2 CPUFUNC(op_31bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4223;
+		goto endlabel4208;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9547,14 +9320,14 @@ void REGPARAM2 CPUFUNC(op_31bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4223;
+		goto endlabel4208;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4223: ;
+}}}}}}endlabel4208: ;
 }
 /* MOVE.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_31bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9566,14 +9339,14 @@ void REGPARAM2 CPUFUNC(op_31bc_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4224;
+		goto endlabel4209;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4224: ;
+}}}}endlabel4209: ;
 }
 /* MOVE.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9583,14 +9356,14 @@ void REGPARAM2 CPUFUNC(op_31c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4225;
+		goto endlabel4210;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4225: ;
+}}}}endlabel4210: ;
 }
 /* MOVE.W An,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9600,14 +9373,14 @@ void REGPARAM2 CPUFUNC(op_31c8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4226;
+		goto endlabel4211;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4226: ;
+}}}}endlabel4211: ;
 }
 /* MOVE.W (An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9616,20 +9389,20 @@ void REGPARAM2 CPUFUNC(op_31d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4227;
+		goto endlabel4212;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4227;
+		goto endlabel4212;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4227: ;
+}}}}}}endlabel4212: ;
 }
 /* MOVE.W (An)+,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9638,21 +9411,21 @@ void REGPARAM2 CPUFUNC(op_31d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4228;
+		goto endlabel4213;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4228;
+		goto endlabel4213;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4228: ;
+}}}}}}endlabel4213: ;
 }
 /* MOVE.W -(An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9663,21 +9436,21 @@ void REGPARAM2 CPUFUNC(op_31e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4229;
+		goto endlabel4214;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4229;
+		goto endlabel4214;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 4);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4229: ;
+}}}}}}endlabel4214: ;
 }
 /* MOVE.W (d16,An),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9686,20 +9459,20 @@ void REGPARAM2 CPUFUNC(op_31e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4230;
+		goto endlabel4215;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4230;
+		goto endlabel4215;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4230: ;
+}}}}}}endlabel4215: ;
 }
 /* MOVE.W (d8,An,Xn),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9710,20 +9483,20 @@ void REGPARAM2 CPUFUNC(op_31f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4231;
+		goto endlabel4216;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4231;
+		goto endlabel4216;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4231: ;
+}}}}}}endlabel4216: ;
 }
 /* MOVE.W (xxx).W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9731,20 +9504,20 @@ void REGPARAM2 CPUFUNC(op_31f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4232;
+		goto endlabel4217;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4232;
+		goto endlabel4217;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4232: ;
+}}}}}}endlabel4217: ;
 }
 /* MOVE.W (xxx).L,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9754,20 +9527,20 @@ void REGPARAM2 CPUFUNC(op_31f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4233;
+		goto endlabel4218;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4233;
+		goto endlabel4218;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4233: ;
+}}}}}}endlabel4218: ;
 }
 /* MOVE.W (d16,PC),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9776,20 +9549,20 @@ void REGPARAM2 CPUFUNC(op_31fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4234;
+		goto endlabel4219;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4234;
+		goto endlabel4219;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4234: ;
+}}}}}}endlabel4219: ;
 }
 /* MOVE.W (d8,PC,Xn),(xxx).W */
 void REGPARAM2 CPUFUNC(op_31fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9801,20 +9574,20 @@ void REGPARAM2 CPUFUNC(op_31fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4235;
+		goto endlabel4220;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4235;
+		goto endlabel4220;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4235: ;
+}}}}}}endlabel4220: ;
 }
 /* MOVE.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_31fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9823,14 +9596,14 @@ void REGPARAM2 CPUFUNC(op_31fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4236;
+		goto endlabel4221;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4236: ;
+}}}}endlabel4221: ;
 }
 /* MOVE.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9842,14 +9615,14 @@ void REGPARAM2 CPUFUNC(op_33c0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4237;
+		goto endlabel4222;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4237: ;
+}}}}endlabel4222: ;
 }
 /* MOVE.W An,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33c8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9861,14 +9634,14 @@ void REGPARAM2 CPUFUNC(op_33c8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4238;
+		goto endlabel4223;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4238: ;
+}}}}endlabel4223: ;
 }
 /* MOVE.W (An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9877,7 +9650,7 @@ void REGPARAM2 CPUFUNC(op_33d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4239;
+		goto endlabel4224;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9885,7 +9658,7 @@ void REGPARAM2 CPUFUNC(op_33d0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4239;
+		goto endlabel4224;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -9893,7 +9666,7 @@ void REGPARAM2 CPUFUNC(op_33d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4239: ;
+}}}}}}endlabel4224: ;
 }
 /* MOVE.W (An)+,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9902,7 +9675,7 @@ void REGPARAM2 CPUFUNC(op_33d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4240;
+		goto endlabel4225;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -9911,7 +9684,7 @@ void REGPARAM2 CPUFUNC(op_33d8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4240;
+		goto endlabel4225;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -9919,7 +9692,7 @@ void REGPARAM2 CPUFUNC(op_33d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4240: ;
+}}}}}}endlabel4225: ;
 }
 /* MOVE.W -(An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9930,7 +9703,7 @@ void REGPARAM2 CPUFUNC(op_33e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4241;
+		goto endlabel4226;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -9939,7 +9712,7 @@ void REGPARAM2 CPUFUNC(op_33e0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4241;
+		goto endlabel4226;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -9947,7 +9720,7 @@ void REGPARAM2 CPUFUNC(op_33e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4241: ;
+}}}}}}endlabel4226: ;
 }
 /* MOVE.W (d16,An),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9956,7 +9729,7 @@ void REGPARAM2 CPUFUNC(op_33e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4242;
+		goto endlabel4227;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9964,7 +9737,7 @@ void REGPARAM2 CPUFUNC(op_33e8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4242;
+		goto endlabel4227;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -9972,7 +9745,7 @@ void REGPARAM2 CPUFUNC(op_33e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4242: ;
+}}}}}}endlabel4227: ;
 }
 /* MOVE.W (d8,An,Xn),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -9983,7 +9756,7 @@ void REGPARAM2 CPUFUNC(op_33f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4243;
+		goto endlabel4228;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -9991,7 +9764,7 @@ void REGPARAM2 CPUFUNC(op_33f0_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4243;
+		goto endlabel4228;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -9999,7 +9772,7 @@ void REGPARAM2 CPUFUNC(op_33f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4243: ;
+}}}}}}endlabel4228: ;
 }
 /* MOVE.W (xxx).W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10007,7 +9780,7 @@ void REGPARAM2 CPUFUNC(op_33f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4244;
+		goto endlabel4229;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -10015,7 +9788,7 @@ void REGPARAM2 CPUFUNC(op_33f8_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4244;
+		goto endlabel4229;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -10023,7 +9796,7 @@ void REGPARAM2 CPUFUNC(op_33f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4244: ;
+}}}}}}endlabel4229: ;
 }
 /* MOVE.W (xxx).L,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10033,7 +9806,7 @@ void REGPARAM2 CPUFUNC(op_33f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4245;
+		goto endlabel4230;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -10041,7 +9814,7 @@ void REGPARAM2 CPUFUNC(op_33f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4245;
+		goto endlabel4230;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -10049,7 +9822,7 @@ void REGPARAM2 CPUFUNC(op_33f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4245: ;
+}}}}}}endlabel4230: ;
 }
 /* MOVE.W (d16,PC),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10058,7 +9831,7 @@ void REGPARAM2 CPUFUNC(op_33fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4246;
+		goto endlabel4231;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -10066,7 +9839,7 @@ void REGPARAM2 CPUFUNC(op_33fa_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4246;
+		goto endlabel4231;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -10074,7 +9847,7 @@ void REGPARAM2 CPUFUNC(op_33fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4246: ;
+}}}}}}endlabel4231: ;
 }
 /* MOVE.W (d8,PC,Xn),(xxx).L */
 void REGPARAM2 CPUFUNC(op_33fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10086,7 +9859,7 @@ void REGPARAM2 CPUFUNC(op_33fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4247;
+		goto endlabel4232;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uaecptr dsta;
@@ -10094,7 +9867,7 @@ void REGPARAM2 CPUFUNC(op_33fb_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= regs->irc;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4247;
+		goto endlabel4232;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
@@ -10102,7 +9875,7 @@ void REGPARAM2 CPUFUNC(op_33fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}endlabel4247: ;
+}}}}}}endlabel4232: ;
 }
 /* MOVE.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_33fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10113,14 +9886,14 @@ void REGPARAM2 CPUFUNC(op_33fc_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 8);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4248;
+		goto endlabel4233;
 	}
 {	put_word_ce (dsta,src);
 	optflag_testw (regs, (uae_s16)(src));
 	m68k_incpc (regs, 8);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}endlabel4248: ;
+}}}}endlabel4233: ;
 }
 /* NEGX.B Dn */
 void REGPARAM2 CPUFUNC(op_4000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10313,7 +10086,7 @@ void REGPARAM2 CPUFUNC(op_4050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4258;
+		goto endlabel4243;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -10329,7 +10102,7 @@ void REGPARAM2 CPUFUNC(op_4050_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4258: ;
+endlabel4243: ;
 }
 /* NEGX.W (An)+ */
 void REGPARAM2 CPUFUNC(op_4058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10338,7 +10111,7 @@ void REGPARAM2 CPUFUNC(op_4058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4259;
+		goto endlabel4244;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -10355,7 +10128,7 @@ void REGPARAM2 CPUFUNC(op_4058_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4259: ;
+endlabel4244: ;
 }
 /* NEGX.W -(An) */
 void REGPARAM2 CPUFUNC(op_4060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10366,7 +10139,7 @@ void REGPARAM2 CPUFUNC(op_4060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4260;
+		goto endlabel4245;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -10383,7 +10156,7 @@ void REGPARAM2 CPUFUNC(op_4060_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4260: ;
+endlabel4245: ;
 }
 /* NEGX.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_4068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10392,7 +10165,7 @@ void REGPARAM2 CPUFUNC(op_4068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4261;
+		goto endlabel4246;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -10408,7 +10181,7 @@ void REGPARAM2 CPUFUNC(op_4068_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4261: ;
+endlabel4246: ;
 }
 /* NEGX.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10419,7 +10192,7 @@ void REGPARAM2 CPUFUNC(op_4070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4262;
+		goto endlabel4247;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -10435,7 +10208,7 @@ void REGPARAM2 CPUFUNC(op_4070_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4262: ;
+endlabel4247: ;
 }
 /* NEGX.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_4078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10443,7 +10216,7 @@ void REGPARAM2 CPUFUNC(op_4078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4263;
+		goto endlabel4248;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -10459,7 +10232,7 @@ void REGPARAM2 CPUFUNC(op_4078_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4263: ;
+endlabel4248: ;
 }
 /* NEGX.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_4079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10469,7 +10242,7 @@ void REGPARAM2 CPUFUNC(op_4079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4264;
+		goto endlabel4249;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -10485,7 +10258,7 @@ void REGPARAM2 CPUFUNC(op_4079_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca,newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4264: ;
+endlabel4249: ;
 }
 /* NEGX.L Dn */
 void REGPARAM2 CPUFUNC(op_4080_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10514,7 +10287,7 @@ void REGPARAM2 CPUFUNC(op_4090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4266;
+		goto endlabel4251;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -10530,7 +10303,7 @@ void REGPARAM2 CPUFUNC(op_4090_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4266: ;
+endlabel4251: ;
 }
 /* NEGX.L (An)+ */
 void REGPARAM2 CPUFUNC(op_4098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10539,7 +10312,7 @@ void REGPARAM2 CPUFUNC(op_4098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4267;
+		goto endlabel4252;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -10556,7 +10329,7 @@ void REGPARAM2 CPUFUNC(op_4098_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4267: ;
+endlabel4252: ;
 }
 /* NEGX.L -(An) */
 void REGPARAM2 CPUFUNC(op_40a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10567,7 +10340,7 @@ void REGPARAM2 CPUFUNC(op_40a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4268;
+		goto endlabel4253;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -10584,7 +10357,7 @@ void REGPARAM2 CPUFUNC(op_40a0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4268: ;
+endlabel4253: ;
 }
 /* NEGX.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_40a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10593,7 +10366,7 @@ void REGPARAM2 CPUFUNC(op_40a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4269;
+		goto endlabel4254;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -10609,7 +10382,7 @@ void REGPARAM2 CPUFUNC(op_40a8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4269: ;
+endlabel4254: ;
 }
 /* NEGX.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_40b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10620,7 +10393,7 @@ void REGPARAM2 CPUFUNC(op_40b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4270;
+		goto endlabel4255;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -10636,7 +10409,7 @@ void REGPARAM2 CPUFUNC(op_40b0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4270: ;
+endlabel4255: ;
 }
 /* NEGX.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_40b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10644,7 +10417,7 @@ void REGPARAM2 CPUFUNC(op_40b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4271;
+		goto endlabel4256;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -10660,7 +10433,7 @@ void REGPARAM2 CPUFUNC(op_40b8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4271: ;
+endlabel4256: ;
 }
 /* NEGX.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_40b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10670,7 +10443,7 @@ void REGPARAM2 CPUFUNC(op_40b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4272;
+		goto endlabel4257;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -10686,7 +10459,7 @@ void REGPARAM2 CPUFUNC(op_40b9_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (srca + 2, newv); put_word_ce (srca, newv >> 16);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4272: ;
+endlabel4257: ;
 }
 /* MVSR2.W Dn */
 void REGPARAM2 CPUFUNC(op_40c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10706,14 +10479,14 @@ void REGPARAM2 CPUFUNC(op_40d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4274;
+		goto endlabel4259;
 	}
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 2);
-endlabel4274: ;
+endlabel4259: ;
 }
 /* MVSR2.W (An)+ */
 void REGPARAM2 CPUFUNC(op_40d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10722,7 +10495,7 @@ void REGPARAM2 CPUFUNC(op_40d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4275;
+		goto endlabel4260;
 	}
 {	m68k_areg (regs, srcreg) += 2;
 	regs->ir = regs->irc;
@@ -10730,7 +10503,7 @@ void REGPARAM2 CPUFUNC(op_40d8_6)(uae_u32 opcode, struct regstruct *regs)
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 2);
-endlabel4275: ;
+endlabel4260: ;
 }
 /* MVSR2.W -(An) */
 void REGPARAM2 CPUFUNC(op_40e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10741,7 +10514,7 @@ void REGPARAM2 CPUFUNC(op_40e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4276;
+		goto endlabel4261;
 	}
 {	m68k_areg (regs, srcreg) = srca;
 	regs->ir = regs->irc;
@@ -10749,7 +10522,7 @@ void REGPARAM2 CPUFUNC(op_40e0_6)(uae_u32 opcode, struct regstruct *regs)
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 2);
-endlabel4276: ;
+endlabel4261: ;
 }
 /* MVSR2.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_40e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10758,14 +10531,14 @@ void REGPARAM2 CPUFUNC(op_40e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4277;
+		goto endlabel4262;
 	}
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 4);
-endlabel4277: ;
+endlabel4262: ;
 }
 /* MVSR2.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_40f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10776,14 +10549,14 @@ void REGPARAM2 CPUFUNC(op_40f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4278;
+		goto endlabel4263;
 	}
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 4);
-endlabel4278: ;
+endlabel4263: ;
 }
 /* MVSR2.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_40f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10791,14 +10564,14 @@ void REGPARAM2 CPUFUNC(op_40f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4279;
+		goto endlabel4264;
 	}
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 4);
-endlabel4279: ;
+endlabel4264: ;
 }
 /* MVSR2.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_40f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10808,14 +10581,14 @@ void REGPARAM2 CPUFUNC(op_40f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4280;
+		goto endlabel4265;
 	}
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 	MakeSR (regs);
 	put_word_ce (srca,regs->sr);
 }}}	m68k_incpc (regs, 6);
-endlabel4280: ;
+endlabel4265: ;
 }
 /* CHK.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_4100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10829,16 +10602,12 @@ void REGPARAM2 CPUFUNC(op_4100_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4281;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4281;
+		goto endlabel4266;
 	}
-}}}endlabel4281: ;
+}}}endlabel4266: ;
 }
 /* CHK.L (An),Dn */
 void REGPARAM2 CPUFUNC(op_4110_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10849,7 +10618,7 @@ void REGPARAM2 CPUFUNC(op_4110_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4282;
+		goto endlabel4267;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -10857,16 +10626,12 @@ void REGPARAM2 CPUFUNC(op_4110_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4282;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4282;
+		goto endlabel4267;
 	}
-}}}}}endlabel4282: ;
+}}}}}endlabel4267: ;
 }
 /* CHK.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_4118_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10877,7 +10642,7 @@ void REGPARAM2 CPUFUNC(op_4118_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4283;
+		goto endlabel4268;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -10886,16 +10651,12 @@ void REGPARAM2 CPUFUNC(op_4118_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4283;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4283;
+		goto endlabel4268;
 	}
-}}}}}endlabel4283: ;
+}}}}}endlabel4268: ;
 }
 /* CHK.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_4120_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10908,7 +10669,7 @@ void REGPARAM2 CPUFUNC(op_4120_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4284;
+		goto endlabel4269;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -10917,16 +10678,12 @@ void REGPARAM2 CPUFUNC(op_4120_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4284;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4284;
+		goto endlabel4269;
 	}
-}}}}}endlabel4284: ;
+}}}}}endlabel4269: ;
 }
 /* CHK.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_4128_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10937,7 +10694,7 @@ void REGPARAM2 CPUFUNC(op_4128_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4285;
+		goto endlabel4270;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -10945,16 +10702,12 @@ void REGPARAM2 CPUFUNC(op_4128_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4285;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4285;
+		goto endlabel4270;
 	}
-}}}}}endlabel4285: ;
+}}}}}endlabel4270: ;
 }
 /* CHK.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_4130_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10967,7 +10720,7 @@ void REGPARAM2 CPUFUNC(op_4130_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4286;
+		goto endlabel4271;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -10975,16 +10728,12 @@ void REGPARAM2 CPUFUNC(op_4130_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4286;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4286;
+		goto endlabel4271;
 	}
-}}}}}endlabel4286: ;
+}}}}}endlabel4271: ;
 }
 /* CHK.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_4138_6)(uae_u32 opcode, struct regstruct *regs)
@@ -10994,7 +10743,7 @@ void REGPARAM2 CPUFUNC(op_4138_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4287;
+		goto endlabel4272;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -11002,16 +10751,12 @@ void REGPARAM2 CPUFUNC(op_4138_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4287;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4287;
+		goto endlabel4272;
 	}
-}}}}}endlabel4287: ;
+}}}}}endlabel4272: ;
 }
 /* CHK.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_4139_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11023,7 +10768,7 @@ void REGPARAM2 CPUFUNC(op_4139_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4288;
+		goto endlabel4273;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -11031,16 +10776,12 @@ void REGPARAM2 CPUFUNC(op_4139_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4288;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4288;
+		goto endlabel4273;
 	}
-}}}}}endlabel4288: ;
+}}}}}endlabel4273: ;
 }
 /* CHK.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_413a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11051,7 +10792,7 @@ void REGPARAM2 CPUFUNC(op_413a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4289;
+		goto endlabel4274;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -11059,16 +10800,12 @@ void REGPARAM2 CPUFUNC(op_413a_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4289;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4289;
+		goto endlabel4274;
 	}
-}}}}}endlabel4289: ;
+}}}}}endlabel4274: ;
 }
 /* CHK.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_413b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11082,7 +10819,7 @@ void REGPARAM2 CPUFUNC(op_413b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4290;
+		goto endlabel4275;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -11090,16 +10827,12 @@ void REGPARAM2 CPUFUNC(op_413b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4290;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4290;
+		goto endlabel4275;
 	}
-}}}}}endlabel4290: ;
+}}}}}endlabel4275: ;
 }
 /* CHK.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_413c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11114,16 +10847,12 @@ void REGPARAM2 CPUFUNC(op_413c_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 0);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4291;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4291;
+		goto endlabel4276;
 	}
-}}}endlabel4291: ;
+}}}endlabel4276: ;
 }
 /* CHK.W Dn,Dn */
 void REGPARAM2 CPUFUNC(op_4180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11137,16 +10866,12 @@ void REGPARAM2 CPUFUNC(op_4180_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4292;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4292;
+		goto endlabel4277;
 	}
-}}}endlabel4292: ;
+}}}endlabel4277: ;
 }
 /* CHK.W (An),Dn */
 void REGPARAM2 CPUFUNC(op_4190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11157,7 +10882,7 @@ void REGPARAM2 CPUFUNC(op_4190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4293;
+		goto endlabel4278;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11165,16 +10890,12 @@ void REGPARAM2 CPUFUNC(op_4190_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4293;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4293;
+		goto endlabel4278;
 	}
-}}}}}endlabel4293: ;
+}}}}}endlabel4278: ;
 }
 /* CHK.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_4198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11185,7 +10906,7 @@ void REGPARAM2 CPUFUNC(op_4198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4294;
+		goto endlabel4279;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -11194,16 +10915,12 @@ void REGPARAM2 CPUFUNC(op_4198_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4294;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4294;
+		goto endlabel4279;
 	}
-}}}}}endlabel4294: ;
+}}}}}endlabel4279: ;
 }
 /* CHK.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_41a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11216,7 +10933,7 @@ void REGPARAM2 CPUFUNC(op_41a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4295;
+		goto endlabel4280;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -11225,16 +10942,12 @@ void REGPARAM2 CPUFUNC(op_41a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4295;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4295;
+		goto endlabel4280;
 	}
-}}}}}endlabel4295: ;
+}}}}}endlabel4280: ;
 }
 /* CHK.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_41a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11245,7 +10958,7 @@ void REGPARAM2 CPUFUNC(op_41a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4296;
+		goto endlabel4281;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11253,16 +10966,12 @@ void REGPARAM2 CPUFUNC(op_41a8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4296;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4296;
+		goto endlabel4281;
 	}
-}}}}}endlabel4296: ;
+}}}}}endlabel4281: ;
 }
 /* CHK.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_41b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11275,7 +10984,7 @@ void REGPARAM2 CPUFUNC(op_41b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4297;
+		goto endlabel4282;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11283,16 +10992,12 @@ void REGPARAM2 CPUFUNC(op_41b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4297;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4297;
+		goto endlabel4282;
 	}
-}}}}}endlabel4297: ;
+}}}}}endlabel4282: ;
 }
 /* CHK.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_41b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11302,7 +11007,7 @@ void REGPARAM2 CPUFUNC(op_41b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4298;
+		goto endlabel4283;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11310,16 +11015,12 @@ void REGPARAM2 CPUFUNC(op_41b8_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4298;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4298;
+		goto endlabel4283;
 	}
-}}}}}endlabel4298: ;
+}}}}}endlabel4283: ;
 }
 /* CHK.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_41b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11331,7 +11032,7 @@ void REGPARAM2 CPUFUNC(op_41b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4299;
+		goto endlabel4284;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11339,16 +11040,12 @@ void REGPARAM2 CPUFUNC(op_41b9_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4299;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4299;
+		goto endlabel4284;
 	}
-}}}}}endlabel4299: ;
+}}}}}endlabel4284: ;
 }
 /* CHK.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_41ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11359,7 +11056,7 @@ void REGPARAM2 CPUFUNC(op_41ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4300;
+		goto endlabel4285;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11367,16 +11064,12 @@ void REGPARAM2 CPUFUNC(op_41ba_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4300;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4300;
+		goto endlabel4285;
 	}
-}}}}}endlabel4300: ;
+}}}}}endlabel4285: ;
 }
 /* CHK.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_41bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11390,7 +11083,7 @@ void REGPARAM2 CPUFUNC(op_41bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4301;
+		goto endlabel4286;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -11398,16 +11091,12 @@ void REGPARAM2 CPUFUNC(op_41bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4301;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4301;
+		goto endlabel4286;
 	}
-}}}}}endlabel4301: ;
+}}}}}endlabel4286: ;
 }
 /* CHK.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_41bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11420,16 +11109,12 @@ void REGPARAM2 CPUFUNC(op_41bc_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 6);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-	if ((uae_s32)dst < 0) {
-		SET_NFLG (&regs->ccrflags, 1);
+	setchkundefinedflags (regs, src, dst, 1);
+	if ((uae_s32)dst < 0 || dst > src) {
 		Exception (6, regs, oldpc);
-		goto endlabel4302;
-	} else if (dst > src) {
-		SET_NFLG (&regs->ccrflags, 0);
-		Exception (6, regs, oldpc);
-		goto endlabel4302;
+		goto endlabel4287;
 	}
-}}}endlabel4302: ;
+}}}endlabel4287: ;
 }
 /* LEA.L (An),An */
 void REGPARAM2 CPUFUNC(op_41d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11632,7 +11317,7 @@ void REGPARAM2 CPUFUNC(op_4250_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4319;
+		goto endlabel4304;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -11640,7 +11325,7 @@ void REGPARAM2 CPUFUNC(op_4250_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 2);
-endlabel4319: ;
+endlabel4304: ;
 }
 /* CLR.W (An)+ */
 void REGPARAM2 CPUFUNC(op_4258_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11649,7 +11334,7 @@ void REGPARAM2 CPUFUNC(op_4258_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4320;
+		goto endlabel4305;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -11658,7 +11343,7 @@ void REGPARAM2 CPUFUNC(op_4258_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 2);
-endlabel4320: ;
+endlabel4305: ;
 }
 /* CLR.W -(An) */
 void REGPARAM2 CPUFUNC(op_4260_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11669,7 +11354,7 @@ void REGPARAM2 CPUFUNC(op_4260_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4321;
+		goto endlabel4306;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -11678,7 +11363,7 @@ void REGPARAM2 CPUFUNC(op_4260_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 2);
-endlabel4321: ;
+endlabel4306: ;
 }
 /* CLR.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_4268_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11687,7 +11372,7 @@ void REGPARAM2 CPUFUNC(op_4268_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4322;
+		goto endlabel4307;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -11695,7 +11380,7 @@ void REGPARAM2 CPUFUNC(op_4268_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 4);
-endlabel4322: ;
+endlabel4307: ;
 }
 /* CLR.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4270_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11706,7 +11391,7 @@ void REGPARAM2 CPUFUNC(op_4270_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4323;
+		goto endlabel4308;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -11714,7 +11399,7 @@ void REGPARAM2 CPUFUNC(op_4270_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 4);
-endlabel4323: ;
+endlabel4308: ;
 }
 /* CLR.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_4278_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11722,7 +11407,7 @@ void REGPARAM2 CPUFUNC(op_4278_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4324;
+		goto endlabel4309;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -11730,7 +11415,7 @@ void REGPARAM2 CPUFUNC(op_4278_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 4);
-endlabel4324: ;
+endlabel4309: ;
 }
 /* CLR.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_4279_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11740,7 +11425,7 @@ void REGPARAM2 CPUFUNC(op_4279_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4325;
+		goto endlabel4310;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -11748,7 +11433,7 @@ void REGPARAM2 CPUFUNC(op_4279_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca,0);
 }}}}	m68k_incpc (regs, 6);
-endlabel4325: ;
+endlabel4310: ;
 }
 /* CLR.L Dn */
 void REGPARAM2 CPUFUNC(op_4280_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11769,7 +11454,7 @@ void REGPARAM2 CPUFUNC(op_4290_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4327;
+		goto endlabel4312;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -11777,11 +11462,8 @@ void REGPARAM2 CPUFUNC(op_4290_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 2);
-endlabel4327: ;
+endlabel4312: ;
 }
-#endif
-
-#ifdef PART_4
 /* CLR.L (An)+ */
 void REGPARAM2 CPUFUNC(op_4298_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -11789,7 +11471,7 @@ void REGPARAM2 CPUFUNC(op_4298_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4328;
+		goto endlabel4313;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -11798,7 +11480,7 @@ void REGPARAM2 CPUFUNC(op_4298_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 2);
-endlabel4328: ;
+endlabel4313: ;
 }
 /* CLR.L -(An) */
 void REGPARAM2 CPUFUNC(op_42a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11809,7 +11491,7 @@ void REGPARAM2 CPUFUNC(op_42a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4329;
+		goto endlabel4314;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -11818,7 +11500,7 @@ void REGPARAM2 CPUFUNC(op_42a0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 2);
-endlabel4329: ;
+endlabel4314: ;
 }
 /* CLR.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_42a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11827,7 +11509,7 @@ void REGPARAM2 CPUFUNC(op_42a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4330;
+		goto endlabel4315;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -11835,7 +11517,7 @@ void REGPARAM2 CPUFUNC(op_42a8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 4);
-endlabel4330: ;
+endlabel4315: ;
 }
 /* CLR.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_42b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11846,7 +11528,7 @@ void REGPARAM2 CPUFUNC(op_42b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4331;
+		goto endlabel4316;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -11854,7 +11536,7 @@ void REGPARAM2 CPUFUNC(op_42b0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 4);
-endlabel4331: ;
+endlabel4316: ;
 }
 /* CLR.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_42b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11862,7 +11544,7 @@ void REGPARAM2 CPUFUNC(op_42b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4332;
+		goto endlabel4317;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -11870,7 +11552,7 @@ void REGPARAM2 CPUFUNC(op_42b8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 4);
-endlabel4332: ;
+endlabel4317: ;
 }
 /* CLR.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_42b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -11880,7 +11562,7 @@ void REGPARAM2 CPUFUNC(op_42b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4333;
+		goto endlabel4318;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -11888,8 +11570,11 @@ void REGPARAM2 CPUFUNC(op_42b9_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_CZNV (&regs->ccrflags, FLAGVAL_Z);
 	put_word_ce (srca + 2, 0); put_word_ce (srca, 0 >> 16);
 }}}}	m68k_incpc (regs, 6);
-endlabel4333: ;
+endlabel4318: ;
 }
+#endif
+
+#ifdef PART_4
 /* NEG.B Dn */
 void REGPARAM2 CPUFUNC(op_4400_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -12018,7 +11703,7 @@ void REGPARAM2 CPUFUNC(op_4450_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4343;
+		goto endlabel4328;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12027,7 +11712,7 @@ void REGPARAM2 CPUFUNC(op_4450_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4343: ;
+endlabel4328: ;
 }
 /* NEG.W (An)+ */
 void REGPARAM2 CPUFUNC(op_4458_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12036,7 +11721,7 @@ void REGPARAM2 CPUFUNC(op_4458_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4344;
+		goto endlabel4329;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -12046,7 +11731,7 @@ void REGPARAM2 CPUFUNC(op_4458_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4344: ;
+endlabel4329: ;
 }
 /* NEG.W -(An) */
 void REGPARAM2 CPUFUNC(op_4460_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12057,7 +11742,7 @@ void REGPARAM2 CPUFUNC(op_4460_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4345;
+		goto endlabel4330;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -12067,7 +11752,7 @@ void REGPARAM2 CPUFUNC(op_4460_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4345: ;
+endlabel4330: ;
 }
 /* NEG.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_4468_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12076,7 +11761,7 @@ void REGPARAM2 CPUFUNC(op_4468_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4346;
+		goto endlabel4331;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12085,7 +11770,7 @@ void REGPARAM2 CPUFUNC(op_4468_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4346: ;
+endlabel4331: ;
 }
 /* NEG.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4470_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12096,7 +11781,7 @@ void REGPARAM2 CPUFUNC(op_4470_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4347;
+		goto endlabel4332;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12105,7 +11790,7 @@ void REGPARAM2 CPUFUNC(op_4470_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4347: ;
+endlabel4332: ;
 }
 /* NEG.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_4478_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12113,7 +11798,7 @@ void REGPARAM2 CPUFUNC(op_4478_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4348;
+		goto endlabel4333;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12122,7 +11807,7 @@ void REGPARAM2 CPUFUNC(op_4478_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4348: ;
+endlabel4333: ;
 }
 /* NEG.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_4479_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12132,7 +11817,7 @@ void REGPARAM2 CPUFUNC(op_4479_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4349;
+		goto endlabel4334;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12141,7 +11826,7 @@ void REGPARAM2 CPUFUNC(op_4479_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, dst, (uae_s16)(src), (uae_s16)(0));
 	put_word_ce (srca,dst);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4349: ;
+endlabel4334: ;
 }
 /* NEG.L Dn */
 void REGPARAM2 CPUFUNC(op_4480_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12163,7 +11848,7 @@ void REGPARAM2 CPUFUNC(op_4490_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4351;
+		goto endlabel4336;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12172,7 +11857,7 @@ void REGPARAM2 CPUFUNC(op_4490_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4351: ;
+endlabel4336: ;
 }
 /* NEG.L (An)+ */
 void REGPARAM2 CPUFUNC(op_4498_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12181,7 +11866,7 @@ void REGPARAM2 CPUFUNC(op_4498_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4352;
+		goto endlabel4337;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -12191,7 +11876,7 @@ void REGPARAM2 CPUFUNC(op_4498_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4352: ;
+endlabel4337: ;
 }
 /* NEG.L -(An) */
 void REGPARAM2 CPUFUNC(op_44a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12202,7 +11887,7 @@ void REGPARAM2 CPUFUNC(op_44a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4353;
+		goto endlabel4338;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -12212,7 +11897,7 @@ void REGPARAM2 CPUFUNC(op_44a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4353: ;
+endlabel4338: ;
 }
 /* NEG.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_44a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12221,7 +11906,7 @@ void REGPARAM2 CPUFUNC(op_44a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4354;
+		goto endlabel4339;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12230,7 +11915,7 @@ void REGPARAM2 CPUFUNC(op_44a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4354: ;
+endlabel4339: ;
 }
 /* NEG.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_44b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12241,7 +11926,7 @@ void REGPARAM2 CPUFUNC(op_44b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4355;
+		goto endlabel4340;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12250,7 +11935,7 @@ void REGPARAM2 CPUFUNC(op_44b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4355: ;
+endlabel4340: ;
 }
 /* NEG.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_44b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12258,7 +11943,7 @@ void REGPARAM2 CPUFUNC(op_44b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4356;
+		goto endlabel4341;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12267,7 +11952,7 @@ void REGPARAM2 CPUFUNC(op_44b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4356: ;
+endlabel4341: ;
 }
 /* NEG.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_44b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12277,7 +11962,7 @@ void REGPARAM2 CPUFUNC(op_44b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4357;
+		goto endlabel4342;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12286,7 +11971,7 @@ void REGPARAM2 CPUFUNC(op_44b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, dst, (uae_s32)(src), (uae_s32)(0));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4357: ;
+endlabel4342: ;
 }
 /* MV2SR.B Dn */
 void REGPARAM2 CPUFUNC(op_44c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12309,7 +11994,7 @@ void REGPARAM2 CPUFUNC(op_44d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4359;
+		goto endlabel4344;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12320,7 +12005,7 @@ void REGPARAM2 CPUFUNC(op_44d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 2);
-endlabel4359: ;
+endlabel4344: ;
 }
 /* MV2SR.B (An)+ */
 void REGPARAM2 CPUFUNC(op_44d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12329,7 +12014,7 @@ void REGPARAM2 CPUFUNC(op_44d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4360;
+		goto endlabel4345;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -12341,7 +12026,7 @@ void REGPARAM2 CPUFUNC(op_44d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 2);
-endlabel4360: ;
+endlabel4345: ;
 }
 /* MV2SR.B -(An) */
 void REGPARAM2 CPUFUNC(op_44e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12352,7 +12037,7 @@ void REGPARAM2 CPUFUNC(op_44e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4361;
+		goto endlabel4346;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -12364,7 +12049,7 @@ void REGPARAM2 CPUFUNC(op_44e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 2);
-endlabel4361: ;
+endlabel4346: ;
 }
 /* MV2SR.B (d16,An) */
 void REGPARAM2 CPUFUNC(op_44e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12373,7 +12058,7 @@ void REGPARAM2 CPUFUNC(op_44e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4362;
+		goto endlabel4347;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12384,7 +12069,7 @@ void REGPARAM2 CPUFUNC(op_44e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 4);
-endlabel4362: ;
+endlabel4347: ;
 }
 /* MV2SR.B (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_44f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12395,7 +12080,7 @@ void REGPARAM2 CPUFUNC(op_44f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4363;
+		goto endlabel4348;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12406,7 +12091,7 @@ void REGPARAM2 CPUFUNC(op_44f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 4);
-endlabel4363: ;
+endlabel4348: ;
 }
 /* MV2SR.B (xxx).W */
 void REGPARAM2 CPUFUNC(op_44f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12414,7 +12099,7 @@ void REGPARAM2 CPUFUNC(op_44f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4364;
+		goto endlabel4349;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12425,7 +12110,7 @@ void REGPARAM2 CPUFUNC(op_44f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 4);
-endlabel4364: ;
+endlabel4349: ;
 }
 /* MV2SR.B (xxx).L */
 void REGPARAM2 CPUFUNC(op_44f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12435,7 +12120,7 @@ void REGPARAM2 CPUFUNC(op_44f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4365;
+		goto endlabel4350;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12446,7 +12131,7 @@ void REGPARAM2 CPUFUNC(op_44f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 6);
-endlabel4365: ;
+endlabel4350: ;
 }
 /* MV2SR.B (d16,PC) */
 void REGPARAM2 CPUFUNC(op_44fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12455,7 +12140,7 @@ void REGPARAM2 CPUFUNC(op_44fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4366;
+		goto endlabel4351;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12466,7 +12151,7 @@ void REGPARAM2 CPUFUNC(op_44fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 4);
-endlabel4366: ;
+endlabel4351: ;
 }
 /* MV2SR.B (d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_44fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12478,7 +12163,7 @@ void REGPARAM2 CPUFUNC(op_44fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4367;
+		goto endlabel4352;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 8);
@@ -12489,7 +12174,7 @@ void REGPARAM2 CPUFUNC(op_44fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}	m68k_incpc (regs, 4);
-endlabel4367: ;
+endlabel4352: ;
 }
 /* MV2SR.B #<data>.B */
 void REGPARAM2 CPUFUNC(op_44fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12632,7 +12317,7 @@ void REGPARAM2 CPUFUNC(op_4650_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4378;
+		goto endlabel4363;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12641,7 +12326,7 @@ void REGPARAM2 CPUFUNC(op_4650_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4378: ;
+endlabel4363: ;
 }
 /* NOT.W (An)+ */
 void REGPARAM2 CPUFUNC(op_4658_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12650,7 +12335,7 @@ void REGPARAM2 CPUFUNC(op_4658_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4379;
+		goto endlabel4364;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -12660,7 +12345,7 @@ void REGPARAM2 CPUFUNC(op_4658_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4379: ;
+endlabel4364: ;
 }
 /* NOT.W -(An) */
 void REGPARAM2 CPUFUNC(op_4660_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12671,7 +12356,7 @@ void REGPARAM2 CPUFUNC(op_4660_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4380;
+		goto endlabel4365;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -12681,7 +12366,7 @@ void REGPARAM2 CPUFUNC(op_4660_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4380: ;
+endlabel4365: ;
 }
 /* NOT.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_4668_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12690,7 +12375,7 @@ void REGPARAM2 CPUFUNC(op_4668_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4381;
+		goto endlabel4366;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12699,7 +12384,7 @@ void REGPARAM2 CPUFUNC(op_4668_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4381: ;
+endlabel4366: ;
 }
 /* NOT.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4670_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12710,7 +12395,7 @@ void REGPARAM2 CPUFUNC(op_4670_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4382;
+		goto endlabel4367;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12719,7 +12404,7 @@ void REGPARAM2 CPUFUNC(op_4670_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4382: ;
+endlabel4367: ;
 }
 /* NOT.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_4678_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12727,7 +12412,7 @@ void REGPARAM2 CPUFUNC(op_4678_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4383;
+		goto endlabel4368;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12736,7 +12421,7 @@ void REGPARAM2 CPUFUNC(op_4678_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4383: ;
+endlabel4368: ;
 }
 /* NOT.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_4679_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12746,7 +12431,7 @@ void REGPARAM2 CPUFUNC(op_4679_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4384;
+		goto endlabel4369;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
@@ -12755,7 +12440,7 @@ void REGPARAM2 CPUFUNC(op_4679_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testw (regs, (uae_s16)(dst));
 	put_word_ce (srca,dst);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4384: ;
+endlabel4369: ;
 }
 /* NOT.L Dn */
 void REGPARAM2 CPUFUNC(op_4680_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12777,7 +12462,7 @@ void REGPARAM2 CPUFUNC(op_4690_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4386;
+		goto endlabel4371;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12786,7 +12471,7 @@ void REGPARAM2 CPUFUNC(op_4690_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4386: ;
+endlabel4371: ;
 }
 /* NOT.L (An)+ */
 void REGPARAM2 CPUFUNC(op_4698_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12795,7 +12480,7 @@ void REGPARAM2 CPUFUNC(op_4698_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4387;
+		goto endlabel4372;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -12805,7 +12490,7 @@ void REGPARAM2 CPUFUNC(op_4698_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4387: ;
+endlabel4372: ;
 }
 /* NOT.L -(An) */
 void REGPARAM2 CPUFUNC(op_46a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12816,7 +12501,7 @@ void REGPARAM2 CPUFUNC(op_46a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4388;
+		goto endlabel4373;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -12826,7 +12511,7 @@ void REGPARAM2 CPUFUNC(op_46a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4388: ;
+endlabel4373: ;
 }
 /* NOT.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_46a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12835,7 +12520,7 @@ void REGPARAM2 CPUFUNC(op_46a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4389;
+		goto endlabel4374;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12844,7 +12529,7 @@ void REGPARAM2 CPUFUNC(op_46a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4389: ;
+endlabel4374: ;
 }
 /* NOT.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_46b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12855,7 +12540,7 @@ void REGPARAM2 CPUFUNC(op_46b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4390;
+		goto endlabel4375;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12864,7 +12549,7 @@ void REGPARAM2 CPUFUNC(op_46b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4390: ;
+endlabel4375: ;
 }
 /* NOT.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_46b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12872,7 +12557,7 @@ void REGPARAM2 CPUFUNC(op_46b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4391;
+		goto endlabel4376;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12881,7 +12566,7 @@ void REGPARAM2 CPUFUNC(op_46b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4391: ;
+endlabel4376: ;
 }
 /* NOT.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_46b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -12891,7 +12576,7 @@ void REGPARAM2 CPUFUNC(op_46b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4392;
+		goto endlabel4377;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
@@ -12900,13 +12585,13 @@ void REGPARAM2 CPUFUNC(op_46b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_testl (regs, (uae_s32)(dst));
 	put_word_ce (srca + 2, dst); put_word_ce (srca, dst >> 16);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4392: ;
+endlabel4377: ;
 }
 /* MV2SR.W Dn */
 void REGPARAM2 CPUFUNC(op_46c0_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4393; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4378; }
 {{	uae_s16 src = m68k_dreg (regs, srcreg);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
 	regs->sr = src;
@@ -12914,17 +12599,17 @@ void REGPARAM2 CPUFUNC(op_46c0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}	m68k_incpc (regs, 2);
-endlabel4393: ;
+endlabel4378: ;
 }
 /* MV2SR.W (An) */
 void REGPARAM2 CPUFUNC(op_46d0_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4394; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4379; }
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4394;
+		goto endlabel4379;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -12933,17 +12618,17 @@ void REGPARAM2 CPUFUNC(op_46d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4394: ;
+endlabel4379: ;
 }
 /* MV2SR.W (An)+ */
 void REGPARAM2 CPUFUNC(op_46d8_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4395; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4380; }
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4395;
+		goto endlabel4380;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -12953,19 +12638,19 @@ void REGPARAM2 CPUFUNC(op_46d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4395: ;
+endlabel4380: ;
 }
 /* MV2SR.W -(An) */
 void REGPARAM2 CPUFUNC(op_46e0_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4396; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4381; }
 {{	uaecptr srca;
 	srca = m68k_areg (regs, srcreg) - 2;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4396;
+		goto endlabel4381;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -12975,17 +12660,17 @@ void REGPARAM2 CPUFUNC(op_46e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4396: ;
+endlabel4381: ;
 }
 /* MV2SR.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_46e8_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4397; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4382; }
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4397;
+		goto endlabel4382;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -12994,19 +12679,19 @@ void REGPARAM2 CPUFUNC(op_46e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4397: ;
+endlabel4382: ;
 }
 /* MV2SR.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_46f0_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4398; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4383; }
 {{	uaecptr srca;
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, srcreg), get_word_ce_prefetch (regs, 4));
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4398;
+		goto endlabel4383;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13015,16 +12700,16 @@ void REGPARAM2 CPUFUNC(op_46f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4398: ;
+endlabel4383: ;
 }
 /* MV2SR.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_46f8_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4399; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4384; }
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4399;
+		goto endlabel4384;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13033,18 +12718,18 @@ void REGPARAM2 CPUFUNC(op_46f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4399: ;
+endlabel4384: ;
 }
 /* MV2SR.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_46f9_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4400; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4385; }
 {{	uaecptr srca;
 	srca  = get_word_ce_prefetch (regs, 4) << 16;
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4400;
+		goto endlabel4385;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13053,17 +12738,17 @@ void REGPARAM2 CPUFUNC(op_46f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4400: ;
+endlabel4385: ;
 }
 /* MV2SR.W (d16,PC) */
 void REGPARAM2 CPUFUNC(op_46fa_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4401; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4386; }
 {{	uaecptr srca = m68k_getpc (regs) + 2;
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4401;
+		goto endlabel4386;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13072,12 +12757,12 @@ void REGPARAM2 CPUFUNC(op_46fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4401: ;
+endlabel4386: ;
 }
 /* MV2SR.W (d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_46fb_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4402; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4387; }
 {{	uaecptr tmppc;
 	uaecptr srca;
 	tmppc = m68k_getpc (regs) + 2;
@@ -13085,7 +12770,7 @@ void REGPARAM2 CPUFUNC(op_46fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4402;
+		goto endlabel4387;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13094,12 +12779,12 @@ void REGPARAM2 CPUFUNC(op_46fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4402: ;
+endlabel4387: ;
 }
 /* MV2SR.W #<data>.W */
 void REGPARAM2 CPUFUNC(op_46fc_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4403; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4388; }
 {{	uae_s16 src = get_word_ce_prefetch (regs, 4);
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
 	regs->sr = src;
@@ -13107,7 +12792,7 @@ void REGPARAM2 CPUFUNC(op_46fc_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	MakeFromSR (regs);
 }}}	m68k_incpc (regs, 4);
-endlabel4403: ;
+endlabel4388: ;
 }
 /* NBCD.B Dn */
 void REGPARAM2 CPUFUNC(op_4800_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13119,8 +12804,9 @@ void REGPARAM2 CPUFUNC(op_4800_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13128,6 +12814,7 @@ void REGPARAM2 CPUFUNC(op_4800_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	m68k_dreg (regs, srcreg) = (m68k_dreg (regs, srcreg) & ~0xff) | ((newv) & 0xff);
 }}}	m68k_incpc (regs, 2);
 }
@@ -13141,8 +12828,9 @@ void REGPARAM2 CPUFUNC(op_4810_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13150,6 +12838,7 @@ void REGPARAM2 CPUFUNC(op_4810_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 2);
 }
@@ -13164,8 +12853,9 @@ void REGPARAM2 CPUFUNC(op_4818_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13173,6 +12863,7 @@ void REGPARAM2 CPUFUNC(op_4818_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 2);
 }
@@ -13189,8 +12880,9 @@ void REGPARAM2 CPUFUNC(op_4820_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13198,6 +12890,7 @@ void REGPARAM2 CPUFUNC(op_4820_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 2);
 }
@@ -13211,8 +12904,9 @@ void REGPARAM2 CPUFUNC(op_4828_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13220,6 +12914,7 @@ void REGPARAM2 CPUFUNC(op_4828_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 4);
 }
@@ -13235,8 +12930,9 @@ void REGPARAM2 CPUFUNC(op_4830_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13244,6 +12940,7 @@ void REGPARAM2 CPUFUNC(op_4830_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 4);
 }
@@ -13256,8 +12953,9 @@ void REGPARAM2 CPUFUNC(op_4838_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13265,6 +12963,7 @@ void REGPARAM2 CPUFUNC(op_4838_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 4);
 }
@@ -13279,8 +12978,9 @@ void REGPARAM2 CPUFUNC(op_4839_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	uae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);
 	uae_u16 newv_hi = - (src & 0xF0);
-	uae_u16 newv;
+	uae_u16 newv, tmp_newv;
 	int cflg;
+	tmp_newv = newv_hi + newv_lo;
 	if (newv_lo > 9) { newv_lo -= 6; }
 	newv = newv_hi + newv_lo;	cflg = (newv & 0x1F0) > 0x90;
 	if (cflg) newv -= 0x60;
@@ -13288,6 +12988,7 @@ void REGPARAM2 CPUFUNC(op_4839_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	SET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & ((((uae_s8)(newv)) == 0) ? 1 : 0));
 	SET_NFLG (&regs->ccrflags, (((uae_s8)(newv)) < 0) ? 1 : 0);
+	SET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);
 	put_byte_ce (srca,newv);
 }}}}	m68k_incpc (regs, 6);
 }
@@ -13312,14 +13013,14 @@ void REGPARAM2 CPUFUNC(op_4850_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4413;
+		goto endlabel4398;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 }}}}	m68k_incpc (regs, 2);
-endlabel4413: ;
+endlabel4398: ;
 }
 /* PEA.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_4868_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13330,14 +13031,14 @@ void REGPARAM2 CPUFUNC(op_4868_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4414;
+		goto endlabel4399;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 }}}}	m68k_incpc (regs, 4);
-endlabel4414: ;
+endlabel4399: ;
 }
 /* PEA.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4870_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13349,7 +13050,7 @@ void REGPARAM2 CPUFUNC(op_4870_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4415;
+		goto endlabel4400;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13357,7 +13058,7 @@ void REGPARAM2 CPUFUNC(op_4870_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 }}}}	m68k_incpc (regs, 4);
-endlabel4415: ;
+endlabel4400: ;
 }
 /* PEA.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_4878_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13367,14 +13068,14 @@ void REGPARAM2 CPUFUNC(op_4878_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4416;
+		goto endlabel4401;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4416: ;
+endlabel4401: ;
 }
 /* PEA.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_4879_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13386,14 +13087,14 @@ void REGPARAM2 CPUFUNC(op_4879_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 6, dsta);
-		goto endlabel4417;
+		goto endlabel4402;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4417: ;
+endlabel4402: ;
 }
 /* PEA.L (d16,PC) */
 void REGPARAM2 CPUFUNC(op_487a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13404,14 +13105,14 @@ void REGPARAM2 CPUFUNC(op_487a_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4418;
+		goto endlabel4403;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 }}}}	m68k_incpc (regs, 4);
-endlabel4418: ;
+endlabel4403: ;
 }
 /* PEA.L (d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_487b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13424,7 +13125,7 @@ void REGPARAM2 CPUFUNC(op_487b_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, 7) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, dsta);
-		goto endlabel4419;
+		goto endlabel4404;
 	}
 {	m68k_areg (regs, 7) = dsta;
 	do_cycles_ce (CYCLE_UNIT / 2 * 4);
@@ -13432,7 +13133,7 @@ void REGPARAM2 CPUFUNC(op_487b_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, srca >> 16); put_word_ce (dsta + 2, srca);
 }}}}	m68k_incpc (regs, 4);
-endlabel4419: ;
+endlabel4404: ;
 }
 /* EXT.W Dn */
 void REGPARAM2 CPUFUNC(op_4880_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13454,7 +13155,7 @@ void REGPARAM2 CPUFUNC(op_4890_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4421;
+		goto endlabel4406;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask])); srca += 2; dmask = movem_next[dmask]; }
@@ -13462,7 +13163,7 @@ void REGPARAM2 CPUFUNC(op_4890_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4421: ;
+endlabel4406: ;
 }
 /* MVMLE.W #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_48a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13473,7 +13174,7 @@ void REGPARAM2 CPUFUNC(op_48a0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, dstreg) - 0;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4422;
+		goto endlabel4407;
 	}
 {{	uae_u16 amask = mask & 0xff, dmask = (mask >> 8) & 0xff;
 	while (amask) { srca -= 2; put_word_ce (srca, m68k_areg (regs, movem_index2[amask])); amask = movem_next[amask]; }
@@ -13482,7 +13183,7 @@ void REGPARAM2 CPUFUNC(op_48a0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4422: ;
+endlabel4407: ;
 }
 /* MVMLE.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_48a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13492,7 +13193,7 @@ void REGPARAM2 CPUFUNC(op_48a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4423;
+		goto endlabel4408;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask])); srca += 2; dmask = movem_next[dmask]; }
@@ -13500,7 +13201,7 @@ void REGPARAM2 CPUFUNC(op_48a8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4423: ;
+endlabel4408: ;
 }
 /* MVMLE.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_48b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13511,7 +13212,7 @@ void REGPARAM2 CPUFUNC(op_48b0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4424;
+		goto endlabel4409;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
@@ -13520,7 +13221,7 @@ void REGPARAM2 CPUFUNC(op_48b0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4424: ;
+endlabel4409: ;
 }
 /* MVMLE.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_48b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13529,7 +13230,7 @@ void REGPARAM2 CPUFUNC(op_48b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4425;
+		goto endlabel4410;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask])); srca += 2; dmask = movem_next[dmask]; }
@@ -13537,7 +13238,7 @@ void REGPARAM2 CPUFUNC(op_48b8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4425: ;
+endlabel4410: ;
 }
 /* MVMLE.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_48b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13548,7 +13249,7 @@ void REGPARAM2 CPUFUNC(op_48b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 8);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4426;
+		goto endlabel4411;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask])); srca += 2; dmask = movem_next[dmask]; }
@@ -13556,7 +13257,7 @@ void REGPARAM2 CPUFUNC(op_48b9_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 }}}}	m68k_incpc (regs, 8);
-endlabel4426: ;
+endlabel4411: ;
 }
 /* EXT.L Dn */
 void REGPARAM2 CPUFUNC(op_48c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13578,7 +13279,7 @@ void REGPARAM2 CPUFUNC(op_48d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4428;
+		goto endlabel4413;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask]) >> 16); put_word_ce (srca + 2, m68k_dreg (regs, movem_index1[dmask])); srca += 4; dmask = movem_next[dmask]; }
@@ -13586,7 +13287,7 @@ void REGPARAM2 CPUFUNC(op_48d0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4428: ;
+endlabel4413: ;
 }
 /* MVMLE.L #<data>.W,-(An) */
 void REGPARAM2 CPUFUNC(op_48e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13597,7 +13298,7 @@ void REGPARAM2 CPUFUNC(op_48e0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, dstreg) - 0;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4429;
+		goto endlabel4414;
 	}
 {{	uae_u16 amask = mask & 0xff, dmask = (mask >> 8) & 0xff;
 	while (amask) { srca -= 4; put_word_ce (srca, m68k_areg (regs, movem_index2[amask]) >> 16); put_word_ce (srca + 2, m68k_areg (regs, movem_index2[amask])); amask = movem_next[amask]; }
@@ -13606,7 +13307,7 @@ void REGPARAM2 CPUFUNC(op_48e0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4429: ;
+endlabel4414: ;
 }
 /* MVMLE.L #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_48e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13616,7 +13317,7 @@ void REGPARAM2 CPUFUNC(op_48e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4430;
+		goto endlabel4415;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask]) >> 16); put_word_ce (srca + 2, m68k_dreg (regs, movem_index1[dmask])); srca += 4; dmask = movem_next[dmask]; }
@@ -13624,7 +13325,7 @@ void REGPARAM2 CPUFUNC(op_48e8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4430: ;
+endlabel4415: ;
 }
 /* MVMLE.L #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_48f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13635,7 +13336,7 @@ void REGPARAM2 CPUFUNC(op_48f0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4431;
+		goto endlabel4416;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
@@ -13644,7 +13345,7 @@ void REGPARAM2 CPUFUNC(op_48f0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4431: ;
+endlabel4416: ;
 }
 /* MVMLE.L #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_48f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13653,7 +13354,7 @@ void REGPARAM2 CPUFUNC(op_48f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4432;
+		goto endlabel4417;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask]) >> 16); put_word_ce (srca + 2, m68k_dreg (regs, movem_index1[dmask])); srca += 4; dmask = movem_next[dmask]; }
@@ -13661,7 +13362,7 @@ void REGPARAM2 CPUFUNC(op_48f8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4432: ;
+endlabel4417: ;
 }
 /* MVMLE.L #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_48f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13672,7 +13373,7 @@ void REGPARAM2 CPUFUNC(op_48f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 8);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4433;
+		goto endlabel4418;
 	}
 {{	uae_u16 dmask = mask & 0xff, amask = (mask >> 8) & 0xff;
 	while (dmask) { put_word_ce (srca, m68k_dreg (regs, movem_index1[dmask]) >> 16); put_word_ce (srca + 2, m68k_dreg (regs, movem_index1[dmask])); srca += 4; dmask = movem_next[dmask]; }
@@ -13680,7 +13381,7 @@ void REGPARAM2 CPUFUNC(op_48f9_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 }}}}	m68k_incpc (regs, 8);
-endlabel4433: ;
+endlabel4418: ;
 }
 /* EXT.B Dn */
 void REGPARAM2 CPUFUNC(op_49c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13804,14 +13505,14 @@ void REGPARAM2 CPUFUNC(op_4a50_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4444;
+		goto endlabel4429;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4444: ;
+endlabel4429: ;
 }
 /* TST.W (An)+ */
 void REGPARAM2 CPUFUNC(op_4a58_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13820,7 +13521,7 @@ void REGPARAM2 CPUFUNC(op_4a58_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4445;
+		goto endlabel4430;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -13828,7 +13529,7 @@ void REGPARAM2 CPUFUNC(op_4a58_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4445: ;
+endlabel4430: ;
 }
 /* TST.W -(An) */
 void REGPARAM2 CPUFUNC(op_4a60_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13839,7 +13540,7 @@ void REGPARAM2 CPUFUNC(op_4a60_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4446;
+		goto endlabel4431;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -13847,7 +13548,7 @@ void REGPARAM2 CPUFUNC(op_4a60_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4446: ;
+endlabel4431: ;
 }
 /* TST.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_4a68_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13856,14 +13557,14 @@ void REGPARAM2 CPUFUNC(op_4a68_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4447;
+		goto endlabel4432;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4447: ;
+endlabel4432: ;
 }
 /* TST.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4a70_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13874,14 +13575,14 @@ void REGPARAM2 CPUFUNC(op_4a70_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4448;
+		goto endlabel4433;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4448: ;
+endlabel4433: ;
 }
 /* TST.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_4a78_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13889,14 +13590,14 @@ void REGPARAM2 CPUFUNC(op_4a78_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4449;
+		goto endlabel4434;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4449: ;
+endlabel4434: ;
 }
 /* TST.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_4a79_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13906,14 +13607,14 @@ void REGPARAM2 CPUFUNC(op_4a79_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4450;
+		goto endlabel4435;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 	optflag_testw (regs, (uae_s16)(src));
 }}}}	m68k_incpc (regs, 6);
-endlabel4450: ;
+endlabel4435: ;
 }
 /* TST.L Dn */
 void REGPARAM2 CPUFUNC(op_4a80_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13932,14 +13633,14 @@ void REGPARAM2 CPUFUNC(op_4a90_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4452;
+		goto endlabel4437;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4452: ;
+endlabel4437: ;
 }
 /* TST.L (An)+ */
 void REGPARAM2 CPUFUNC(op_4a98_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13948,7 +13649,7 @@ void REGPARAM2 CPUFUNC(op_4a98_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4453;
+		goto endlabel4438;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -13956,7 +13657,7 @@ void REGPARAM2 CPUFUNC(op_4a98_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4453: ;
+endlabel4438: ;
 }
 /* TST.L -(An) */
 void REGPARAM2 CPUFUNC(op_4aa0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13967,7 +13668,7 @@ void REGPARAM2 CPUFUNC(op_4aa0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4454;
+		goto endlabel4439;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -13975,7 +13676,7 @@ void REGPARAM2 CPUFUNC(op_4aa0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 2);
-endlabel4454: ;
+endlabel4439: ;
 }
 /* TST.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_4aa8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -13984,14 +13685,14 @@ void REGPARAM2 CPUFUNC(op_4aa8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4455;
+		goto endlabel4440;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4455: ;
+endlabel4440: ;
 }
 /* TST.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4ab0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14002,14 +13703,14 @@ void REGPARAM2 CPUFUNC(op_4ab0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4456;
+		goto endlabel4441;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4456: ;
+endlabel4441: ;
 }
 /* TST.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_4ab8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14017,14 +13718,14 @@ void REGPARAM2 CPUFUNC(op_4ab8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4457;
+		goto endlabel4442;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 4);
-endlabel4457: ;
+endlabel4442: ;
 }
 /* TST.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_4ab9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14034,14 +13735,14 @@ void REGPARAM2 CPUFUNC(op_4ab9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4458;
+		goto endlabel4443;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 	optflag_testl (regs, (uae_s32)(src));
 }}}}	m68k_incpc (regs, 6);
-endlabel4458: ;
+endlabel4443: ;
 }
 /* TAS.B Dn */
 void REGPARAM2 CPUFUNC(op_4ac0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14169,7 +13870,7 @@ void REGPARAM2 CPUFUNC(op_4c90_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4467;
+		goto endlabel4452;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14177,7 +13878,7 @@ void REGPARAM2 CPUFUNC(op_4c90_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4467: ;
+endlabel4452: ;
 }
 /* MVMEL.W #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_4c98_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14189,7 +13890,7 @@ void REGPARAM2 CPUFUNC(op_4c98_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4468;
+		goto endlabel4453;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14198,7 +13899,7 @@ void REGPARAM2 CPUFUNC(op_4c98_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4468: ;
+endlabel4453: ;
 }
 /* MVMEL.W #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_4ca8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14210,7 +13911,7 @@ void REGPARAM2 CPUFUNC(op_4ca8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4469;
+		goto endlabel4454;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14218,7 +13919,7 @@ void REGPARAM2 CPUFUNC(op_4ca8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4469: ;
+endlabel4454: ;
 }
 /* MVMEL.W #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4cb0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14231,7 +13932,7 @@ void REGPARAM2 CPUFUNC(op_4cb0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4470;
+		goto endlabel4455;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
@@ -14240,7 +13941,7 @@ void REGPARAM2 CPUFUNC(op_4cb0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4470: ;
+endlabel4455: ;
 }
 /* MVMEL.W #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_4cb8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14251,7 +13952,7 @@ void REGPARAM2 CPUFUNC(op_4cb8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4471;
+		goto endlabel4456;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14259,7 +13960,7 @@ void REGPARAM2 CPUFUNC(op_4cb8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4471: ;
+endlabel4456: ;
 }
 /* MVMEL.W #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_4cb9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14272,7 +13973,7 @@ void REGPARAM2 CPUFUNC(op_4cb9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 8);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4472;
+		goto endlabel4457;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14280,7 +13981,7 @@ void REGPARAM2 CPUFUNC(op_4cb9_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 }}}}	m68k_incpc (regs, 8);
-endlabel4472: ;
+endlabel4457: ;
 }
 /* MVMEL.W #<data>.W,(d16,PC) */
 void REGPARAM2 CPUFUNC(op_4cba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14293,7 +13994,7 @@ void REGPARAM2 CPUFUNC(op_4cba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4473;
+		goto endlabel4458;
 	}
 {{	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
 	while (amask) { m68k_areg (regs, movem_index1[amask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; amask = movem_next[amask]; }
@@ -14301,7 +14002,7 @@ void REGPARAM2 CPUFUNC(op_4cba_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4473: ;
+endlabel4458: ;
 }
 /* MVMEL.W #<data>.W,(d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_4cbb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14316,7 +14017,7 @@ void REGPARAM2 CPUFUNC(op_4cbb_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4474;
+		goto endlabel4459;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	while (dmask) { m68k_dreg (regs, movem_index1[dmask]) = (uae_s32)(uae_s16)get_word_ce(srca); srca += 2; dmask = movem_next[dmask]; }
@@ -14325,7 +14026,7 @@ void REGPARAM2 CPUFUNC(op_4cbb_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4474: ;
+endlabel4459: ;
 }
 /* MVMEL.L #<data>.W,(An) */
 void REGPARAM2 CPUFUNC(op_4cd0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14337,7 +14038,7 @@ void REGPARAM2 CPUFUNC(op_4cd0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4475;
+		goto endlabel4460;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14345,7 +14046,7 @@ void REGPARAM2 CPUFUNC(op_4cd0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4475: ;
+endlabel4460: ;
 }
 /* MVMEL.L #<data>.W,(An)+ */
 void REGPARAM2 CPUFUNC(op_4cd8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14357,7 +14058,7 @@ void REGPARAM2 CPUFUNC(op_4cd8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4476;
+		goto endlabel4461;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14366,7 +14067,7 @@ void REGPARAM2 CPUFUNC(op_4cd8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}	m68k_incpc (regs, 4);
-endlabel4476: ;
+endlabel4461: ;
 }
 /* MVMEL.L #<data>.W,(d16,An) */
 void REGPARAM2 CPUFUNC(op_4ce8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14378,7 +14079,7 @@ void REGPARAM2 CPUFUNC(op_4ce8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4477;
+		goto endlabel4462;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14386,7 +14087,7 @@ void REGPARAM2 CPUFUNC(op_4ce8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4477: ;
+endlabel4462: ;
 }
 /* MVMEL.L #<data>.W,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4cf0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14399,7 +14100,7 @@ void REGPARAM2 CPUFUNC(op_4cf0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, dstreg), get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4478;
+		goto endlabel4463;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
@@ -14408,7 +14109,7 @@ void REGPARAM2 CPUFUNC(op_4cf0_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4478: ;
+endlabel4463: ;
 }
 /* MVMEL.L #<data>.W,(xxx).W */
 void REGPARAM2 CPUFUNC(op_4cf8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14419,7 +14120,7 @@ void REGPARAM2 CPUFUNC(op_4cf8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4479;
+		goto endlabel4464;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14427,7 +14128,7 @@ void REGPARAM2 CPUFUNC(op_4cf8_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4479: ;
+endlabel4464: ;
 }
 /* MVMEL.L #<data>.W,(xxx).L */
 void REGPARAM2 CPUFUNC(op_4cf9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14440,7 +14141,7 @@ void REGPARAM2 CPUFUNC(op_4cf9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 8);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4480;
+		goto endlabel4465;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14448,7 +14149,7 @@ void REGPARAM2 CPUFUNC(op_4cf9_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 10);
 }}}}	m68k_incpc (regs, 8);
-endlabel4480: ;
+endlabel4465: ;
 }
 /* MVMEL.L #<data>.W,(d16,PC) */
 void REGPARAM2 CPUFUNC(op_4cfa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14461,7 +14162,7 @@ void REGPARAM2 CPUFUNC(op_4cfa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4481;
+		goto endlabel4466;
 	}
 {{	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
 	while (amask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_areg (regs, movem_index1[amask]) = v; srca += 4; amask = movem_next[amask]; }
@@ -14469,7 +14170,7 @@ void REGPARAM2 CPUFUNC(op_4cfa_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4481: ;
+endlabel4466: ;
 }
 /* MVMEL.L #<data>.W,(d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_4cfb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14484,7 +14185,7 @@ void REGPARAM2 CPUFUNC(op_4cfb_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, tmppc, get_word_ce_prefetch (regs, 6));
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 4, srca);
-		goto endlabel4482;
+		goto endlabel4467;
 	}
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 {	while (dmask) { v = get_word_ce(srca) << 16; v |= get_word_ce(srca + 2); m68k_dreg (regs, movem_index1[dmask]) = v; srca += 4; dmask = movem_next[dmask]; }
@@ -14493,7 +14194,7 @@ void REGPARAM2 CPUFUNC(op_4cfb_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 8);
 }}}}	m68k_incpc (regs, 6);
-endlabel4482: ;
+endlabel4467: ;
 }
 /* TRAP.L #<data> */
 void REGPARAM2 CPUFUNC(op_4e40_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14507,14 +14208,14 @@ void REGPARAM2 CPUFUNC(op_4e40_6)(uae_u32 opcode, struct regstruct *regs)
 void REGPARAM2 CPUFUNC(op_4e50_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{{	uaecptr olda;
+{{	uae_s32 src = m68k_areg (regs, srcreg);
+{	uaecptr olda;
 	olda = m68k_areg (regs, 7) - 4;
 	if (olda & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, olda);
-		goto endlabel4484;
+		goto endlabel4469;
 	}
 {	m68k_areg (regs, 7) = olda;
-{	uae_s32 src = m68k_areg (regs, srcreg);
 	put_word_ce (olda, src >> 16); put_word_ce (olda + 2, src);
 	m68k_areg (regs, srcreg) = (m68k_areg (regs, 7));
 {	uae_s16 offs = get_word_ce_prefetch (regs, 4);
@@ -14522,7 +14223,7 @@ void REGPARAM2 CPUFUNC(op_4e50_6)(uae_u32 opcode, struct regstruct *regs)
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 6);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4484: ;
+endlabel4469: ;
 }
 /* UNLK.L An */
 void REGPARAM2 CPUFUNC(op_4e58_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14533,7 +14234,7 @@ void REGPARAM2 CPUFUNC(op_4e58_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr olda = m68k_areg (regs, 7);
 	if (olda & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, olda);
-		goto endlabel4485;
+		goto endlabel4470;
 	}
 {{	uae_s32 old = get_word_ce (olda) << 16; old |= get_word_ce (olda + 2);
 	m68k_areg (regs, 7) += 4;
@@ -14541,41 +14242,41 @@ void REGPARAM2 CPUFUNC(op_4e58_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_areg (regs, srcreg) = (old);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4485: ;
+endlabel4470: ;
 }
 /* MVR2USP.L An */
 void REGPARAM2 CPUFUNC(op_4e60_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4486; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4471; }
 {{	uae_s32 src = m68k_areg (regs, srcreg);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	regs->usp = src;
 }}}	m68k_incpc (regs, 2);
-endlabel4486: ;
+endlabel4471: ;
 }
 /* MVUSP2R.L An */
 void REGPARAM2 CPUFUNC(op_4e68_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (opcode & 7);
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4487; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4472; }
 {{	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	m68k_areg (regs, srcreg) = (regs->usp);
 }}}	m68k_incpc (regs, 2);
-endlabel4487: ;
+endlabel4472: ;
 }
 /* RESET.L  */
 void REGPARAM2 CPUFUNC(op_4e70_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4488; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4473; }
 {	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 4);
 	cpureset();
 	regs->irc = get_iword (regs, 4);
 }}	m68k_incpc (regs, 2);
-endlabel4488: ;
+endlabel4473: ;
 }
 /* NOP.L  */
 void REGPARAM2 CPUFUNC(op_4e71_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14587,7 +14288,7 @@ void REGPARAM2 CPUFUNC(op_4e71_6)(uae_u32 opcode, struct regstruct *regs)
 /* STOP.L #<data>.W */
 void REGPARAM2 CPUFUNC(op_4e72_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4490; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4475; }
 {{	uae_s16 src = get_word_ce_prefetch (regs, 4);
 	regs->sr = src;
 	MakeFromSR (regs);
@@ -14596,23 +14297,23 @@ void REGPARAM2 CPUFUNC(op_4e72_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4490: ;
+}}}endlabel4475: ;
 }
 /* RTE.L  */
 void REGPARAM2 CPUFUNC(op_4e73_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{if (!regs->s) { Exception (8, regs, 0); goto endlabel4491; }
+{if (!regs->s) { Exception (8, regs, 0); goto endlabel4476; }
 {{	uaecptr sra = m68k_areg (regs, 7);
 	if (sra & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, sra);
-		goto endlabel4491;
+		goto endlabel4476;
 	}
 {{	uae_s16 sr = get_word_ce (sra);
 	m68k_areg (regs, 7) += 2;
 {	uaecptr pca = m68k_areg (regs, 7);
 	if (pca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, pca);
-		goto endlabel4491;
+		goto endlabel4476;
 	}
 {{	uae_s32 pc = get_word_ce (pca) << 16; pc |= get_word_ce (pca + 2);
 	m68k_areg (regs, 7) += 4;
@@ -14621,7 +14322,7 @@ void REGPARAM2 CPUFUNC(op_4e73_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}}}endlabel4491: ;
+}}}}}}}}endlabel4476: ;
 }
 /* RTD.L #<data>.W */
 void REGPARAM2 CPUFUNC(op_4e74_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14629,7 +14330,7 @@ void REGPARAM2 CPUFUNC(op_4e74_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr pca = m68k_areg (regs, 7);
 	if (pca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, pca);
-		goto endlabel4492;
+		goto endlabel4477;
 	}
 {{	uae_s32 pc = get_word_ce (pca) << 16; pc |= get_word_ce (pca + 2);
 	m68k_areg (regs, 7) += 4;
@@ -14642,7 +14343,7 @@ void REGPARAM2 CPUFUNC(op_4e74_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}endlabel4492: ;
+}}}}}endlabel4477: ;
 }
 /* RTS.L  */
 void REGPARAM2 CPUFUNC(op_4e75_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14655,14 +14356,15 @@ void REGPARAM2 CPUFUNC(op_4e75_6)(uae_u32 opcode, struct regstruct *regs)
 /* TRAPV.L  */
 void REGPARAM2 CPUFUNC(op_4e76_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{	m68k_incpc (regs, 2);
+{	uaecptr oldpc = m68k_getpc (regs);
+	m68k_incpc (regs, 2);
 	if (GET_VFLG (&regs->ccrflags)) {
-		Exception (7, regs, m68k_getpc (regs));
-		goto endlabel4494;
+		Exception (7, regs, oldpc);
+		goto endlabel4479;
 	}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}endlabel4494: ;
+}endlabel4479: ;
 }
 /* RTR.L  */
 void REGPARAM2 CPUFUNC(op_4e77_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14671,14 +14373,14 @@ void REGPARAM2 CPUFUNC(op_4e77_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr sra = m68k_areg (regs, 7);
 	if (sra & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, sra);
-		goto endlabel4495;
+		goto endlabel4480;
 	}
 {{	uae_s16 sr = get_word_ce (sra);
 	m68k_areg (regs, 7) += 2;
 {	uaecptr pca = m68k_areg (regs, 7);
 	if (pca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, pca);
-		goto endlabel4495;
+		goto endlabel4480;
 	}
 {{	uae_s32 pc = get_word_ce (pca) << 16; pc |= get_word_ce (pca + 2);
 	m68k_areg (regs, 7) += 4;
@@ -14688,7 +14390,7 @@ void REGPARAM2 CPUFUNC(op_4e77_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}}}}}endlabel4495: ;
+}}}}}}}endlabel4480: ;
 }
 /* JSR.L (An) */
 void REGPARAM2 CPUFUNC(op_4e90_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14698,7 +14400,7 @@ void REGPARAM2 CPUFUNC(op_4e90_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 2;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4496;
+		goto endlabel4481;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14707,7 +14409,7 @@ void REGPARAM2 CPUFUNC(op_4e90_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4496: ;
+}}}endlabel4481: ;
 }
 /* JSR.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_4ea8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14717,7 +14419,7 @@ void REGPARAM2 CPUFUNC(op_4ea8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 4;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4497;
+		goto endlabel4482;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14726,7 +14428,7 @@ void REGPARAM2 CPUFUNC(op_4ea8_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4497: ;
+}}}endlabel4482: ;
 }
 /* JSR.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4eb0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14737,7 +14439,7 @@ void REGPARAM2 CPUFUNC(op_4eb0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 4;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4498;
+		goto endlabel4483;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14746,7 +14448,7 @@ void REGPARAM2 CPUFUNC(op_4eb0_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4498: ;
+}}}endlabel4483: ;
 }
 /* JSR.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_4eb8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14755,7 +14457,7 @@ void REGPARAM2 CPUFUNC(op_4eb8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 4;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4499;
+		goto endlabel4484;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14764,7 +14466,7 @@ void REGPARAM2 CPUFUNC(op_4eb8_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4499: ;
+}}}endlabel4484: ;
 }
 /* JSR.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_4eb9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14775,7 +14477,7 @@ void REGPARAM2 CPUFUNC(op_4eb9_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 6;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4500;
+		goto endlabel4485;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14784,7 +14486,7 @@ void REGPARAM2 CPUFUNC(op_4eb9_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4500: ;
+}}}endlabel4485: ;
 }
 /* JSR.L (d16,PC) */
 void REGPARAM2 CPUFUNC(op_4eba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14794,7 +14496,7 @@ void REGPARAM2 CPUFUNC(op_4eba_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 4;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4501;
+		goto endlabel4486;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14803,7 +14505,7 @@ void REGPARAM2 CPUFUNC(op_4eba_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4501: ;
+}}}endlabel4486: ;
 }
 /* JSR.L (d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_4ebb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14815,7 +14517,7 @@ void REGPARAM2 CPUFUNC(op_4ebb_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs) + 4;
 	if (srca & 1) {
 		exception3i (opcode, oldpc, srca);
-		goto endlabel4502;
+		goto endlabel4487;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
@@ -14824,7 +14526,7 @@ void REGPARAM2 CPUFUNC(op_4ebb_6)(uae_u32 opcode, struct regstruct *regs)
 	put_word_ce (m68k_areg (regs, 7) + 2, oldpc);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4502: ;
+}}}endlabel4487: ;
 }
 /* JMP.L (An) */
 void REGPARAM2 CPUFUNC(op_4ed0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14833,13 +14535,13 @@ void REGPARAM2 CPUFUNC(op_4ed0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4503;
+		goto endlabel4488;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4503: ;
+}}endlabel4488: ;
 }
 /* JMP.L (d16,An) */
 void REGPARAM2 CPUFUNC(op_4ee8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14848,14 +14550,14 @@ void REGPARAM2 CPUFUNC(op_4ee8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)regs->irc;
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4504;
+		goto endlabel4489;
 	}
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4504: ;
+}}endlabel4489: ;
 }
 /* JMP.L (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_4ef0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14865,14 +14567,14 @@ void REGPARAM2 CPUFUNC(op_4ef0_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, m68k_areg (regs, srcreg), regs->irc);
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4505;
+		goto endlabel4490;
 	}
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4505: ;
+}}endlabel4490: ;
 }
 /* JMP.L (xxx).W */
 void REGPARAM2 CPUFUNC(op_4ef8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14880,14 +14582,14 @@ void REGPARAM2 CPUFUNC(op_4ef8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)regs->irc;
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4506;
+		goto endlabel4491;
 	}
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4506: ;
+}}endlabel4491: ;
 }
 /* JMP.L (xxx).L */
 void REGPARAM2 CPUFUNC(op_4ef9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14897,13 +14599,13 @@ void REGPARAM2 CPUFUNC(op_4ef9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= regs->irc;
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4507;
+		goto endlabel4492;
 	}
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4507: ;
+}}endlabel4492: ;
 }
 /* JMP.L (d16,PC) */
 void REGPARAM2 CPUFUNC(op_4efa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14912,14 +14614,14 @@ void REGPARAM2 CPUFUNC(op_4efa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)regs->irc;
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4508;
+		goto endlabel4493;
 	}
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4508: ;
+}}endlabel4493: ;
 }
 /* JMP.L (d8,PC,Xn) */
 void REGPARAM2 CPUFUNC(op_4efb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -14930,14 +14632,14 @@ void REGPARAM2 CPUFUNC(op_4efb_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = get_disp_ea_000 (regs, tmppc, regs->irc);
 	if (srca & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 6, srca);
-		goto endlabel4509;
+		goto endlabel4494;
 	}
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	m68k_setpc (regs, srca);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}endlabel4509: ;
+}}endlabel4494: ;
 }
 /* ADD.B #<data>,Dn */
 void REGPARAM2 CPUFUNC(op_5000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15048,9 +14750,6 @@ void REGPARAM2 CPUFUNC(op_5038_6)(uae_u32 opcode, struct regstruct *regs)
 	put_byte_ce (dsta,newv);
 }}}}}}	m68k_incpc (regs, 4);
 }
-#endif
-
-#ifdef PART_5
 /* ADD.B #<data>,(xxx).L */
 void REGPARAM2 CPUFUNC(op_5039_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -15104,7 +14803,7 @@ void REGPARAM2 CPUFUNC(op_5050_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4520;
+		goto endlabel4505;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15113,7 +14812,7 @@ void REGPARAM2 CPUFUNC(op_5050_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4520: ;
+endlabel4505: ;
 }
 /* ADD.W #<data>,(An)+ */
 void REGPARAM2 CPUFUNC(op_5058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15124,7 +14823,7 @@ void REGPARAM2 CPUFUNC(op_5058_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4521;
+		goto endlabel4506;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -15134,7 +14833,7 @@ void REGPARAM2 CPUFUNC(op_5058_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4521: ;
+endlabel4506: ;
 }
 /* ADD.W #<data>,-(An) */
 void REGPARAM2 CPUFUNC(op_5060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15147,7 +14846,7 @@ void REGPARAM2 CPUFUNC(op_5060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4522;
+		goto endlabel4507;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -15157,8 +14856,11 @@ void REGPARAM2 CPUFUNC(op_5060_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4522: ;
+endlabel4507: ;
 }
+#endif
+
+#ifdef PART_5
 /* ADD.W #<data>,(d16,An) */
 void REGPARAM2 CPUFUNC(op_5068_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -15168,7 +14870,7 @@ void REGPARAM2 CPUFUNC(op_5068_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4523;
+		goto endlabel4508;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15177,7 +14879,7 @@ void REGPARAM2 CPUFUNC(op_5068_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4523: ;
+endlabel4508: ;
 }
 /* ADD.W #<data>,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_5070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15190,7 +14892,7 @@ void REGPARAM2 CPUFUNC(op_5070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4524;
+		goto endlabel4509;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15199,7 +14901,7 @@ void REGPARAM2 CPUFUNC(op_5070_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4524: ;
+endlabel4509: ;
 }
 /* ADD.W #<data>,(xxx).W */
 void REGPARAM2 CPUFUNC(op_5078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15209,7 +14911,7 @@ void REGPARAM2 CPUFUNC(op_5078_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4525;
+		goto endlabel4510;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15218,7 +14920,7 @@ void REGPARAM2 CPUFUNC(op_5078_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4525: ;
+endlabel4510: ;
 }
 /* ADD.W #<data>,(xxx).L */
 void REGPARAM2 CPUFUNC(op_5079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15230,7 +14932,7 @@ void REGPARAM2 CPUFUNC(op_5079_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4526;
+		goto endlabel4511;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15239,7 +14941,7 @@ void REGPARAM2 CPUFUNC(op_5079_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4526: ;
+endlabel4511: ;
 }
 /* ADD.L #<data>,Dn */
 void REGPARAM2 CPUFUNC(op_5080_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15279,7 +14981,7 @@ void REGPARAM2 CPUFUNC(op_5090_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4529;
+		goto endlabel4514;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15288,7 +14990,7 @@ void REGPARAM2 CPUFUNC(op_5090_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4529: ;
+endlabel4514: ;
 }
 /* ADD.L #<data>,(An)+ */
 void REGPARAM2 CPUFUNC(op_5098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15299,7 +15001,7 @@ void REGPARAM2 CPUFUNC(op_5098_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4530;
+		goto endlabel4515;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -15309,7 +15011,7 @@ void REGPARAM2 CPUFUNC(op_5098_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4530: ;
+endlabel4515: ;
 }
 /* ADD.L #<data>,-(An) */
 void REGPARAM2 CPUFUNC(op_50a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15322,7 +15024,7 @@ void REGPARAM2 CPUFUNC(op_50a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4531;
+		goto endlabel4516;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -15332,7 +15034,7 @@ void REGPARAM2 CPUFUNC(op_50a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4531: ;
+endlabel4516: ;
 }
 /* ADD.L #<data>,(d16,An) */
 void REGPARAM2 CPUFUNC(op_50a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15343,7 +15045,7 @@ void REGPARAM2 CPUFUNC(op_50a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4532;
+		goto endlabel4517;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15352,7 +15054,7 @@ void REGPARAM2 CPUFUNC(op_50a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4532: ;
+endlabel4517: ;
 }
 /* ADD.L #<data>,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_50b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15365,7 +15067,7 @@ void REGPARAM2 CPUFUNC(op_50b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4533;
+		goto endlabel4518;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15374,7 +15076,7 @@ void REGPARAM2 CPUFUNC(op_50b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4533: ;
+endlabel4518: ;
 }
 /* ADD.L #<data>,(xxx).W */
 void REGPARAM2 CPUFUNC(op_50b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15384,7 +15086,7 @@ void REGPARAM2 CPUFUNC(op_50b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4534;
+		goto endlabel4519;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15393,7 +15095,7 @@ void REGPARAM2 CPUFUNC(op_50b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4534: ;
+endlabel4519: ;
 }
 /* ADD.L #<data>,(xxx).L */
 void REGPARAM2 CPUFUNC(op_50b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15405,7 +15107,7 @@ void REGPARAM2 CPUFUNC(op_50b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4535;
+		goto endlabel4520;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15414,7 +15116,7 @@ void REGPARAM2 CPUFUNC(op_50b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4535: ;
+endlabel4520: ;
 }
 /* Scc.B Dn */
 void REGPARAM2 CPUFUNC(op_50c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15445,7 +15147,7 @@ void REGPARAM2 CPUFUNC(op_50c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4537;
+				goto endlabel4522;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -15458,7 +15160,7 @@ void REGPARAM2 CPUFUNC(op_50c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4537: ;
+}}}endlabel4522: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_50d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15726,7 +15428,7 @@ void REGPARAM2 CPUFUNC(op_5150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4555;
+		goto endlabel4540;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15735,7 +15437,7 @@ void REGPARAM2 CPUFUNC(op_5150_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4555: ;
+endlabel4540: ;
 }
 /* SUB.W #<data>,(An)+ */
 void REGPARAM2 CPUFUNC(op_5158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15746,7 +15448,7 @@ void REGPARAM2 CPUFUNC(op_5158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4556;
+		goto endlabel4541;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -15756,7 +15458,7 @@ void REGPARAM2 CPUFUNC(op_5158_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4556: ;
+endlabel4541: ;
 }
 /* SUB.W #<data>,-(An) */
 void REGPARAM2 CPUFUNC(op_5160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15769,7 +15471,7 @@ void REGPARAM2 CPUFUNC(op_5160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4557;
+		goto endlabel4542;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -15779,7 +15481,7 @@ void REGPARAM2 CPUFUNC(op_5160_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4557: ;
+endlabel4542: ;
 }
 /* SUB.W #<data>,(d16,An) */
 void REGPARAM2 CPUFUNC(op_5168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15790,7 +15492,7 @@ void REGPARAM2 CPUFUNC(op_5168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4558;
+		goto endlabel4543;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15799,7 +15501,7 @@ void REGPARAM2 CPUFUNC(op_5168_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4558: ;
+endlabel4543: ;
 }
 /* SUB.W #<data>,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_5170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15812,7 +15514,7 @@ void REGPARAM2 CPUFUNC(op_5170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4559;
+		goto endlabel4544;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15821,7 +15523,7 @@ void REGPARAM2 CPUFUNC(op_5170_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4559: ;
+endlabel4544: ;
 }
 /* SUB.W #<data>,(xxx).W */
 void REGPARAM2 CPUFUNC(op_5178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15831,7 +15533,7 @@ void REGPARAM2 CPUFUNC(op_5178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4560;
+		goto endlabel4545;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15840,7 +15542,7 @@ void REGPARAM2 CPUFUNC(op_5178_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4560: ;
+endlabel4545: ;
 }
 /* SUB.W #<data>,(xxx).L */
 void REGPARAM2 CPUFUNC(op_5179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15852,7 +15554,7 @@ void REGPARAM2 CPUFUNC(op_5179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4561;
+		goto endlabel4546;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -15861,7 +15563,7 @@ void REGPARAM2 CPUFUNC(op_5179_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4561: ;
+endlabel4546: ;
 }
 /* SUB.L #<data>,Dn */
 void REGPARAM2 CPUFUNC(op_5180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15901,7 +15603,7 @@ void REGPARAM2 CPUFUNC(op_5190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4564;
+		goto endlabel4549;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15910,7 +15612,7 @@ void REGPARAM2 CPUFUNC(op_5190_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4564: ;
+endlabel4549: ;
 }
 /* SUB.L #<data>,(An)+ */
 void REGPARAM2 CPUFUNC(op_5198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15921,7 +15623,7 @@ void REGPARAM2 CPUFUNC(op_5198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4565;
+		goto endlabel4550;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -15931,7 +15633,7 @@ void REGPARAM2 CPUFUNC(op_5198_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4565: ;
+endlabel4550: ;
 }
 /* SUB.L #<data>,-(An) */
 void REGPARAM2 CPUFUNC(op_51a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15944,7 +15646,7 @@ void REGPARAM2 CPUFUNC(op_51a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4566;
+		goto endlabel4551;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -15954,7 +15656,7 @@ void REGPARAM2 CPUFUNC(op_51a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4566: ;
+endlabel4551: ;
 }
 /* SUB.L #<data>,(d16,An) */
 void REGPARAM2 CPUFUNC(op_51a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15965,7 +15667,7 @@ void REGPARAM2 CPUFUNC(op_51a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4567;
+		goto endlabel4552;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15974,7 +15676,7 @@ void REGPARAM2 CPUFUNC(op_51a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4567: ;
+endlabel4552: ;
 }
 /* SUB.L #<data>,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_51b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -15987,7 +15689,7 @@ void REGPARAM2 CPUFUNC(op_51b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4568;
+		goto endlabel4553;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -15996,7 +15698,7 @@ void REGPARAM2 CPUFUNC(op_51b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4568: ;
+endlabel4553: ;
 }
 /* SUB.L #<data>,(xxx).W */
 void REGPARAM2 CPUFUNC(op_51b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16006,7 +15708,7 @@ void REGPARAM2 CPUFUNC(op_51b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4569;
+		goto endlabel4554;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -16015,7 +15717,7 @@ void REGPARAM2 CPUFUNC(op_51b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4569: ;
+endlabel4554: ;
 }
 /* SUB.L #<data>,(xxx).L */
 void REGPARAM2 CPUFUNC(op_51b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16027,7 +15729,7 @@ void REGPARAM2 CPUFUNC(op_51b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4570;
+		goto endlabel4555;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -16036,7 +15738,7 @@ void REGPARAM2 CPUFUNC(op_51b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4570: ;
+endlabel4555: ;
 }
 /* Scc.B Dn */
 void REGPARAM2 CPUFUNC(op_51c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16067,7 +15769,7 @@ void REGPARAM2 CPUFUNC(op_51c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4572;
+				goto endlabel4557;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16080,7 +15782,7 @@ void REGPARAM2 CPUFUNC(op_51c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4572: ;
+}}}endlabel4557: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_51d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16215,7 +15917,7 @@ void REGPARAM2 CPUFUNC(op_52c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4581;
+				goto endlabel4566;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16228,7 +15930,7 @@ void REGPARAM2 CPUFUNC(op_52c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4581: ;
+}}}endlabel4566: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_52d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16363,7 +16065,7 @@ void REGPARAM2 CPUFUNC(op_53c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4590;
+				goto endlabel4575;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16376,7 +16078,7 @@ void REGPARAM2 CPUFUNC(op_53c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4590: ;
+}}}endlabel4575: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_53d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16511,7 +16213,7 @@ void REGPARAM2 CPUFUNC(op_54c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4599;
+				goto endlabel4584;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16524,7 +16226,7 @@ void REGPARAM2 CPUFUNC(op_54c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4599: ;
+}}}endlabel4584: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_54d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16659,7 +16361,7 @@ void REGPARAM2 CPUFUNC(op_55c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4608;
+				goto endlabel4593;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16672,7 +16374,7 @@ void REGPARAM2 CPUFUNC(op_55c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4608: ;
+}}}endlabel4593: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_55d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16807,7 +16509,7 @@ void REGPARAM2 CPUFUNC(op_56c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4617;
+				goto endlabel4602;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16820,7 +16522,7 @@ void REGPARAM2 CPUFUNC(op_56c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4617: ;
+}}}endlabel4602: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_56d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -16955,7 +16657,7 @@ void REGPARAM2 CPUFUNC(op_57c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4626;
+				goto endlabel4611;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -16968,7 +16670,7 @@ void REGPARAM2 CPUFUNC(op_57c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4626: ;
+}}}endlabel4611: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_57d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17103,7 +16805,7 @@ void REGPARAM2 CPUFUNC(op_58c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4635;
+				goto endlabel4620;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17116,7 +16818,7 @@ void REGPARAM2 CPUFUNC(op_58c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4635: ;
+}}}endlabel4620: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_58d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17251,7 +16953,7 @@ void REGPARAM2 CPUFUNC(op_59c8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4644;
+				goto endlabel4629;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17264,7 +16966,7 @@ void REGPARAM2 CPUFUNC(op_59c8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4644: ;
+}}}endlabel4629: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_59d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17399,7 +17101,7 @@ void REGPARAM2 CPUFUNC(op_5ac8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4653;
+				goto endlabel4638;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17412,7 +17114,7 @@ void REGPARAM2 CPUFUNC(op_5ac8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4653: ;
+}}}endlabel4638: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5ad0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17547,7 +17249,7 @@ void REGPARAM2 CPUFUNC(op_5bc8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4662;
+				goto endlabel4647;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17560,7 +17262,7 @@ void REGPARAM2 CPUFUNC(op_5bc8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4662: ;
+}}}endlabel4647: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5bd0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17695,7 +17397,7 @@ void REGPARAM2 CPUFUNC(op_5cc8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4671;
+				goto endlabel4656;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17708,7 +17410,7 @@ void REGPARAM2 CPUFUNC(op_5cc8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4671: ;
+}}}endlabel4656: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5cd0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17843,7 +17545,7 @@ void REGPARAM2 CPUFUNC(op_5dc8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4680;
+				goto endlabel4665;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -17856,7 +17558,7 @@ void REGPARAM2 CPUFUNC(op_5dc8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4680: ;
+}}}endlabel4665: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5dd0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -17991,7 +17693,7 @@ void REGPARAM2 CPUFUNC(op_5ec8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4689;
+				goto endlabel4674;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -18004,7 +17706,7 @@ void REGPARAM2 CPUFUNC(op_5ec8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4689: ;
+}}}endlabel4674: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5ed0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -18139,7 +17841,7 @@ void REGPARAM2 CPUFUNC(op_5fc8_6)(uae_u32 opcode, struct regstruct *regs)
 		if (src) {
 			if (offs & 1) {
 				exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)offs + 2);
-				goto endlabel4698;
+				goto endlabel4683;
 			}
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
@@ -18152,7 +17854,7 @@ void REGPARAM2 CPUFUNC(op_5fc8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
-}}}endlabel4698: ;
+}}}endlabel4683: ;
 }
 /* Scc.B (An) */
 void REGPARAM2 CPUFUNC(op_5fd0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -18243,9 +17945,6 @@ void REGPARAM2 CPUFUNC(op_5ff8_6)(uae_u32 opcode, struct regstruct *regs)
 	put_byte_ce (srca,val);
 }}}}}	m68k_incpc (regs, 4);
 }
-#endif
-
-#ifdef PART_6
 /* Scc.B (xxx).L */
 void REGPARAM2 CPUFUNC(op_5ff9_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -18269,6 +17968,375 @@ void REGPARAM2 CPUFUNC(op_6000_6)(uae_u32 opcode, struct regstruct *regs)
 	if (!cctrue (&regs->ccrflags, 0)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4691;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4691: ;
+}
+#endif
+
+#ifdef PART_6
+/* Bcc.B #<data> */
+void REGPARAM2 CPUFUNC(op_6001_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
+{{	uae_u32 src = srcreg;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 0)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4692;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 2);
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4692: ;
+}
+/* Bcc.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_60ff_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (cctrue (&regs->ccrflags, 0)) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
+		goto endlabel4693;
+	}
+	m68k_incpc (regs, 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	goto endlabel4693;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 2) << 16;
+	src |= regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 0)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4693;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4693: ;
+}
+/* BSR.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6100_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	uae_s32 s;
+{	uae_s16 src = regs->irc;
+	s = (uae_s32)src + 2;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+		goto endlabel4694;
+	}
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 4, s);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4694: ;
+}
+/* BSR.B #<data> */
+void REGPARAM2 CPUFUNC(op_6101_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
+{	uae_s32 s;
+{	uae_u32 src = srcreg;
+	s = (uae_s32)src + 2;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+		goto endlabel4695;
+	}
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 2, s);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4695: ;
+}
+/* BSR.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_61ff_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	uae_s32 s;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 4) << 16;
+	src |= regs->irc;
+	s = (uae_s32)src + 2;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+		goto endlabel4696;
+	}
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 6, s);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4696: ;
+}
+/* Bcc.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6200_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{{	uae_s16 src = regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4697;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4697: ;
+}
+/* Bcc.B #<data> */
+void REGPARAM2 CPUFUNC(op_6201_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
+{{	uae_u32 src = srcreg;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4698;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 2);
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4698: ;
+}
+/* Bcc.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_62ff_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (cctrue (&regs->ccrflags, 2)) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
+		goto endlabel4699;
+	}
+	m68k_incpc (regs, 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	goto endlabel4699;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 2) << 16;
+	src |= regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4699;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4699: ;
+}
+/* Bcc.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6300_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{{	uae_s16 src = regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4700;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4700: ;
+}
+/* Bcc.B #<data> */
+void REGPARAM2 CPUFUNC(op_6301_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
+{{	uae_u32 src = srcreg;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4701;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 2);
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4701: ;
+}
+/* Bcc.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_63ff_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (cctrue (&regs->ccrflags, 3)) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
+		goto endlabel4702;
+	}
+	m68k_incpc (regs, 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	goto endlabel4702;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 2) << 16;
+	src |= regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4702;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4702: ;
+}
+/* Bcc.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6400_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{{	uae_s16 src = regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4703;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4703: ;
+}
+/* Bcc.B #<data> */
+void REGPARAM2 CPUFUNC(op_6401_6)(uae_u32 opcode, struct regstruct *regs)
+{
+	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
+{{	uae_u32 src = srcreg;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4704;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 2);
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4704: ;
+}
+/* Bcc.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_64ff_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (cctrue (&regs->ccrflags, 4)) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
+		goto endlabel4705;
+	}
+	m68k_incpc (regs, 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	goto endlabel4705;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 2) << 16;
+	src |= regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4705;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+}}endlabel4705: ;
+}
+/* Bcc.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6500_6)(uae_u32 opcode, struct regstruct *regs)
+{
+{{	uae_s16 src = regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4706;
 	}
 	m68k_incpc (regs, (uae_s32)src + 2);
@@ -18284,12 +18352,12 @@ didnt_jump:;
 }}endlabel4706: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6001_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6501_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 0)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4707;
@@ -18307,10 +18375,10 @@ didnt_jump:;
 }}endlabel4707: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_60ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_65ff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 0)) {
+	if (cctrue (&regs->ccrflags, 5)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4708;
 	}
@@ -18322,7 +18390,7 @@ void REGPARAM2 CPUFUNC(op_60ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 0)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4708;
@@ -18339,66 +18407,90 @@ didnt_jump:;
 	get_word_ce_prefetch (regs, 2);
 }}endlabel4708: ;
 }
-/* BSR.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6100_6)(uae_u32 opcode, struct regstruct *regs)
+/* Bcc.W #<data>.W */
+void REGPARAM2 CPUFUNC(op_6600_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{	uae_s32 s;
-{	uae_s16 src = regs->irc;
-	s = (uae_s32)src + 2;
+{{	uae_s16 src = regs->irc;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
 	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4709;
 	}
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 4, s);
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
 }}endlabel4709: ;
 }
-/* BSR.B #<data> */
-void REGPARAM2 CPUFUNC(op_6101_6)(uae_u32 opcode, struct regstruct *regs)
+/* Bcc.B #<data> */
+void REGPARAM2 CPUFUNC(op_6601_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{	uae_s32 s;
-{	uae_u32 src = srcreg;
-	s = (uae_s32)src + 2;
+{{	uae_u32 src = srcreg;
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
 	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4710;
 	}
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 2, s);
+	m68k_incpc (regs, (uae_s32)src + 2);
 	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 2);
+	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
 }}endlabel4710: ;
 }
-/* BSR.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_61ff_6)(uae_u32 opcode, struct regstruct *regs)
+/* Bcc.L #<data>.L */
+void REGPARAM2 CPUFUNC(op_66ff_6)(uae_u32 opcode, struct regstruct *regs)
 {
-{	uae_s32 s;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 4) << 16;
-	src |= regs->irc;
-	s = (uae_s32)src + 2;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + s);
+{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
+	if (cctrue (&regs->ccrflags, 6)) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4711;
 	}
+	m68k_incpc (regs, 2);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	goto endlabel4711;
+{	uae_s32 src;
+	src = get_word_ce_prefetch (regs, 2) << 16;
+	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	m68k_do_bsr_ce (regs, m68k_getpc (regs) + 6, s);
+	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
+	if (src & 1) {
+		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
+		goto endlabel4711;
+	}
+	m68k_incpc (regs, (uae_s32)src + 2);
+	get_word_ce_prefetch (regs, 0);
+	regs->ir = regs->irc;
+	get_word_ce_prefetch (regs, 2);
+	return;
+didnt_jump:;
+	m68k_incpc (regs, 4);
 	get_word_ce_prefetch (regs, 0);
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
 }}endlabel4711: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6200_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6700_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4712;
@@ -18416,12 +18508,12 @@ didnt_jump:;
 }}endlabel4712: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6201_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6701_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4713;
@@ -18439,10 +18531,10 @@ didnt_jump:;
 }}endlabel4713: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_62ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_67ff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 2)) {
+	if (cctrue (&regs->ccrflags, 7)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4714;
 	}
@@ -18454,7 +18546,7 @@ void REGPARAM2 CPUFUNC(op_62ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 2)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4714;
@@ -18472,11 +18564,11 @@ didnt_jump:;
 }}endlabel4714: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6300_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6800_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4715;
@@ -18494,12 +18586,12 @@ didnt_jump:;
 }}endlabel4715: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6301_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6801_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4716;
@@ -18517,10 +18609,10 @@ didnt_jump:;
 }}endlabel4716: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_63ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_68ff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 3)) {
+	if (cctrue (&regs->ccrflags, 8)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4717;
 	}
@@ -18532,7 +18624,7 @@ void REGPARAM2 CPUFUNC(op_63ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 3)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4717;
@@ -18550,11 +18642,11 @@ didnt_jump:;
 }}endlabel4717: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6400_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6900_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4718;
@@ -18572,12 +18664,12 @@ didnt_jump:;
 }}endlabel4718: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6401_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6901_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4719;
@@ -18595,10 +18687,10 @@ didnt_jump:;
 }}endlabel4719: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_64ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_69ff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 4)) {
+	if (cctrue (&regs->ccrflags, 9)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4720;
 	}
@@ -18610,7 +18702,7 @@ void REGPARAM2 CPUFUNC(op_64ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 4)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4720;
@@ -18628,11 +18720,11 @@ didnt_jump:;
 }}endlabel4720: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6500_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6a00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4721;
@@ -18650,12 +18742,12 @@ didnt_jump:;
 }}endlabel4721: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6501_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6a01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4722;
@@ -18673,10 +18765,10 @@ didnt_jump:;
 }}endlabel4722: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_65ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6aff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 5)) {
+	if (cctrue (&regs->ccrflags, 10)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4723;
 	}
@@ -18688,7 +18780,7 @@ void REGPARAM2 CPUFUNC(op_65ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 5)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4723;
@@ -18706,11 +18798,11 @@ didnt_jump:;
 }}endlabel4723: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6600_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6b00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4724;
@@ -18728,12 +18820,12 @@ didnt_jump:;
 }}endlabel4724: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6601_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6b01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4725;
@@ -18751,10 +18843,10 @@ didnt_jump:;
 }}endlabel4725: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_66ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6bff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 6)) {
+	if (cctrue (&regs->ccrflags, 11)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4726;
 	}
@@ -18766,7 +18858,7 @@ void REGPARAM2 CPUFUNC(op_66ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 6)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4726;
@@ -18784,11 +18876,11 @@ didnt_jump:;
 }}endlabel4726: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6700_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6c00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4727;
@@ -18806,12 +18898,12 @@ didnt_jump:;
 }}endlabel4727: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6701_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6c01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4728;
@@ -18829,10 +18921,10 @@ didnt_jump:;
 }}endlabel4728: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_67ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6cff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 7)) {
+	if (cctrue (&regs->ccrflags, 12)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4729;
 	}
@@ -18844,7 +18936,7 @@ void REGPARAM2 CPUFUNC(op_67ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 7)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4729;
@@ -18862,11 +18954,11 @@ didnt_jump:;
 }}endlabel4729: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6800_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6d00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4730;
@@ -18884,12 +18976,12 @@ didnt_jump:;
 }}endlabel4730: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6801_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6d01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4731;
@@ -18907,10 +18999,10 @@ didnt_jump:;
 }}endlabel4731: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_68ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6dff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 8)) {
+	if (cctrue (&regs->ccrflags, 13)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4732;
 	}
@@ -18922,7 +19014,7 @@ void REGPARAM2 CPUFUNC(op_68ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 8)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4732;
@@ -18940,11 +19032,11 @@ didnt_jump:;
 }}endlabel4732: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6900_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6e00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4733;
@@ -18962,12 +19054,12 @@ didnt_jump:;
 }}endlabel4733: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6901_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6e01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4734;
@@ -18985,10 +19077,10 @@ didnt_jump:;
 }}endlabel4734: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_69ff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6eff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 9)) {
+	if (cctrue (&regs->ccrflags, 14)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4735;
 	}
@@ -19000,7 +19092,7 @@ void REGPARAM2 CPUFUNC(op_69ff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 9)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4735;
@@ -19018,11 +19110,11 @@ didnt_jump:;
 }}endlabel4735: ;
 }
 /* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6a00_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6f00_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {{	uae_s16 src = regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4736;
@@ -19040,12 +19132,12 @@ didnt_jump:;
 }}endlabel4736: ;
 }
 /* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6a01_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6f01_6)(uae_u32 opcode, struct regstruct *regs)
 {
 	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
 {{	uae_u32 src = srcreg;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4737;
@@ -19063,10 +19155,10 @@ didnt_jump:;
 }}endlabel4737: ;
 }
 /* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6aff_6)(uae_u32 opcode, struct regstruct *regs)
+void REGPARAM2 CPUFUNC(op_6fff_6)(uae_u32 opcode, struct regstruct *regs)
 {
 {	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 10)) {
+	if (cctrue (&regs->ccrflags, 15)) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
 		goto endlabel4738;
 	}
@@ -19078,7 +19170,7 @@ void REGPARAM2 CPUFUNC(op_6aff_6)(uae_u32 opcode, struct regstruct *regs)
 	src = get_word_ce_prefetch (regs, 2) << 16;
 	src |= regs->irc;
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 10)) goto didnt_jump;
+	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
 	if (src & 1) {
 		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
 		goto endlabel4738;
@@ -19094,396 +19186,6 @@ didnt_jump:;
 	regs->ir = regs->irc;
 	get_word_ce_prefetch (regs, 2);
 }}endlabel4738: ;
-}
-/* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6b00_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4739;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4739: ;
-}
-/* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6b01_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{{	uae_u32 src = srcreg;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4740;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 2);
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4740: ;
-}
-/* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6bff_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 11)) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
-		goto endlabel4741;
-	}
-	m68k_incpc (regs, 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	goto endlabel4741;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 2) << 16;
-	src |= regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 11)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4741;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4741: ;
-}
-/* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6c00_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4742;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4742: ;
-}
-/* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6c01_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{{	uae_u32 src = srcreg;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4743;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 2);
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4743: ;
-}
-/* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6cff_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 12)) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
-		goto endlabel4744;
-	}
-	m68k_incpc (regs, 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	goto endlabel4744;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 2) << 16;
-	src |= regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 12)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4744;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4744: ;
-}
-/* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6d00_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4745;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4745: ;
-}
-/* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6d01_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{{	uae_u32 src = srcreg;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4746;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 2);
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4746: ;
-}
-/* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6dff_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 13)) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
-		goto endlabel4747;
-	}
-	m68k_incpc (regs, 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	goto endlabel4747;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 2) << 16;
-	src |= regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 13)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4747;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4747: ;
-}
-/* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6e00_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4748;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4748: ;
-}
-/* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6e01_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{{	uae_u32 src = srcreg;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4749;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 2);
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4749: ;
-}
-/* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6eff_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 14)) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
-		goto endlabel4750;
-	}
-	m68k_incpc (regs, 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	goto endlabel4750;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 2) << 16;
-	src |= regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 14)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4750;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4750: ;
-}
-/* Bcc.W #<data>.W */
-void REGPARAM2 CPUFUNC(op_6f00_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{{	uae_s16 src = regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4751;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4751: ;
-}
-/* Bcc.B #<data> */
-void REGPARAM2 CPUFUNC(op_6f01_6)(uae_u32 opcode, struct regstruct *regs)
-{
-	uae_u32 srcreg = (uae_s32)(uae_s8)(opcode & 255);
-{{	uae_u32 src = srcreg;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4752;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 2);
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4752: ;
-}
-/* Bcc.L #<data>.L */
-void REGPARAM2 CPUFUNC(op_6fff_6)(uae_u32 opcode, struct regstruct *regs)
-{
-{	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (cctrue (&regs->ccrflags, 15)) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 1);
-		goto endlabel4753;
-	}
-	m68k_incpc (regs, 2);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	goto endlabel4753;
-{	uae_s32 src;
-	src = get_word_ce_prefetch (regs, 2) << 16;
-	src |= regs->irc;
-	do_cycles_ce (CYCLE_UNIT / 2 * 2);
-	if (!cctrue (&regs->ccrflags, 15)) goto didnt_jump;
-	if (src & 1) {
-		exception3i (opcode, m68k_getpc (regs) + 2, m68k_getpc (regs) + 2 + (uae_s32)src);
-		goto endlabel4753;
-	}
-	m68k_incpc (regs, (uae_s32)src + 2);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-	return;
-didnt_jump:;
-	m68k_incpc (regs, 4);
-	get_word_ce_prefetch (regs, 0);
-	regs->ir = regs->irc;
-	get_word_ce_prefetch (regs, 2);
-}}endlabel4753: ;
 }
 /* MOVE.L #<data>,Dn */
 void REGPARAM2 CPUFUNC(op_7000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19690,7 +19392,7 @@ void REGPARAM2 CPUFUNC(op_8050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4767;
+		goto endlabel4752;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19700,7 +19402,7 @@ void REGPARAM2 CPUFUNC(op_8050_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4767: ;
+endlabel4752: ;
 }
 /* OR.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_8058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19710,7 +19412,7 @@ void REGPARAM2 CPUFUNC(op_8058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4768;
+		goto endlabel4753;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -19721,7 +19423,7 @@ void REGPARAM2 CPUFUNC(op_8058_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4768: ;
+endlabel4753: ;
 }
 /* OR.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_8060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19733,7 +19435,7 @@ void REGPARAM2 CPUFUNC(op_8060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4769;
+		goto endlabel4754;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -19744,7 +19446,7 @@ void REGPARAM2 CPUFUNC(op_8060_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4769: ;
+endlabel4754: ;
 }
 /* OR.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_8068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19754,7 +19456,7 @@ void REGPARAM2 CPUFUNC(op_8068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4770;
+		goto endlabel4755;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19764,7 +19466,7 @@ void REGPARAM2 CPUFUNC(op_8068_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4770: ;
+endlabel4755: ;
 }
 /* OR.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_8070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19776,7 +19478,7 @@ void REGPARAM2 CPUFUNC(op_8070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4771;
+		goto endlabel4756;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19786,7 +19488,7 @@ void REGPARAM2 CPUFUNC(op_8070_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4771: ;
+endlabel4756: ;
 }
 /* OR.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_8078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19795,7 +19497,7 @@ void REGPARAM2 CPUFUNC(op_8078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4772;
+		goto endlabel4757;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19805,7 +19507,7 @@ void REGPARAM2 CPUFUNC(op_8078_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4772: ;
+endlabel4757: ;
 }
 /* OR.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_8079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19816,7 +19518,7 @@ void REGPARAM2 CPUFUNC(op_8079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4773;
+		goto endlabel4758;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19826,7 +19528,7 @@ void REGPARAM2 CPUFUNC(op_8079_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4773: ;
+endlabel4758: ;
 }
 /* OR.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_807a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19836,7 +19538,7 @@ void REGPARAM2 CPUFUNC(op_807a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4774;
+		goto endlabel4759;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19846,7 +19548,7 @@ void REGPARAM2 CPUFUNC(op_807a_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4774: ;
+endlabel4759: ;
 }
 /* OR.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_807b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19859,7 +19561,7 @@ void REGPARAM2 CPUFUNC(op_807b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4775;
+		goto endlabel4760;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -19869,7 +19571,7 @@ void REGPARAM2 CPUFUNC(op_807b_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4775: ;
+endlabel4760: ;
 }
 /* OR.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_807c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19907,7 +19609,7 @@ void REGPARAM2 CPUFUNC(op_8090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4778;
+		goto endlabel4763;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -19918,7 +19620,7 @@ void REGPARAM2 CPUFUNC(op_8090_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4778: ;
+endlabel4763: ;
 }
 /* OR.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_8098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19928,7 +19630,7 @@ void REGPARAM2 CPUFUNC(op_8098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4779;
+		goto endlabel4764;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -19940,7 +19642,7 @@ void REGPARAM2 CPUFUNC(op_8098_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4779: ;
+endlabel4764: ;
 }
 /* OR.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_80a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19952,7 +19654,7 @@ void REGPARAM2 CPUFUNC(op_80a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4780;
+		goto endlabel4765;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -19964,7 +19666,7 @@ void REGPARAM2 CPUFUNC(op_80a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4780: ;
+endlabel4765: ;
 }
 /* OR.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_80a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19974,7 +19676,7 @@ void REGPARAM2 CPUFUNC(op_80a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4781;
+		goto endlabel4766;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -19985,7 +19687,7 @@ void REGPARAM2 CPUFUNC(op_80a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4781: ;
+endlabel4766: ;
 }
 /* OR.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_80b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -19997,7 +19699,7 @@ void REGPARAM2 CPUFUNC(op_80b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4782;
+		goto endlabel4767;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -20008,7 +19710,7 @@ void REGPARAM2 CPUFUNC(op_80b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4782: ;
+endlabel4767: ;
 }
 /* OR.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_80b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20017,7 +19719,7 @@ void REGPARAM2 CPUFUNC(op_80b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4783;
+		goto endlabel4768;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -20028,7 +19730,7 @@ void REGPARAM2 CPUFUNC(op_80b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4783: ;
+endlabel4768: ;
 }
 /* OR.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_80b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20039,7 +19741,7 @@ void REGPARAM2 CPUFUNC(op_80b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4784;
+		goto endlabel4769;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -20050,7 +19752,7 @@ void REGPARAM2 CPUFUNC(op_80b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4784: ;
+endlabel4769: ;
 }
 /* OR.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_80ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20060,7 +19762,7 @@ void REGPARAM2 CPUFUNC(op_80ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4785;
+		goto endlabel4770;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -20071,7 +19773,7 @@ void REGPARAM2 CPUFUNC(op_80ba_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4785: ;
+endlabel4770: ;
 }
 /* OR.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_80bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20084,7 +19786,7 @@ void REGPARAM2 CPUFUNC(op_80bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4786;
+		goto endlabel4771;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -20095,7 +19797,7 @@ void REGPARAM2 CPUFUNC(op_80bb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4786: ;
+endlabel4771: ;
 }
 /* OR.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_80bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20121,19 +19823,18 @@ void REGPARAM2 CPUFUNC(op_80c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs);
 {	uae_s16 src = m68k_dreg (regs, srcreg);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4788;
+		goto endlabel4773;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20143,7 +19844,7 @@ void REGPARAM2 CPUFUNC(op_80c0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}endlabel4788: ;
+}}}endlabel4773: ;
 }
 /* DIVU.W (An),Dn */
 void REGPARAM2 CPUFUNC(op_80d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20154,23 +19855,22 @@ void REGPARAM2 CPUFUNC(op_80d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4789;
+		goto endlabel4774;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4789;
+		goto endlabel4774;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20180,7 +19880,7 @@ void REGPARAM2 CPUFUNC(op_80d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4789: ;
+}}}}}endlabel4774: ;
 }
 /* DIVU.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_80d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20191,24 +19891,23 @@ void REGPARAM2 CPUFUNC(op_80d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4790;
+		goto endlabel4775;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4790;
+		goto endlabel4775;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20218,7 +19917,7 @@ void REGPARAM2 CPUFUNC(op_80d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4790: ;
+}}}}}endlabel4775: ;
 }
 /* DIVU.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_80e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20231,24 +19930,23 @@ void REGPARAM2 CPUFUNC(op_80e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4791;
+		goto endlabel4776;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4791;
+		goto endlabel4776;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20258,7 +19956,7 @@ void REGPARAM2 CPUFUNC(op_80e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4791: ;
+}}}}}endlabel4776: ;
 }
 /* DIVU.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_80e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20269,23 +19967,22 @@ void REGPARAM2 CPUFUNC(op_80e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4792;
+		goto endlabel4777;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4792;
+		goto endlabel4777;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20295,7 +19992,7 @@ void REGPARAM2 CPUFUNC(op_80e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4792: ;
+}}}}}endlabel4777: ;
 }
 /* DIVU.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_80f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20308,23 +20005,22 @@ void REGPARAM2 CPUFUNC(op_80f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4793;
+		goto endlabel4778;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4793;
+		goto endlabel4778;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20334,7 +20030,7 @@ void REGPARAM2 CPUFUNC(op_80f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4793: ;
+}}}}}endlabel4778: ;
 }
 /* DIVU.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_80f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20344,23 +20040,22 @@ void REGPARAM2 CPUFUNC(op_80f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4794;
+		goto endlabel4779;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4794;
+		goto endlabel4779;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20370,7 +20065,7 @@ void REGPARAM2 CPUFUNC(op_80f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4794: ;
+}}}}}endlabel4779: ;
 }
 /* DIVU.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_80f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20382,23 +20077,22 @@ void REGPARAM2 CPUFUNC(op_80f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4795;
+		goto endlabel4780;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 6);
 		Exception (5, regs, oldpc);
-		goto endlabel4795;
+		goto endlabel4780;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20408,7 +20102,7 @@ void REGPARAM2 CPUFUNC(op_80f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_incpc (regs, 6);
 	}
-}}}}}endlabel4795: ;
+}}}}}endlabel4780: ;
 }
 /* DIVU.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_80fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20419,23 +20113,22 @@ void REGPARAM2 CPUFUNC(op_80fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4796;
+		goto endlabel4781;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4796;
+		goto endlabel4781;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20445,7 +20138,7 @@ void REGPARAM2 CPUFUNC(op_80fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4796: ;
+}}}}}endlabel4781: ;
 }
 /* DIVU.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_80fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20459,23 +20152,22 @@ void REGPARAM2 CPUFUNC(op_80fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4797;
+		goto endlabel4782;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4797;
+		goto endlabel4782;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20485,7 +20177,7 @@ void REGPARAM2 CPUFUNC(op_80fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4797: ;
+}}}}}endlabel4782: ;
 }
 /* DIVU.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_80fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20494,19 +20186,18 @@ void REGPARAM2 CPUFUNC(op_80fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs);
 {	uae_s16 src = get_word_ce_prefetch (regs, 4);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 0, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4798;
+		goto endlabel4783;
 	} else {
 		uae_u32 newv = (uae_u32)dst / (uae_u32)(uae_u16)src;
 		uae_u32 rem = (uae_u32)dst % (uae_u32)(uae_u16)src;
 		int cycles = getDivu68kCycles((uae_u32)dst, (uae_u16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if (newv > 0xffff) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivuflags (regs, (uae_u32)dst, (uae_u16)src);
 		} else {
 			optflag_testw (regs, (uae_s16)(newv));
 			newv = (newv & 0xffff) | ((uae_u32)rem << 16);
@@ -20516,7 +20207,7 @@ void REGPARAM2 CPUFUNC(op_80fc_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}endlabel4798: ;
+}}}endlabel4783: ;
 }
 /* SBCD.B Dn,Dn */
 void REGPARAM2 CPUFUNC(op_8100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20694,7 +20385,7 @@ void REGPARAM2 CPUFUNC(op_8150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4808;
+		goto endlabel4793;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -20703,7 +20394,7 @@ void REGPARAM2 CPUFUNC(op_8150_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4808: ;
+endlabel4793: ;
 }
 /* OR.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_8158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20714,7 +20405,7 @@ void REGPARAM2 CPUFUNC(op_8158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4809;
+		goto endlabel4794;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -20724,7 +20415,7 @@ void REGPARAM2 CPUFUNC(op_8158_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4809: ;
+endlabel4794: ;
 }
 /* OR.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_8160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20737,7 +20428,7 @@ void REGPARAM2 CPUFUNC(op_8160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4810;
+		goto endlabel4795;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -20747,7 +20438,7 @@ void REGPARAM2 CPUFUNC(op_8160_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4810: ;
+endlabel4795: ;
 }
 /* OR.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_8168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20758,7 +20449,7 @@ void REGPARAM2 CPUFUNC(op_8168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4811;
+		goto endlabel4796;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -20767,7 +20458,7 @@ void REGPARAM2 CPUFUNC(op_8168_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4811: ;
+endlabel4796: ;
 }
 /* OR.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_8170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20780,7 +20471,7 @@ void REGPARAM2 CPUFUNC(op_8170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4812;
+		goto endlabel4797;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -20789,7 +20480,7 @@ void REGPARAM2 CPUFUNC(op_8170_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4812: ;
+endlabel4797: ;
 }
 /* OR.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_8178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20799,7 +20490,7 @@ void REGPARAM2 CPUFUNC(op_8178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4813;
+		goto endlabel4798;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -20808,7 +20499,7 @@ void REGPARAM2 CPUFUNC(op_8178_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4813: ;
+endlabel4798: ;
 }
 /* OR.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_8179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20820,7 +20511,7 @@ void REGPARAM2 CPUFUNC(op_8179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4814;
+		goto endlabel4799;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src |= dst;
@@ -20829,7 +20520,7 @@ void REGPARAM2 CPUFUNC(op_8179_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4814: ;
+endlabel4799: ;
 }
 /* OR.L Dn,(An) */
 void REGPARAM2 CPUFUNC(op_8190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20840,7 +20531,7 @@ void REGPARAM2 CPUFUNC(op_8190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4815;
+		goto endlabel4800;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -20849,7 +20540,7 @@ void REGPARAM2 CPUFUNC(op_8190_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4815: ;
+endlabel4800: ;
 }
 /* OR.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_8198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20860,7 +20551,7 @@ void REGPARAM2 CPUFUNC(op_8198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4816;
+		goto endlabel4801;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -20870,7 +20561,7 @@ void REGPARAM2 CPUFUNC(op_8198_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4816: ;
+endlabel4801: ;
 }
 /* OR.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_81a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20883,7 +20574,7 @@ void REGPARAM2 CPUFUNC(op_81a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4817;
+		goto endlabel4802;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -20893,7 +20584,7 @@ void REGPARAM2 CPUFUNC(op_81a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4817: ;
+endlabel4802: ;
 }
 /* OR.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_81a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20904,7 +20595,7 @@ void REGPARAM2 CPUFUNC(op_81a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4818;
+		goto endlabel4803;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -20913,7 +20604,7 @@ void REGPARAM2 CPUFUNC(op_81a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4818: ;
+endlabel4803: ;
 }
 /* OR.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_81b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20926,7 +20617,7 @@ void REGPARAM2 CPUFUNC(op_81b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4819;
+		goto endlabel4804;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -20935,7 +20626,7 @@ void REGPARAM2 CPUFUNC(op_81b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4819: ;
+endlabel4804: ;
 }
 /* OR.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_81b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20945,7 +20636,7 @@ void REGPARAM2 CPUFUNC(op_81b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4820;
+		goto endlabel4805;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -20954,7 +20645,7 @@ void REGPARAM2 CPUFUNC(op_81b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4820: ;
+endlabel4805: ;
 }
 /* OR.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_81b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20966,7 +20657,7 @@ void REGPARAM2 CPUFUNC(op_81b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4821;
+		goto endlabel4806;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src |= dst;
@@ -20975,7 +20666,7 @@ void REGPARAM2 CPUFUNC(op_81b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4821: ;
+endlabel4806: ;
 }
 /* DIVS.W Dn,Dn */
 void REGPARAM2 CPUFUNC(op_81c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -20985,19 +20676,19 @@ void REGPARAM2 CPUFUNC(op_81c0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs);
 {	uae_s16 src = m68k_dreg (regs, srcreg);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4822;
+		goto endlabel4807;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21008,7 +20699,7 @@ void REGPARAM2 CPUFUNC(op_81c0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}endlabel4822: ;
+}}}endlabel4807: ;
 }
 /* DIVS.W (An),Dn */
 void REGPARAM2 CPUFUNC(op_81d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21019,23 +20710,23 @@ void REGPARAM2 CPUFUNC(op_81d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4823;
+		goto endlabel4808;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4823;
+		goto endlabel4808;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21046,7 +20737,7 @@ void REGPARAM2 CPUFUNC(op_81d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4823: ;
+}}}}}endlabel4808: ;
 }
 /* DIVS.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_81d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21057,24 +20748,24 @@ void REGPARAM2 CPUFUNC(op_81d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4824;
+		goto endlabel4809;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4824;
+		goto endlabel4809;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21085,7 +20776,7 @@ void REGPARAM2 CPUFUNC(op_81d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4824: ;
+}}}}}endlabel4809: ;
 }
 /* DIVS.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_81e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21098,24 +20789,24 @@ void REGPARAM2 CPUFUNC(op_81e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4825;
+		goto endlabel4810;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 2);
 		Exception (5, regs, oldpc);
-		goto endlabel4825;
+		goto endlabel4810;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21126,7 +20817,7 @@ void REGPARAM2 CPUFUNC(op_81e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_incpc (regs, 2);
 	}
-}}}}}endlabel4825: ;
+}}}}}endlabel4810: ;
 }
 /* DIVS.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_81e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21137,23 +20828,23 @@ void REGPARAM2 CPUFUNC(op_81e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4826;
+		goto endlabel4811;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4826;
+		goto endlabel4811;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21164,7 +20855,7 @@ void REGPARAM2 CPUFUNC(op_81e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4826: ;
+}}}}}endlabel4811: ;
 }
 /* DIVS.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_81f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21177,23 +20868,23 @@ void REGPARAM2 CPUFUNC(op_81f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4827;
+		goto endlabel4812;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4827;
+		goto endlabel4812;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21204,7 +20895,7 @@ void REGPARAM2 CPUFUNC(op_81f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4827: ;
+}}}}}endlabel4812: ;
 }
 /* DIVS.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_81f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21214,23 +20905,23 @@ void REGPARAM2 CPUFUNC(op_81f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4828;
+		goto endlabel4813;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4828;
+		goto endlabel4813;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21241,7 +20932,7 @@ void REGPARAM2 CPUFUNC(op_81f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4828: ;
+}}}}}endlabel4813: ;
 }
 /* DIVS.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_81f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21253,23 +20944,23 @@ void REGPARAM2 CPUFUNC(op_81f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4829;
+		goto endlabel4814;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 6);
 		Exception (5, regs, oldpc);
-		goto endlabel4829;
+		goto endlabel4814;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21280,7 +20971,7 @@ void REGPARAM2 CPUFUNC(op_81f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_incpc (regs, 6);
 	}
-}}}}}endlabel4829: ;
+}}}}}endlabel4814: ;
 }
 /* DIVS.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_81fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21291,23 +20982,23 @@ void REGPARAM2 CPUFUNC(op_81fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4830;
+		goto endlabel4815;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4830;
+		goto endlabel4815;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21318,7 +21009,7 @@ void REGPARAM2 CPUFUNC(op_81fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4830: ;
+}}}}}endlabel4815: ;
 }
 /* DIVS.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_81fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21332,23 +21023,23 @@ void REGPARAM2 CPUFUNC(op_81fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4831;
+		goto endlabel4816;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4831;
+		goto endlabel4816;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21359,7 +21050,7 @@ void REGPARAM2 CPUFUNC(op_81fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}}}endlabel4831: ;
+}}}}}endlabel4816: ;
 }
 /* DIVS.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_81fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21368,19 +21059,19 @@ void REGPARAM2 CPUFUNC(op_81fc_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr oldpc = m68k_getpc (regs);
 {	uae_s16 src = get_word_ce_prefetch (regs, 4);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
-	CLEAR_CZNV (&regs->ccrflags);
 	if (src == 0) {
+		divbyzero_special (regs, 1, dst);
 		m68k_incpc (regs, 4);
 		Exception (5, regs, oldpc);
-		goto endlabel4832;
+		goto endlabel4817;
 	} else {
-		uae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;
-		uae_u16 rem = (uae_s32)dst % (uae_s32)(uae_s16)src;
+		uae_s32 newv; uae_u16 rem;
+		if ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }
+		else { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst % (uae_s32)(uae_s16)src; }
 		int cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;
 		if (cycles > 0) do_cycles_ce (cycles);
 		if ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {
-			SET_VFLG (&regs->ccrflags, 1);
-			SET_NFLG (&regs->ccrflags, 1);
+			setdivsflags (regs, (uae_s32)dst, (uae_s16)src);
 		} else {
 			if (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;
 	optflag_testw (regs, (uae_s16)(newv));
@@ -21391,7 +21082,7 @@ void REGPARAM2 CPUFUNC(op_81fc_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_incpc (regs, 4);
 	}
-}}}endlabel4832: ;
+}}}endlabel4817: ;
 }
 /* SUB.B Dn,Dn */
 void REGPARAM2 CPUFUNC(op_9000_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21600,7 +21291,7 @@ void REGPARAM2 CPUFUNC(op_9050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4846;
+		goto endlabel4831;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21610,7 +21301,7 @@ void REGPARAM2 CPUFUNC(op_9050_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4846: ;
+endlabel4831: ;
 }
 /* SUB.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_9058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21620,7 +21311,7 @@ void REGPARAM2 CPUFUNC(op_9058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4847;
+		goto endlabel4832;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -21631,7 +21322,7 @@ void REGPARAM2 CPUFUNC(op_9058_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4847: ;
+endlabel4832: ;
 }
 /* SUB.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_9060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21643,7 +21334,7 @@ void REGPARAM2 CPUFUNC(op_9060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4848;
+		goto endlabel4833;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -21654,7 +21345,7 @@ void REGPARAM2 CPUFUNC(op_9060_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4848: ;
+endlabel4833: ;
 }
 /* SUB.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_9068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21664,7 +21355,7 @@ void REGPARAM2 CPUFUNC(op_9068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4849;
+		goto endlabel4834;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21674,7 +21365,7 @@ void REGPARAM2 CPUFUNC(op_9068_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4849: ;
+endlabel4834: ;
 }
 /* SUB.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_9070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21686,7 +21377,7 @@ void REGPARAM2 CPUFUNC(op_9070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4850;
+		goto endlabel4835;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21696,7 +21387,7 @@ void REGPARAM2 CPUFUNC(op_9070_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4850: ;
+endlabel4835: ;
 }
 /* SUB.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_9078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21705,7 +21396,7 @@ void REGPARAM2 CPUFUNC(op_9078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4851;
+		goto endlabel4836;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21715,7 +21406,7 @@ void REGPARAM2 CPUFUNC(op_9078_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4851: ;
+endlabel4836: ;
 }
 /* SUB.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_9079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21726,7 +21417,7 @@ void REGPARAM2 CPUFUNC(op_9079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4852;
+		goto endlabel4837;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21736,7 +21427,7 @@ void REGPARAM2 CPUFUNC(op_9079_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4852: ;
+endlabel4837: ;
 }
 /* SUB.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_907a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21746,7 +21437,7 @@ void REGPARAM2 CPUFUNC(op_907a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4853;
+		goto endlabel4838;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21756,7 +21447,7 @@ void REGPARAM2 CPUFUNC(op_907a_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4853: ;
+endlabel4838: ;
 }
 /* SUB.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_907b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21769,7 +21460,7 @@ void REGPARAM2 CPUFUNC(op_907b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4854;
+		goto endlabel4839;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -21779,7 +21470,7 @@ void REGPARAM2 CPUFUNC(op_907b_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4854: ;
+endlabel4839: ;
 }
 /* SUB.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_907c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21832,7 +21523,7 @@ void REGPARAM2 CPUFUNC(op_9090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4858;
+		goto endlabel4843;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21843,7 +21534,7 @@ void REGPARAM2 CPUFUNC(op_9090_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4858: ;
+endlabel4843: ;
 }
 /* SUB.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_9098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21853,7 +21544,7 @@ void REGPARAM2 CPUFUNC(op_9098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4859;
+		goto endlabel4844;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -21865,7 +21556,7 @@ void REGPARAM2 CPUFUNC(op_9098_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4859: ;
+endlabel4844: ;
 }
 /* SUB.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_90a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21877,7 +21568,7 @@ void REGPARAM2 CPUFUNC(op_90a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4860;
+		goto endlabel4845;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -21889,7 +21580,7 @@ void REGPARAM2 CPUFUNC(op_90a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4860: ;
+endlabel4845: ;
 }
 /* SUB.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_90a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21899,7 +21590,7 @@ void REGPARAM2 CPUFUNC(op_90a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4861;
+		goto endlabel4846;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21910,7 +21601,7 @@ void REGPARAM2 CPUFUNC(op_90a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4861: ;
+endlabel4846: ;
 }
 /* SUB.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_90b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21922,7 +21613,7 @@ void REGPARAM2 CPUFUNC(op_90b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4862;
+		goto endlabel4847;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21933,7 +21624,7 @@ void REGPARAM2 CPUFUNC(op_90b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4862: ;
+endlabel4847: ;
 }
 /* SUB.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_90b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21942,7 +21633,7 @@ void REGPARAM2 CPUFUNC(op_90b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4863;
+		goto endlabel4848;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21953,7 +21644,7 @@ void REGPARAM2 CPUFUNC(op_90b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4863: ;
+endlabel4848: ;
 }
 /* SUB.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_90b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21964,7 +21655,7 @@ void REGPARAM2 CPUFUNC(op_90b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4864;
+		goto endlabel4849;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21975,7 +21666,7 @@ void REGPARAM2 CPUFUNC(op_90b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4864: ;
+endlabel4849: ;
 }
 /* SUB.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_90ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -21985,7 +21676,7 @@ void REGPARAM2 CPUFUNC(op_90ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4865;
+		goto endlabel4850;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -21996,7 +21687,7 @@ void REGPARAM2 CPUFUNC(op_90ba_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4865: ;
+endlabel4850: ;
 }
 /* SUB.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_90bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22009,7 +21700,7 @@ void REGPARAM2 CPUFUNC(op_90bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4866;
+		goto endlabel4851;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -22020,7 +21711,7 @@ void REGPARAM2 CPUFUNC(op_90bb_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4866: ;
+endlabel4851: ;
 }
 /* SUB.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_90bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22074,7 +21765,7 @@ void REGPARAM2 CPUFUNC(op_90d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4870;
+		goto endlabel4855;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22084,7 +21775,7 @@ void REGPARAM2 CPUFUNC(op_90d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4870: ;
+endlabel4855: ;
 }
 /* SUBA.W (An)+,An */
 void REGPARAM2 CPUFUNC(op_90d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22094,7 +21785,7 @@ void REGPARAM2 CPUFUNC(op_90d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4871;
+		goto endlabel4856;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -22105,7 +21796,7 @@ void REGPARAM2 CPUFUNC(op_90d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4871: ;
+endlabel4856: ;
 }
 /* SUBA.W -(An),An */
 void REGPARAM2 CPUFUNC(op_90e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22117,7 +21808,7 @@ void REGPARAM2 CPUFUNC(op_90e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4872;
+		goto endlabel4857;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -22128,7 +21819,7 @@ void REGPARAM2 CPUFUNC(op_90e0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4872: ;
+endlabel4857: ;
 }
 /* SUBA.W (d16,An),An */
 void REGPARAM2 CPUFUNC(op_90e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22138,7 +21829,7 @@ void REGPARAM2 CPUFUNC(op_90e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4873;
+		goto endlabel4858;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22148,7 +21839,7 @@ void REGPARAM2 CPUFUNC(op_90e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4873: ;
+endlabel4858: ;
 }
 /* SUBA.W (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_90f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22160,7 +21851,7 @@ void REGPARAM2 CPUFUNC(op_90f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4874;
+		goto endlabel4859;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22170,7 +21861,7 @@ void REGPARAM2 CPUFUNC(op_90f0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4874: ;
+endlabel4859: ;
 }
 /* SUBA.W (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_90f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22179,7 +21870,7 @@ void REGPARAM2 CPUFUNC(op_90f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4875;
+		goto endlabel4860;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22189,7 +21880,7 @@ void REGPARAM2 CPUFUNC(op_90f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4875: ;
+endlabel4860: ;
 }
 /* SUBA.W (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_90f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22200,7 +21891,7 @@ void REGPARAM2 CPUFUNC(op_90f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4876;
+		goto endlabel4861;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22210,7 +21901,7 @@ void REGPARAM2 CPUFUNC(op_90f9_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4876: ;
+endlabel4861: ;
 }
 /* SUBA.W (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_90fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22220,7 +21911,7 @@ void REGPARAM2 CPUFUNC(op_90fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4877;
+		goto endlabel4862;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22230,7 +21921,7 @@ void REGPARAM2 CPUFUNC(op_90fa_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4877: ;
+endlabel4862: ;
 }
 /* SUBA.W (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_90fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22243,7 +21934,7 @@ void REGPARAM2 CPUFUNC(op_90fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4878;
+		goto endlabel4863;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22253,7 +21944,7 @@ void REGPARAM2 CPUFUNC(op_90fb_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4878: ;
+endlabel4863: ;
 }
 /* SUBA.W #<data>.W,An */
 void REGPARAM2 CPUFUNC(op_90fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22458,7 +22149,7 @@ void REGPARAM2 CPUFUNC(op_9148_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, srcreg) - 2;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4890;
+		goto endlabel4875;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -22466,7 +22157,7 @@ void REGPARAM2 CPUFUNC(op_9148_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4890;
+		goto endlabel4875;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -22484,7 +22175,7 @@ void REGPARAM2 CPUFUNC(op_9148_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (dsta,newv);
 }}}}}}}}}	m68k_incpc (regs, 2);
-endlabel4890: ;
+endlabel4875: ;
 }
 /* SUB.W Dn,(An) */
 void REGPARAM2 CPUFUNC(op_9150_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22495,7 +22186,7 @@ void REGPARAM2 CPUFUNC(op_9150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4891;
+		goto endlabel4876;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -22504,7 +22195,7 @@ void REGPARAM2 CPUFUNC(op_9150_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4891: ;
+endlabel4876: ;
 }
 /* SUB.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_9158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22515,7 +22206,7 @@ void REGPARAM2 CPUFUNC(op_9158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4892;
+		goto endlabel4877;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -22525,7 +22216,7 @@ void REGPARAM2 CPUFUNC(op_9158_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4892: ;
+endlabel4877: ;
 }
 /* SUB.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_9160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22538,7 +22229,7 @@ void REGPARAM2 CPUFUNC(op_9160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4893;
+		goto endlabel4878;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -22548,7 +22239,7 @@ void REGPARAM2 CPUFUNC(op_9160_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4893: ;
+endlabel4878: ;
 }
 /* SUB.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_9168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22559,7 +22250,7 @@ void REGPARAM2 CPUFUNC(op_9168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4894;
+		goto endlabel4879;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -22568,7 +22259,7 @@ void REGPARAM2 CPUFUNC(op_9168_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4894: ;
+endlabel4879: ;
 }
 /* SUB.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_9170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22581,7 +22272,7 @@ void REGPARAM2 CPUFUNC(op_9170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4895;
+		goto endlabel4880;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -22590,7 +22281,7 @@ void REGPARAM2 CPUFUNC(op_9170_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4895: ;
+endlabel4880: ;
 }
 /* SUB.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_9178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22600,7 +22291,7 @@ void REGPARAM2 CPUFUNC(op_9178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4896;
+		goto endlabel4881;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -22609,7 +22300,7 @@ void REGPARAM2 CPUFUNC(op_9178_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4896: ;
+endlabel4881: ;
 }
 /* SUB.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_9179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22621,7 +22312,7 @@ void REGPARAM2 CPUFUNC(op_9179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4897;
+		goto endlabel4882;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -22630,7 +22321,7 @@ void REGPARAM2 CPUFUNC(op_9179_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4897: ;
+endlabel4882: ;
 }
 /* SUBX.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_9180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22663,7 +22354,7 @@ void REGPARAM2 CPUFUNC(op_9188_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, srcreg) - 4;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4899;
+		goto endlabel4884;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -22671,7 +22362,7 @@ void REGPARAM2 CPUFUNC(op_9188_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4899;
+		goto endlabel4884;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -22689,7 +22380,7 @@ void REGPARAM2 CPUFUNC(op_9188_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}}}	m68k_incpc (regs, 2);
-endlabel4899: ;
+endlabel4884: ;
 }
 /* SUB.L Dn,(An) */
 void REGPARAM2 CPUFUNC(op_9190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22700,7 +22391,7 @@ void REGPARAM2 CPUFUNC(op_9190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4900;
+		goto endlabel4885;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -22709,7 +22400,7 @@ void REGPARAM2 CPUFUNC(op_9190_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4900: ;
+endlabel4885: ;
 }
 /* SUB.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_9198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22720,7 +22411,7 @@ void REGPARAM2 CPUFUNC(op_9198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4901;
+		goto endlabel4886;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -22730,7 +22421,7 @@ void REGPARAM2 CPUFUNC(op_9198_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4901: ;
+endlabel4886: ;
 }
 /* SUB.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_91a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22743,7 +22434,7 @@ void REGPARAM2 CPUFUNC(op_91a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4902;
+		goto endlabel4887;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -22753,7 +22444,7 @@ void REGPARAM2 CPUFUNC(op_91a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel4902: ;
+endlabel4887: ;
 }
 /* SUB.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_91a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22764,7 +22455,7 @@ void REGPARAM2 CPUFUNC(op_91a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4903;
+		goto endlabel4888;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -22773,7 +22464,7 @@ void REGPARAM2 CPUFUNC(op_91a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4903: ;
+endlabel4888: ;
 }
 /* SUB.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_91b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22786,7 +22477,7 @@ void REGPARAM2 CPUFUNC(op_91b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4904;
+		goto endlabel4889;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -22795,7 +22486,7 @@ void REGPARAM2 CPUFUNC(op_91b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4904: ;
+endlabel4889: ;
 }
 /* SUB.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_91b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22805,7 +22496,7 @@ void REGPARAM2 CPUFUNC(op_91b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4905;
+		goto endlabel4890;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -22814,7 +22505,7 @@ void REGPARAM2 CPUFUNC(op_91b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel4905: ;
+endlabel4890: ;
 }
 /* SUB.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_91b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22826,7 +22517,7 @@ void REGPARAM2 CPUFUNC(op_91b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4906;
+		goto endlabel4891;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -22835,7 +22526,7 @@ void REGPARAM2 CPUFUNC(op_91b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_subl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel4906: ;
+endlabel4891: ;
 }
 /* SUBA.L Dn,An */
 void REGPARAM2 CPUFUNC(op_91c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22873,7 +22564,7 @@ void REGPARAM2 CPUFUNC(op_91d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4909;
+		goto endlabel4894;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22883,7 +22574,7 @@ void REGPARAM2 CPUFUNC(op_91d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4909: ;
+endlabel4894: ;
 }
 /* SUBA.L (An)+,An */
 void REGPARAM2 CPUFUNC(op_91d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22893,7 +22584,7 @@ void REGPARAM2 CPUFUNC(op_91d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4910;
+		goto endlabel4895;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -22904,7 +22595,7 @@ void REGPARAM2 CPUFUNC(op_91d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4910: ;
+endlabel4895: ;
 }
 /* SUBA.L -(An),An */
 void REGPARAM2 CPUFUNC(op_91e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22916,7 +22607,7 @@ void REGPARAM2 CPUFUNC(op_91e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4911;
+		goto endlabel4896;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -22927,7 +22618,7 @@ void REGPARAM2 CPUFUNC(op_91e0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4911: ;
+endlabel4896: ;
 }
 /* SUBA.L (d16,An),An */
 void REGPARAM2 CPUFUNC(op_91e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22937,7 +22628,7 @@ void REGPARAM2 CPUFUNC(op_91e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4912;
+		goto endlabel4897;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22947,7 +22638,7 @@ void REGPARAM2 CPUFUNC(op_91e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4912: ;
+endlabel4897: ;
 }
 /* SUBA.L (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_91f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22959,7 +22650,7 @@ void REGPARAM2 CPUFUNC(op_91f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4913;
+		goto endlabel4898;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22969,7 +22660,7 @@ void REGPARAM2 CPUFUNC(op_91f0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4913: ;
+endlabel4898: ;
 }
 /* SUBA.L (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_91f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22978,7 +22669,7 @@ void REGPARAM2 CPUFUNC(op_91f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4914;
+		goto endlabel4899;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -22988,7 +22679,7 @@ void REGPARAM2 CPUFUNC(op_91f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4914: ;
+endlabel4899: ;
 }
 /* SUBA.L (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_91f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -22999,7 +22690,7 @@ void REGPARAM2 CPUFUNC(op_91f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4915;
+		goto endlabel4900;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23009,7 +22700,7 @@ void REGPARAM2 CPUFUNC(op_91f9_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4915: ;
+endlabel4900: ;
 }
 /* SUBA.L (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_91fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23019,7 +22710,7 @@ void REGPARAM2 CPUFUNC(op_91fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4916;
+		goto endlabel4901;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23029,7 +22720,7 @@ void REGPARAM2 CPUFUNC(op_91fa_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4916: ;
+endlabel4901: ;
 }
 /* SUBA.L (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_91fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23042,7 +22733,7 @@ void REGPARAM2 CPUFUNC(op_91fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4917;
+		goto endlabel4902;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23052,7 +22743,7 @@ void REGPARAM2 CPUFUNC(op_91fb_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst - src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4917: ;
+endlabel4902: ;
 }
 /* SUBA.L #<data>.L,An */
 void REGPARAM2 CPUFUNC(op_91fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23230,9 +22921,6 @@ void REGPARAM2 CPUFUNC(op_b040_6)(uae_u32 opcode, struct regstruct *regs)
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}	m68k_incpc (regs, 2);
 }
-#endif
-
-#ifdef PART_7
 /* CMP.W An,Dn */
 void REGPARAM2 CPUFUNC(op_b048_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -23253,7 +22941,7 @@ void REGPARAM2 CPUFUNC(op_b050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4932;
+		goto endlabel4917;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23261,7 +22949,7 @@ void REGPARAM2 CPUFUNC(op_b050_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4932: ;
+endlabel4917: ;
 }
 /* CMP.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_b058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23271,7 +22959,7 @@ void REGPARAM2 CPUFUNC(op_b058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4933;
+		goto endlabel4918;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -23280,8 +22968,11 @@ void REGPARAM2 CPUFUNC(op_b058_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4933: ;
+endlabel4918: ;
 }
+#endif
+
+#ifdef PART_7
 /* CMP.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_b060_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -23292,7 +22983,7 @@ void REGPARAM2 CPUFUNC(op_b060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4934;
+		goto endlabel4919;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -23301,7 +22992,7 @@ void REGPARAM2 CPUFUNC(op_b060_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4934: ;
+endlabel4919: ;
 }
 /* CMP.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_b068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23311,7 +23002,7 @@ void REGPARAM2 CPUFUNC(op_b068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4935;
+		goto endlabel4920;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23319,7 +23010,7 @@ void REGPARAM2 CPUFUNC(op_b068_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4935: ;
+endlabel4920: ;
 }
 /* CMP.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_b070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23331,7 +23022,7 @@ void REGPARAM2 CPUFUNC(op_b070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4936;
+		goto endlabel4921;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23339,7 +23030,7 @@ void REGPARAM2 CPUFUNC(op_b070_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4936: ;
+endlabel4921: ;
 }
 /* CMP.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_b078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23348,7 +23039,7 @@ void REGPARAM2 CPUFUNC(op_b078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4937;
+		goto endlabel4922;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23356,7 +23047,7 @@ void REGPARAM2 CPUFUNC(op_b078_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4937: ;
+endlabel4922: ;
 }
 /* CMP.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_b079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23367,7 +23058,7 @@ void REGPARAM2 CPUFUNC(op_b079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4938;
+		goto endlabel4923;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23375,7 +23066,7 @@ void REGPARAM2 CPUFUNC(op_b079_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4938: ;
+endlabel4923: ;
 }
 /* CMP.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_b07a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23385,7 +23076,7 @@ void REGPARAM2 CPUFUNC(op_b07a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4939;
+		goto endlabel4924;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23393,7 +23084,7 @@ void REGPARAM2 CPUFUNC(op_b07a_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4939: ;
+endlabel4924: ;
 }
 /* CMP.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_b07b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23406,7 +23097,7 @@ void REGPARAM2 CPUFUNC(op_b07b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4940;
+		goto endlabel4925;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -23414,7 +23105,7 @@ void REGPARAM2 CPUFUNC(op_b07b_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4940: ;
+endlabel4925: ;
 }
 /* CMP.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_b07c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23461,7 +23152,7 @@ void REGPARAM2 CPUFUNC(op_b090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4944;
+		goto endlabel4929;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23470,7 +23161,7 @@ void REGPARAM2 CPUFUNC(op_b090_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4944: ;
+endlabel4929: ;
 }
 /* CMP.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_b098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23480,7 +23171,7 @@ void REGPARAM2 CPUFUNC(op_b098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4945;
+		goto endlabel4930;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -23490,7 +23181,7 @@ void REGPARAM2 CPUFUNC(op_b098_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4945: ;
+endlabel4930: ;
 }
 /* CMP.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_b0a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23502,7 +23193,7 @@ void REGPARAM2 CPUFUNC(op_b0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4946;
+		goto endlabel4931;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -23512,7 +23203,7 @@ void REGPARAM2 CPUFUNC(op_b0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4946: ;
+endlabel4931: ;
 }
 /* CMP.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_b0a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23522,7 +23213,7 @@ void REGPARAM2 CPUFUNC(op_b0a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4947;
+		goto endlabel4932;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23531,7 +23222,7 @@ void REGPARAM2 CPUFUNC(op_b0a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4947: ;
+endlabel4932: ;
 }
 /* CMP.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_b0b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23543,7 +23234,7 @@ void REGPARAM2 CPUFUNC(op_b0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4948;
+		goto endlabel4933;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23552,7 +23243,7 @@ void REGPARAM2 CPUFUNC(op_b0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4948: ;
+endlabel4933: ;
 }
 /* CMP.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_b0b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23561,7 +23252,7 @@ void REGPARAM2 CPUFUNC(op_b0b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4949;
+		goto endlabel4934;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23570,7 +23261,7 @@ void REGPARAM2 CPUFUNC(op_b0b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4949: ;
+endlabel4934: ;
 }
 /* CMP.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_b0b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23581,7 +23272,7 @@ void REGPARAM2 CPUFUNC(op_b0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4950;
+		goto endlabel4935;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23590,7 +23281,7 @@ void REGPARAM2 CPUFUNC(op_b0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4950: ;
+endlabel4935: ;
 }
 /* CMP.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_b0ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23600,7 +23291,7 @@ void REGPARAM2 CPUFUNC(op_b0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4951;
+		goto endlabel4936;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23609,7 +23300,7 @@ void REGPARAM2 CPUFUNC(op_b0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4951: ;
+endlabel4936: ;
 }
 /* CMP.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_b0bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23622,7 +23313,7 @@ void REGPARAM2 CPUFUNC(op_b0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4952;
+		goto endlabel4937;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -23631,7 +23322,7 @@ void REGPARAM2 CPUFUNC(op_b0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4952: ;
+endlabel4937: ;
 }
 /* CMP.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_b0bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23681,7 +23372,7 @@ void REGPARAM2 CPUFUNC(op_b0d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4956;
+		goto endlabel4941;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23690,7 +23381,7 @@ void REGPARAM2 CPUFUNC(op_b0d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4956: ;
+endlabel4941: ;
 }
 /* CMPA.W (An)+,An */
 void REGPARAM2 CPUFUNC(op_b0d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23700,7 +23391,7 @@ void REGPARAM2 CPUFUNC(op_b0d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4957;
+		goto endlabel4942;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -23710,7 +23401,7 @@ void REGPARAM2 CPUFUNC(op_b0d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4957: ;
+endlabel4942: ;
 }
 /* CMPA.W -(An),An */
 void REGPARAM2 CPUFUNC(op_b0e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23722,7 +23413,7 @@ void REGPARAM2 CPUFUNC(op_b0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4958;
+		goto endlabel4943;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -23732,7 +23423,7 @@ void REGPARAM2 CPUFUNC(op_b0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4958: ;
+endlabel4943: ;
 }
 /* CMPA.W (d16,An),An */
 void REGPARAM2 CPUFUNC(op_b0e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23742,7 +23433,7 @@ void REGPARAM2 CPUFUNC(op_b0e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4959;
+		goto endlabel4944;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23751,7 +23442,7 @@ void REGPARAM2 CPUFUNC(op_b0e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4959: ;
+endlabel4944: ;
 }
 /* CMPA.W (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_b0f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23763,7 +23454,7 @@ void REGPARAM2 CPUFUNC(op_b0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4960;
+		goto endlabel4945;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23772,7 +23463,7 @@ void REGPARAM2 CPUFUNC(op_b0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4960: ;
+endlabel4945: ;
 }
 /* CMPA.W (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_b0f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23781,7 +23472,7 @@ void REGPARAM2 CPUFUNC(op_b0f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4961;
+		goto endlabel4946;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23790,7 +23481,7 @@ void REGPARAM2 CPUFUNC(op_b0f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4961: ;
+endlabel4946: ;
 }
 /* CMPA.W (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_b0f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23801,7 +23492,7 @@ void REGPARAM2 CPUFUNC(op_b0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4962;
+		goto endlabel4947;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23810,7 +23501,7 @@ void REGPARAM2 CPUFUNC(op_b0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel4962: ;
+endlabel4947: ;
 }
 /* CMPA.W (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_b0fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23820,7 +23511,7 @@ void REGPARAM2 CPUFUNC(op_b0fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4963;
+		goto endlabel4948;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23829,7 +23520,7 @@ void REGPARAM2 CPUFUNC(op_b0fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4963: ;
+endlabel4948: ;
 }
 /* CMPA.W (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_b0fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -23842,7 +23533,7 @@ void REGPARAM2 CPUFUNC(op_b0fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4964;
+		goto endlabel4949;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -23851,7 +23542,7 @@ void REGPARAM2 CPUFUNC(op_b0fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4964: ;
+endlabel4949: ;
 }
 /* CMPA.W #<data>.W,An */
 void REGPARAM2 CPUFUNC(op_b0fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24028,14 +23719,14 @@ void REGPARAM2 CPUFUNC(op_b148_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4976;
+		goto endlabel4961;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4976;
+		goto endlabel4961;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -24043,7 +23734,7 @@ void REGPARAM2 CPUFUNC(op_b148_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpw (regs, (uae_s16)(src), (uae_s16)(dst));
 }}}}}}}}	m68k_incpc (regs, 2);
-endlabel4976: ;
+endlabel4961: ;
 }
 /* EOR.W Dn,(An) */
 void REGPARAM2 CPUFUNC(op_b150_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24054,7 +23745,7 @@ void REGPARAM2 CPUFUNC(op_b150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4977;
+		goto endlabel4962;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -24063,7 +23754,7 @@ void REGPARAM2 CPUFUNC(op_b150_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4977: ;
+endlabel4962: ;
 }
 /* EOR.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_b158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24074,7 +23765,7 @@ void REGPARAM2 CPUFUNC(op_b158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4978;
+		goto endlabel4963;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -24084,7 +23775,7 @@ void REGPARAM2 CPUFUNC(op_b158_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4978: ;
+endlabel4963: ;
 }
 /* EOR.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_b160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24097,7 +23788,7 @@ void REGPARAM2 CPUFUNC(op_b160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4979;
+		goto endlabel4964;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -24107,7 +23798,7 @@ void REGPARAM2 CPUFUNC(op_b160_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4979: ;
+endlabel4964: ;
 }
 /* EOR.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_b168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24118,7 +23809,7 @@ void REGPARAM2 CPUFUNC(op_b168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4980;
+		goto endlabel4965;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -24127,7 +23818,7 @@ void REGPARAM2 CPUFUNC(op_b168_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4980: ;
+endlabel4965: ;
 }
 /* EOR.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_b170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24140,7 +23831,7 @@ void REGPARAM2 CPUFUNC(op_b170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4981;
+		goto endlabel4966;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -24149,7 +23840,7 @@ void REGPARAM2 CPUFUNC(op_b170_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4981: ;
+endlabel4966: ;
 }
 /* EOR.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_b178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24159,7 +23850,7 @@ void REGPARAM2 CPUFUNC(op_b178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4982;
+		goto endlabel4967;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -24168,7 +23859,7 @@ void REGPARAM2 CPUFUNC(op_b178_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4982: ;
+endlabel4967: ;
 }
 /* EOR.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_b179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24180,7 +23871,7 @@ void REGPARAM2 CPUFUNC(op_b179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4983;
+		goto endlabel4968;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src ^= dst;
@@ -24189,7 +23880,7 @@ void REGPARAM2 CPUFUNC(op_b179_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4983: ;
+endlabel4968: ;
 }
 /* EOR.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_b180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24214,14 +23905,14 @@ void REGPARAM2 CPUFUNC(op_b188_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4985;
+		goto endlabel4970;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4985;
+		goto endlabel4970;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -24229,7 +23920,7 @@ void REGPARAM2 CPUFUNC(op_b188_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}}}	m68k_incpc (regs, 2);
-endlabel4985: ;
+endlabel4970: ;
 }
 /* EOR.L Dn,(An) */
 void REGPARAM2 CPUFUNC(op_b190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24240,7 +23931,7 @@ void REGPARAM2 CPUFUNC(op_b190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4986;
+		goto endlabel4971;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -24249,7 +23940,7 @@ void REGPARAM2 CPUFUNC(op_b190_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4986: ;
+endlabel4971: ;
 }
 /* EOR.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_b198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24260,7 +23951,7 @@ void REGPARAM2 CPUFUNC(op_b198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4987;
+		goto endlabel4972;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -24270,7 +23961,7 @@ void REGPARAM2 CPUFUNC(op_b198_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4987: ;
+endlabel4972: ;
 }
 /* EOR.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_b1a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24283,7 +23974,7 @@ void REGPARAM2 CPUFUNC(op_b1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4988;
+		goto endlabel4973;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -24293,7 +23984,7 @@ void REGPARAM2 CPUFUNC(op_b1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel4988: ;
+endlabel4973: ;
 }
 /* EOR.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_b1a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24304,7 +23995,7 @@ void REGPARAM2 CPUFUNC(op_b1a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4989;
+		goto endlabel4974;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -24313,7 +24004,7 @@ void REGPARAM2 CPUFUNC(op_b1a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4989: ;
+endlabel4974: ;
 }
 /* EOR.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_b1b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24326,7 +24017,7 @@ void REGPARAM2 CPUFUNC(op_b1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4990;
+		goto endlabel4975;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -24335,7 +24026,7 @@ void REGPARAM2 CPUFUNC(op_b1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4990: ;
+endlabel4975: ;
 }
 /* EOR.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_b1b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24345,7 +24036,7 @@ void REGPARAM2 CPUFUNC(op_b1b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4991;
+		goto endlabel4976;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -24354,7 +24045,7 @@ void REGPARAM2 CPUFUNC(op_b1b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel4991: ;
+endlabel4976: ;
 }
 /* EOR.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_b1b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24366,7 +24057,7 @@ void REGPARAM2 CPUFUNC(op_b1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel4992;
+		goto endlabel4977;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src ^= dst;
@@ -24375,7 +24066,7 @@ void REGPARAM2 CPUFUNC(op_b1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel4992: ;
+endlabel4977: ;
 }
 /* CMPA.L Dn,An */
 void REGPARAM2 CPUFUNC(op_b1c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24411,7 +24102,7 @@ void REGPARAM2 CPUFUNC(op_b1d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4995;
+		goto endlabel4980;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24420,7 +24111,7 @@ void REGPARAM2 CPUFUNC(op_b1d0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4995: ;
+endlabel4980: ;
 }
 /* CMPA.L (An)+,An */
 void REGPARAM2 CPUFUNC(op_b1d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24430,7 +24121,7 @@ void REGPARAM2 CPUFUNC(op_b1d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4996;
+		goto endlabel4981;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -24440,7 +24131,7 @@ void REGPARAM2 CPUFUNC(op_b1d8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4996: ;
+endlabel4981: ;
 }
 /* CMPA.L -(An),An */
 void REGPARAM2 CPUFUNC(op_b1e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24452,7 +24143,7 @@ void REGPARAM2 CPUFUNC(op_b1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4997;
+		goto endlabel4982;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -24462,7 +24153,7 @@ void REGPARAM2 CPUFUNC(op_b1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 2);
-endlabel4997: ;
+endlabel4982: ;
 }
 /* CMPA.L (d16,An),An */
 void REGPARAM2 CPUFUNC(op_b1e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24472,7 +24163,7 @@ void REGPARAM2 CPUFUNC(op_b1e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4998;
+		goto endlabel4983;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24481,7 +24172,7 @@ void REGPARAM2 CPUFUNC(op_b1e8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4998: ;
+endlabel4983: ;
 }
 /* CMPA.L (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_b1f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24493,7 +24184,7 @@ void REGPARAM2 CPUFUNC(op_b1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel4999;
+		goto endlabel4984;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24502,7 +24193,7 @@ void REGPARAM2 CPUFUNC(op_b1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel4999: ;
+endlabel4984: ;
 }
 /* CMPA.L (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_b1f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24511,7 +24202,7 @@ void REGPARAM2 CPUFUNC(op_b1f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5000;
+		goto endlabel4985;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24520,7 +24211,7 @@ void REGPARAM2 CPUFUNC(op_b1f8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5000: ;
+endlabel4985: ;
 }
 /* CMPA.L (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_b1f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24531,7 +24222,7 @@ void REGPARAM2 CPUFUNC(op_b1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5001;
+		goto endlabel4986;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24540,7 +24231,7 @@ void REGPARAM2 CPUFUNC(op_b1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 6);
-endlabel5001: ;
+endlabel4986: ;
 }
 /* CMPA.L (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_b1fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24550,7 +24241,7 @@ void REGPARAM2 CPUFUNC(op_b1fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5002;
+		goto endlabel4987;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24559,7 +24250,7 @@ void REGPARAM2 CPUFUNC(op_b1fa_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5002: ;
+endlabel4987: ;
 }
 /* CMPA.L (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_b1fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24572,7 +24263,7 @@ void REGPARAM2 CPUFUNC(op_b1fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5003;
+		goto endlabel4988;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -24581,7 +24272,7 @@ void REGPARAM2 CPUFUNC(op_b1fb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 {	optflag_cmpl (regs, (uae_s32)(src), (uae_s32)(dst));
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5003: ;
+endlabel4988: ;
 }
 /* CMPA.L #<data>.L,An */
 void REGPARAM2 CPUFUNC(op_b1fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24790,7 +24481,7 @@ void REGPARAM2 CPUFUNC(op_c050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5017;
+		goto endlabel5002;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24800,7 +24491,7 @@ void REGPARAM2 CPUFUNC(op_c050_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5017: ;
+endlabel5002: ;
 }
 /* AND.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_c058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24810,7 +24501,7 @@ void REGPARAM2 CPUFUNC(op_c058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5018;
+		goto endlabel5003;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -24821,7 +24512,7 @@ void REGPARAM2 CPUFUNC(op_c058_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5018: ;
+endlabel5003: ;
 }
 /* AND.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_c060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24833,7 +24524,7 @@ void REGPARAM2 CPUFUNC(op_c060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5019;
+		goto endlabel5004;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -24844,7 +24535,7 @@ void REGPARAM2 CPUFUNC(op_c060_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5019: ;
+endlabel5004: ;
 }
 /* AND.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_c068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24854,7 +24545,7 @@ void REGPARAM2 CPUFUNC(op_c068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5020;
+		goto endlabel5005;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24864,7 +24555,7 @@ void REGPARAM2 CPUFUNC(op_c068_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5020: ;
+endlabel5005: ;
 }
 /* AND.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24876,7 +24567,7 @@ void REGPARAM2 CPUFUNC(op_c070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5021;
+		goto endlabel5006;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24886,7 +24577,7 @@ void REGPARAM2 CPUFUNC(op_c070_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5021: ;
+endlabel5006: ;
 }
 /* AND.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_c078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24895,7 +24586,7 @@ void REGPARAM2 CPUFUNC(op_c078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5022;
+		goto endlabel5007;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24905,7 +24596,7 @@ void REGPARAM2 CPUFUNC(op_c078_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5022: ;
+endlabel5007: ;
 }
 /* AND.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_c079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24916,7 +24607,7 @@ void REGPARAM2 CPUFUNC(op_c079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5023;
+		goto endlabel5008;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24926,7 +24617,7 @@ void REGPARAM2 CPUFUNC(op_c079_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5023: ;
+endlabel5008: ;
 }
 /* AND.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_c07a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24936,7 +24627,7 @@ void REGPARAM2 CPUFUNC(op_c07a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5024;
+		goto endlabel5009;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24946,7 +24637,7 @@ void REGPARAM2 CPUFUNC(op_c07a_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5024: ;
+endlabel5009: ;
 }
 /* AND.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c07b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -24959,7 +24650,7 @@ void REGPARAM2 CPUFUNC(op_c07b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5025;
+		goto endlabel5010;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -24969,7 +24660,7 @@ void REGPARAM2 CPUFUNC(op_c07b_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((src) & 0xffff);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5025: ;
+endlabel5010: ;
 }
 /* AND.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_c07c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25007,7 +24698,7 @@ void REGPARAM2 CPUFUNC(op_c090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5028;
+		goto endlabel5013;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25018,7 +24709,7 @@ void REGPARAM2 CPUFUNC(op_c090_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5028: ;
+endlabel5013: ;
 }
 /* AND.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_c098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25028,7 +24719,7 @@ void REGPARAM2 CPUFUNC(op_c098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5029;
+		goto endlabel5014;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -25040,7 +24731,7 @@ void REGPARAM2 CPUFUNC(op_c098_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5029: ;
+endlabel5014: ;
 }
 /* AND.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_c0a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25052,7 +24743,7 @@ void REGPARAM2 CPUFUNC(op_c0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5030;
+		goto endlabel5015;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -25064,7 +24755,7 @@ void REGPARAM2 CPUFUNC(op_c0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5030: ;
+endlabel5015: ;
 }
 /* AND.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_c0a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25074,7 +24765,7 @@ void REGPARAM2 CPUFUNC(op_c0a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5031;
+		goto endlabel5016;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25085,7 +24776,7 @@ void REGPARAM2 CPUFUNC(op_c0a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5031: ;
+endlabel5016: ;
 }
 /* AND.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c0b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25097,7 +24788,7 @@ void REGPARAM2 CPUFUNC(op_c0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5032;
+		goto endlabel5017;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25108,7 +24799,7 @@ void REGPARAM2 CPUFUNC(op_c0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5032: ;
+endlabel5017: ;
 }
 /* AND.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_c0b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25117,7 +24808,7 @@ void REGPARAM2 CPUFUNC(op_c0b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5033;
+		goto endlabel5018;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25128,7 +24819,7 @@ void REGPARAM2 CPUFUNC(op_c0b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5033: ;
+endlabel5018: ;
 }
 /* AND.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_c0b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25139,7 +24830,7 @@ void REGPARAM2 CPUFUNC(op_c0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5034;
+		goto endlabel5019;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25150,7 +24841,7 @@ void REGPARAM2 CPUFUNC(op_c0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5034: ;
+endlabel5019: ;
 }
 /* AND.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_c0ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25160,7 +24851,7 @@ void REGPARAM2 CPUFUNC(op_c0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5035;
+		goto endlabel5020;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25171,7 +24862,7 @@ void REGPARAM2 CPUFUNC(op_c0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5035: ;
+endlabel5020: ;
 }
 /* AND.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c0bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25184,7 +24875,7 @@ void REGPARAM2 CPUFUNC(op_c0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5036;
+		goto endlabel5021;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -25195,7 +24886,7 @@ void REGPARAM2 CPUFUNC(op_c0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	m68k_dreg (regs, dstreg) = (src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5036: ;
+endlabel5021: ;
 }
 /* AND.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_c0bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25239,7 +24930,7 @@ void REGPARAM2 CPUFUNC(op_c0d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5039;
+		goto endlabel5024;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25253,7 +24944,7 @@ void REGPARAM2 CPUFUNC(op_c0d0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 2);
-}}}}}}endlabel5039: ;
+}}}}}}endlabel5024: ;
 }
 /* MULU.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_c0d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25263,7 +24954,7 @@ void REGPARAM2 CPUFUNC(op_c0d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5040;
+		goto endlabel5025;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -25278,7 +24969,7 @@ void REGPARAM2 CPUFUNC(op_c0d8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 2);
-}}}}}}endlabel5040: ;
+}}}}}}endlabel5025: ;
 }
 /* MULU.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_c0e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25290,7 +24981,7 @@ void REGPARAM2 CPUFUNC(op_c0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5041;
+		goto endlabel5026;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -25305,7 +24996,7 @@ void REGPARAM2 CPUFUNC(op_c0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 2);
-}}}}}}endlabel5041: ;
+}}}}}}endlabel5026: ;
 }
 /* MULU.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_c0e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25315,7 +25006,7 @@ void REGPARAM2 CPUFUNC(op_c0e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5042;
+		goto endlabel5027;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25329,7 +25020,7 @@ void REGPARAM2 CPUFUNC(op_c0e8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 4);
-}}}}}}endlabel5042: ;
+}}}}}}endlabel5027: ;
 }
 /* MULU.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c0f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25341,7 +25032,7 @@ void REGPARAM2 CPUFUNC(op_c0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5043;
+		goto endlabel5028;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25355,7 +25046,7 @@ void REGPARAM2 CPUFUNC(op_c0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 4);
-}}}}}}endlabel5043: ;
+}}}}}}endlabel5028: ;
 }
 /* MULU.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_c0f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25364,7 +25055,7 @@ void REGPARAM2 CPUFUNC(op_c0f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5044;
+		goto endlabel5029;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25378,7 +25069,7 @@ void REGPARAM2 CPUFUNC(op_c0f8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 4);
-}}}}}}endlabel5044: ;
+}}}}}}endlabel5029: ;
 }
 /* MULU.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_c0f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25389,7 +25080,7 @@ void REGPARAM2 CPUFUNC(op_c0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5045;
+		goto endlabel5030;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25403,7 +25094,7 @@ void REGPARAM2 CPUFUNC(op_c0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 6);
-}}}}}}endlabel5045: ;
+}}}}}}endlabel5030: ;
 }
 /* MULU.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_c0fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25413,7 +25104,7 @@ void REGPARAM2 CPUFUNC(op_c0fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5046;
+		goto endlabel5031;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25427,7 +25118,7 @@ void REGPARAM2 CPUFUNC(op_c0fa_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 4);
-}}}}}}endlabel5046: ;
+}}}}}}endlabel5031: ;
 }
 /* MULU.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c0fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25440,7 +25131,7 @@ void REGPARAM2 CPUFUNC(op_c0fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5047;
+		goto endlabel5032;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -25454,7 +25145,7 @@ void REGPARAM2 CPUFUNC(op_c0fb_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 	m68k_incpc (regs, 4);
-}}}}}}endlabel5047: ;
+}}}}}}endlabel5032: ;
 }
 /* MULU.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_c0fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25677,7 +25368,7 @@ void REGPARAM2 CPUFUNC(op_c150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5060;
+		goto endlabel5045;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -25686,7 +25377,7 @@ void REGPARAM2 CPUFUNC(op_c150_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5060: ;
+endlabel5045: ;
 }
 /* AND.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_c158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25697,7 +25388,7 @@ void REGPARAM2 CPUFUNC(op_c158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5061;
+		goto endlabel5046;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -25707,7 +25398,7 @@ void REGPARAM2 CPUFUNC(op_c158_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5061: ;
+endlabel5046: ;
 }
 /* AND.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_c160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25720,7 +25411,7 @@ void REGPARAM2 CPUFUNC(op_c160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5062;
+		goto endlabel5047;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -25730,7 +25421,7 @@ void REGPARAM2 CPUFUNC(op_c160_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5062: ;
+endlabel5047: ;
 }
 /* AND.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_c168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25741,7 +25432,7 @@ void REGPARAM2 CPUFUNC(op_c168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5063;
+		goto endlabel5048;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -25750,7 +25441,7 @@ void REGPARAM2 CPUFUNC(op_c168_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5063: ;
+endlabel5048: ;
 }
 /* AND.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_c170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25763,7 +25454,7 @@ void REGPARAM2 CPUFUNC(op_c170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5064;
+		goto endlabel5049;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -25772,7 +25463,7 @@ void REGPARAM2 CPUFUNC(op_c170_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5064: ;
+endlabel5049: ;
 }
 /* AND.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_c178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25782,7 +25473,7 @@ void REGPARAM2 CPUFUNC(op_c178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5065;
+		goto endlabel5050;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -25791,7 +25482,7 @@ void REGPARAM2 CPUFUNC(op_c178_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5065: ;
+endlabel5050: ;
 }
 /* AND.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_c179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25803,7 +25494,7 @@ void REGPARAM2 CPUFUNC(op_c179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5066;
+		goto endlabel5051;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	src &= dst;
@@ -25812,7 +25503,7 @@ void REGPARAM2 CPUFUNC(op_c179_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta,src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5066: ;
+endlabel5051: ;
 }
 /* EXG.L Dn,An */
 void REGPARAM2 CPUFUNC(op_c188_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25837,7 +25528,7 @@ void REGPARAM2 CPUFUNC(op_c190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5068;
+		goto endlabel5053;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -25846,7 +25537,7 @@ void REGPARAM2 CPUFUNC(op_c190_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5068: ;
+endlabel5053: ;
 }
 /* AND.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_c198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25857,7 +25548,7 @@ void REGPARAM2 CPUFUNC(op_c198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5069;
+		goto endlabel5054;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -25867,7 +25558,7 @@ void REGPARAM2 CPUFUNC(op_c198_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5069: ;
+endlabel5054: ;
 }
 /* AND.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_c1a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25880,7 +25571,7 @@ void REGPARAM2 CPUFUNC(op_c1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5070;
+		goto endlabel5055;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -25890,7 +25581,7 @@ void REGPARAM2 CPUFUNC(op_c1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 4);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5070: ;
+endlabel5055: ;
 }
 /* AND.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_c1a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25901,7 +25592,7 @@ void REGPARAM2 CPUFUNC(op_c1a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5071;
+		goto endlabel5056;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -25910,7 +25601,7 @@ void REGPARAM2 CPUFUNC(op_c1a8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5071: ;
+endlabel5056: ;
 }
 /* AND.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_c1b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25923,7 +25614,7 @@ void REGPARAM2 CPUFUNC(op_c1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5072;
+		goto endlabel5057;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -25932,7 +25623,7 @@ void REGPARAM2 CPUFUNC(op_c1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5072: ;
+endlabel5057: ;
 }
 /* AND.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_c1b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25942,7 +25633,7 @@ void REGPARAM2 CPUFUNC(op_c1b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5073;
+		goto endlabel5058;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -25951,7 +25642,7 @@ void REGPARAM2 CPUFUNC(op_c1b8_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 6);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5073: ;
+endlabel5058: ;
 }
 /* AND.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_c1b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -25963,7 +25654,7 @@ void REGPARAM2 CPUFUNC(op_c1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5074;
+		goto endlabel5059;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	src &= dst;
@@ -25972,7 +25663,7 @@ void REGPARAM2 CPUFUNC(op_c1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	get_word_ce_prefetch (regs, 8);
 	put_word_ce (dsta, src >> 16); put_word_ce (dsta + 2, src);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5074: ;
+endlabel5059: ;
 }
 /* MULS.W Dn,Dn */
 void REGPARAM2 CPUFUNC(op_c1c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26002,7 +25693,7 @@ void REGPARAM2 CPUFUNC(op_c1d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5076;
+		goto endlabel5061;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26018,7 +25709,7 @@ void REGPARAM2 CPUFUNC(op_c1d0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5076: ;
+endlabel5061: ;
 }
 /* MULS.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_c1d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26028,7 +25719,7 @@ void REGPARAM2 CPUFUNC(op_c1d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5077;
+		goto endlabel5062;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -26045,7 +25736,7 @@ void REGPARAM2 CPUFUNC(op_c1d8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5077: ;
+endlabel5062: ;
 }
 /* MULS.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_c1e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26057,7 +25748,7 @@ void REGPARAM2 CPUFUNC(op_c1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5078;
+		goto endlabel5063;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -26074,7 +25765,7 @@ void REGPARAM2 CPUFUNC(op_c1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5078: ;
+endlabel5063: ;
 }
 /* MULS.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_c1e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26084,7 +25775,7 @@ void REGPARAM2 CPUFUNC(op_c1e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5079;
+		goto endlabel5064;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26100,7 +25791,7 @@ void REGPARAM2 CPUFUNC(op_c1e8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5079: ;
+endlabel5064: ;
 }
 /* MULS.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c1f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26112,7 +25803,7 @@ void REGPARAM2 CPUFUNC(op_c1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5080;
+		goto endlabel5065;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26128,7 +25819,7 @@ void REGPARAM2 CPUFUNC(op_c1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5080: ;
+endlabel5065: ;
 }
 /* MULS.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_c1f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26137,7 +25828,7 @@ void REGPARAM2 CPUFUNC(op_c1f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5081;
+		goto endlabel5066;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26153,7 +25844,7 @@ void REGPARAM2 CPUFUNC(op_c1f8_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5081: ;
+endlabel5066: ;
 }
 /* MULS.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_c1f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26164,7 +25855,7 @@ void REGPARAM2 CPUFUNC(op_c1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5082;
+		goto endlabel5067;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26180,7 +25871,7 @@ void REGPARAM2 CPUFUNC(op_c1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel5082: ;
+endlabel5067: ;
 }
 /* MULS.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_c1fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26190,7 +25881,7 @@ void REGPARAM2 CPUFUNC(op_c1fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5083;
+		goto endlabel5068;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26206,7 +25897,7 @@ void REGPARAM2 CPUFUNC(op_c1fa_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5083: ;
+endlabel5068: ;
 }
 /* MULS.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_c1fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26219,7 +25910,7 @@ void REGPARAM2 CPUFUNC(op_c1fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5084;
+		goto endlabel5069;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26235,7 +25926,7 @@ void REGPARAM2 CPUFUNC(op_c1fb_6)(uae_u32 opcode, struct regstruct *regs)
 	if (cycles > 0) do_cycles_ce (cycles);
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5084: ;
+endlabel5069: ;
 }
 /* MULS.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_c1fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26463,7 +26154,7 @@ void REGPARAM2 CPUFUNC(op_d050_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5099;
+		goto endlabel5084;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26473,7 +26164,7 @@ void REGPARAM2 CPUFUNC(op_d050_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5099: ;
+endlabel5084: ;
 }
 /* ADD.W (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_d058_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26483,7 +26174,7 @@ void REGPARAM2 CPUFUNC(op_d058_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5100;
+		goto endlabel5085;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -26494,7 +26185,7 @@ void REGPARAM2 CPUFUNC(op_d058_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5100: ;
+endlabel5085: ;
 }
 /* ADD.W -(An),Dn */
 void REGPARAM2 CPUFUNC(op_d060_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26506,7 +26197,7 @@ void REGPARAM2 CPUFUNC(op_d060_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5101;
+		goto endlabel5086;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -26517,7 +26208,7 @@ void REGPARAM2 CPUFUNC(op_d060_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5101: ;
+endlabel5086: ;
 }
 /* ADD.W (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_d068_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26527,7 +26218,7 @@ void REGPARAM2 CPUFUNC(op_d068_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5102;
+		goto endlabel5087;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26537,7 +26228,7 @@ void REGPARAM2 CPUFUNC(op_d068_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5102: ;
+endlabel5087: ;
 }
 /* ADD.W (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_d070_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26549,7 +26240,7 @@ void REGPARAM2 CPUFUNC(op_d070_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5103;
+		goto endlabel5088;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26559,7 +26250,7 @@ void REGPARAM2 CPUFUNC(op_d070_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5103: ;
+endlabel5088: ;
 }
 /* ADD.W (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_d078_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26568,7 +26259,7 @@ void REGPARAM2 CPUFUNC(op_d078_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5104;
+		goto endlabel5089;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26578,7 +26269,7 @@ void REGPARAM2 CPUFUNC(op_d078_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5104: ;
+endlabel5089: ;
 }
 /* ADD.W (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_d079_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26589,7 +26280,7 @@ void REGPARAM2 CPUFUNC(op_d079_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5105;
+		goto endlabel5090;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26599,7 +26290,7 @@ void REGPARAM2 CPUFUNC(op_d079_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel5105: ;
+endlabel5090: ;
 }
 /* ADD.W (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_d07a_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26609,7 +26300,7 @@ void REGPARAM2 CPUFUNC(op_d07a_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5106;
+		goto endlabel5091;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26619,7 +26310,7 @@ void REGPARAM2 CPUFUNC(op_d07a_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5106: ;
+endlabel5091: ;
 }
 /* ADD.W (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_d07b_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26632,7 +26323,7 @@ void REGPARAM2 CPUFUNC(op_d07b_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5107;
+		goto endlabel5092;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s16 dst = m68k_dreg (regs, dstreg);
@@ -26642,7 +26333,7 @@ void REGPARAM2 CPUFUNC(op_d07b_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	m68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ~0xffff) | ((newv) & 0xffff);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5107: ;
+endlabel5092: ;
 }
 /* ADD.W #<data>.W,Dn */
 void REGPARAM2 CPUFUNC(op_d07c_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26695,7 +26386,7 @@ void REGPARAM2 CPUFUNC(op_d090_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5111;
+		goto endlabel5096;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26706,7 +26397,7 @@ void REGPARAM2 CPUFUNC(op_d090_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5111: ;
+endlabel5096: ;
 }
 /* ADD.L (An)+,Dn */
 void REGPARAM2 CPUFUNC(op_d098_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26716,7 +26407,7 @@ void REGPARAM2 CPUFUNC(op_d098_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5112;
+		goto endlabel5097;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -26728,7 +26419,7 @@ void REGPARAM2 CPUFUNC(op_d098_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5112: ;
+endlabel5097: ;
 }
 /* ADD.L -(An),Dn */
 void REGPARAM2 CPUFUNC(op_d0a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26740,7 +26431,7 @@ void REGPARAM2 CPUFUNC(op_d0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5113;
+		goto endlabel5098;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -26752,7 +26443,7 @@ void REGPARAM2 CPUFUNC(op_d0a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5113: ;
+endlabel5098: ;
 }
 /* ADD.L (d16,An),Dn */
 void REGPARAM2 CPUFUNC(op_d0a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26762,7 +26453,7 @@ void REGPARAM2 CPUFUNC(op_d0a8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5114;
+		goto endlabel5099;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26773,7 +26464,7 @@ void REGPARAM2 CPUFUNC(op_d0a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5114: ;
+endlabel5099: ;
 }
 /* ADD.L (d8,An,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_d0b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26785,7 +26476,7 @@ void REGPARAM2 CPUFUNC(op_d0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5115;
+		goto endlabel5100;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26796,7 +26487,7 @@ void REGPARAM2 CPUFUNC(op_d0b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5115: ;
+endlabel5100: ;
 }
 /* ADD.L (xxx).W,Dn */
 void REGPARAM2 CPUFUNC(op_d0b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26805,7 +26496,7 @@ void REGPARAM2 CPUFUNC(op_d0b8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5116;
+		goto endlabel5101;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26816,7 +26507,7 @@ void REGPARAM2 CPUFUNC(op_d0b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5116: ;
+endlabel5101: ;
 }
 /* ADD.L (xxx).L,Dn */
 void REGPARAM2 CPUFUNC(op_d0b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26827,7 +26518,7 @@ void REGPARAM2 CPUFUNC(op_d0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5117;
+		goto endlabel5102;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26838,7 +26529,7 @@ void REGPARAM2 CPUFUNC(op_d0b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel5117: ;
+endlabel5102: ;
 }
 /* ADD.L (d16,PC),Dn */
 void REGPARAM2 CPUFUNC(op_d0ba_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26848,7 +26539,7 @@ void REGPARAM2 CPUFUNC(op_d0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5118;
+		goto endlabel5103;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26859,7 +26550,7 @@ void REGPARAM2 CPUFUNC(op_d0ba_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5118: ;
+endlabel5103: ;
 }
 /* ADD.L (d8,PC,Xn),Dn */
 void REGPARAM2 CPUFUNC(op_d0bb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26872,7 +26563,7 @@ void REGPARAM2 CPUFUNC(op_d0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5119;
+		goto endlabel5104;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_dreg (regs, dstreg);
@@ -26883,7 +26574,7 @@ void REGPARAM2 CPUFUNC(op_d0bb_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	m68k_dreg (regs, dstreg) = (newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5119: ;
+endlabel5104: ;
 }
 /* ADD.L #<data>.L,Dn */
 void REGPARAM2 CPUFUNC(op_d0bc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26937,7 +26628,7 @@ void REGPARAM2 CPUFUNC(op_d0d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5123;
+		goto endlabel5108;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -26947,7 +26638,7 @@ void REGPARAM2 CPUFUNC(op_d0d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5123: ;
+endlabel5108: ;
 }
 /* ADDA.W (An)+,An */
 void REGPARAM2 CPUFUNC(op_d0d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26957,7 +26648,7 @@ void REGPARAM2 CPUFUNC(op_d0d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5124;
+		goto endlabel5109;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) += 2;
@@ -26968,7 +26659,7 @@ void REGPARAM2 CPUFUNC(op_d0d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5124: ;
+endlabel5109: ;
 }
 /* ADDA.W -(An),An */
 void REGPARAM2 CPUFUNC(op_d0e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -26980,7 +26671,7 @@ void REGPARAM2 CPUFUNC(op_d0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5125;
+		goto endlabel5110;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -26991,7 +26682,7 @@ void REGPARAM2 CPUFUNC(op_d0e0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5125: ;
+endlabel5110: ;
 }
 /* ADDA.W (d16,An),An */
 void REGPARAM2 CPUFUNC(op_d0e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27001,7 +26692,7 @@ void REGPARAM2 CPUFUNC(op_d0e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5126;
+		goto endlabel5111;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27011,7 +26702,7 @@ void REGPARAM2 CPUFUNC(op_d0e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5126: ;
+endlabel5111: ;
 }
 /* ADDA.W (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_d0f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27023,7 +26714,7 @@ void REGPARAM2 CPUFUNC(op_d0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5127;
+		goto endlabel5112;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27033,7 +26724,7 @@ void REGPARAM2 CPUFUNC(op_d0f0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5127: ;
+endlabel5112: ;
 }
 /* ADDA.W (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_d0f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27042,7 +26733,7 @@ void REGPARAM2 CPUFUNC(op_d0f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5128;
+		goto endlabel5113;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27052,7 +26743,7 @@ void REGPARAM2 CPUFUNC(op_d0f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5128: ;
+endlabel5113: ;
 }
 /* ADDA.W (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_d0f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27063,7 +26754,7 @@ void REGPARAM2 CPUFUNC(op_d0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5129;
+		goto endlabel5114;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27073,7 +26764,7 @@ void REGPARAM2 CPUFUNC(op_d0f9_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel5129: ;
+endlabel5114: ;
 }
 /* ADDA.W (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_d0fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27083,7 +26774,7 @@ void REGPARAM2 CPUFUNC(op_d0fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5130;
+		goto endlabel5115;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27093,7 +26784,7 @@ void REGPARAM2 CPUFUNC(op_d0fa_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5130: ;
+endlabel5115: ;
 }
 /* ADDA.W (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_d0fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27106,7 +26797,7 @@ void REGPARAM2 CPUFUNC(op_d0fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5131;
+		goto endlabel5116;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27116,7 +26807,7 @@ void REGPARAM2 CPUFUNC(op_d0fb_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5131: ;
+endlabel5116: ;
 }
 /* ADDA.W #<data>.W,An */
 void REGPARAM2 CPUFUNC(op_d0fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27321,7 +27012,7 @@ void REGPARAM2 CPUFUNC(op_d148_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, srcreg) - 2;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5143;
+		goto endlabel5128;
 	}
 {{	uae_s16 src = get_word_ce (srca);
 	m68k_areg (regs, srcreg) = srca;
@@ -27329,7 +27020,7 @@ void REGPARAM2 CPUFUNC(op_d148_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 2;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5143;
+		goto endlabel5128;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -27347,7 +27038,7 @@ void REGPARAM2 CPUFUNC(op_d148_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s16)(newv)) < 0) ? 1 : 0);
 	put_word_ce (dsta,newv);
 }}}}}}}}}	m68k_incpc (regs, 2);
-endlabel5143: ;
+endlabel5128: ;
 }
 /* ADD.W Dn,(An) */
 void REGPARAM2 CPUFUNC(op_d150_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27358,7 +27049,7 @@ void REGPARAM2 CPUFUNC(op_d150_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5144;
+		goto endlabel5129;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -27367,7 +27058,7 @@ void REGPARAM2 CPUFUNC(op_d150_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5144: ;
+endlabel5129: ;
 }
 /* ADD.W Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_d158_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27378,7 +27069,7 @@ void REGPARAM2 CPUFUNC(op_d158_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5145;
+		goto endlabel5130;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) += 2;
@@ -27388,7 +27079,7 @@ void REGPARAM2 CPUFUNC(op_d158_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5145: ;
+endlabel5130: ;
 }
 /* ADD.W Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_d160_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27401,7 +27092,7 @@ void REGPARAM2 CPUFUNC(op_d160_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5146;
+		goto endlabel5131;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	m68k_areg (regs, dstreg) = dsta;
@@ -27411,7 +27102,7 @@ void REGPARAM2 CPUFUNC(op_d160_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5146: ;
+endlabel5131: ;
 }
 /* ADD.W Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_d168_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27422,7 +27113,7 @@ void REGPARAM2 CPUFUNC(op_d168_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5147;
+		goto endlabel5132;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -27431,7 +27122,7 @@ void REGPARAM2 CPUFUNC(op_d168_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5147: ;
+endlabel5132: ;
 }
 /* ADD.W Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_d170_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27444,7 +27135,7 @@ void REGPARAM2 CPUFUNC(op_d170_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5148;
+		goto endlabel5133;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -27453,7 +27144,7 @@ void REGPARAM2 CPUFUNC(op_d170_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5148: ;
+endlabel5133: ;
 }
 /* ADD.W Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_d178_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27463,7 +27154,7 @@ void REGPARAM2 CPUFUNC(op_d178_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5149;
+		goto endlabel5134;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -27472,7 +27163,7 @@ void REGPARAM2 CPUFUNC(op_d178_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5149: ;
+endlabel5134: ;
 }
 /* ADD.W Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_d179_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27484,7 +27175,7 @@ void REGPARAM2 CPUFUNC(op_d179_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5150;
+		goto endlabel5135;
 	}
 {{	uae_s16 dst = get_word_ce (dsta);
 	regs->ir = regs->irc;
@@ -27493,7 +27184,7 @@ void REGPARAM2 CPUFUNC(op_d179_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addw (regs, newv, (uae_s16)(src), (uae_s16)(dst));
 	put_word_ce (dsta,newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel5150: ;
+endlabel5135: ;
 }
 /* ADDX.L Dn,Dn */
 void REGPARAM2 CPUFUNC(op_d180_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27526,7 +27217,7 @@ void REGPARAM2 CPUFUNC(op_d188_6)(uae_u32 opcode, struct regstruct *regs)
 	srca = m68k_areg (regs, srcreg) - 4;
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5152;
+		goto endlabel5137;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -27534,7 +27225,7 @@ void REGPARAM2 CPUFUNC(op_d188_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta = m68k_areg (regs, dstreg) - 4;
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5152;
+		goto endlabel5137;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -27552,7 +27243,7 @@ void REGPARAM2 CPUFUNC(op_d188_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_NFLG (&regs->ccrflags, (((uae_s32)(newv)) < 0) ? 1 : 0);
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}}}	m68k_incpc (regs, 2);
-endlabel5152: ;
+endlabel5137: ;
 }
 /* ADD.L Dn,(An) */
 void REGPARAM2 CPUFUNC(op_d190_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27563,7 +27254,7 @@ void REGPARAM2 CPUFUNC(op_d190_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5153;
+		goto endlabel5138;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -27572,7 +27263,7 @@ void REGPARAM2 CPUFUNC(op_d190_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5153: ;
+endlabel5138: ;
 }
 /* ADD.L Dn,(An)+ */
 void REGPARAM2 CPUFUNC(op_d198_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27583,7 +27274,7 @@ void REGPARAM2 CPUFUNC(op_d198_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5154;
+		goto endlabel5139;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) += 4;
@@ -27593,7 +27284,7 @@ void REGPARAM2 CPUFUNC(op_d198_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5154: ;
+endlabel5139: ;
 }
 /* ADD.L Dn,-(An) */
 void REGPARAM2 CPUFUNC(op_d1a0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27606,7 +27297,7 @@ void REGPARAM2 CPUFUNC(op_d1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5155;
+		goto endlabel5140;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	m68k_areg (regs, dstreg) = dsta;
@@ -27616,7 +27307,7 @@ void REGPARAM2 CPUFUNC(op_d1a0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 2);
-endlabel5155: ;
+endlabel5140: ;
 }
 /* ADD.L Dn,(d16,An) */
 void REGPARAM2 CPUFUNC(op_d1a8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27627,7 +27318,7 @@ void REGPARAM2 CPUFUNC(op_d1a8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = m68k_areg (regs, dstreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5156;
+		goto endlabel5141;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -27636,7 +27327,7 @@ void REGPARAM2 CPUFUNC(op_d1a8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5156: ;
+endlabel5141: ;
 }
 /* ADD.L Dn,(d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_d1b0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27649,7 +27340,7 @@ void REGPARAM2 CPUFUNC(op_d1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5157;
+		goto endlabel5142;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -27658,7 +27349,7 @@ void REGPARAM2 CPUFUNC(op_d1b0_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5157: ;
+endlabel5142: ;
 }
 /* ADD.L Dn,(xxx).W */
 void REGPARAM2 CPUFUNC(op_d1b8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27668,7 +27359,7 @@ void REGPARAM2 CPUFUNC(op_d1b8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uaecptr dsta = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5158;
+		goto endlabel5143;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -27677,7 +27368,7 @@ void REGPARAM2 CPUFUNC(op_d1b8_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 4);
-endlabel5158: ;
+endlabel5143: ;
 }
 /* ADD.L Dn,(xxx).L */
 void REGPARAM2 CPUFUNC(op_d1b9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27689,7 +27380,7 @@ void REGPARAM2 CPUFUNC(op_d1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	dsta |= get_word_ce_prefetch (regs, 6);
 	if (dsta & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dsta);
-		goto endlabel5159;
+		goto endlabel5144;
 	}
 {{	uae_s32 dst = get_word_ce (dsta) << 16; dst |= get_word_ce (dsta + 2);
 	regs->ir = regs->irc;
@@ -27698,7 +27389,7 @@ void REGPARAM2 CPUFUNC(op_d1b9_6)(uae_u32 opcode, struct regstruct *regs)
 	optflag_addl (regs, newv, (uae_s32)(src), (uae_s32)(dst));
 	put_word_ce (dsta, newv >> 16); put_word_ce (dsta + 2, newv);
 }}}}}}}	m68k_incpc (regs, 6);
-endlabel5159: ;
+endlabel5144: ;
 }
 /* ADDA.L Dn,An */
 void REGPARAM2 CPUFUNC(op_d1c0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27736,7 +27427,7 @@ void REGPARAM2 CPUFUNC(op_d1d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5162;
+		goto endlabel5147;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27746,7 +27437,7 @@ void REGPARAM2 CPUFUNC(op_d1d0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5162: ;
+endlabel5147: ;
 }
 /* ADDA.L (An)+,An */
 void REGPARAM2 CPUFUNC(op_d1d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27756,7 +27447,7 @@ void REGPARAM2 CPUFUNC(op_d1d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5163;
+		goto endlabel5148;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) += 4;
@@ -27767,11 +27458,8 @@ void REGPARAM2 CPUFUNC(op_d1d8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5163: ;
+endlabel5148: ;
 }
-#endif
-
-#ifdef PART_8
 /* ADDA.L -(An),An */
 void REGPARAM2 CPUFUNC(op_d1e0_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -27782,7 +27470,7 @@ void REGPARAM2 CPUFUNC(op_d1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5164;
+		goto endlabel5149;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 	m68k_areg (regs, srcreg) = srca;
@@ -27793,7 +27481,7 @@ void REGPARAM2 CPUFUNC(op_d1e0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 2);
-endlabel5164: ;
+endlabel5149: ;
 }
 /* ADDA.L (d16,An),An */
 void REGPARAM2 CPUFUNC(op_d1e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27803,7 +27491,7 @@ void REGPARAM2 CPUFUNC(op_d1e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5165;
+		goto endlabel5150;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27813,8 +27501,11 @@ void REGPARAM2 CPUFUNC(op_d1e8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5165: ;
+endlabel5150: ;
 }
+#endif
+
+#ifdef PART_8
 /* ADDA.L (d8,An,Xn),An */
 void REGPARAM2 CPUFUNC(op_d1f0_6)(uae_u32 opcode, struct regstruct *regs)
 {
@@ -27825,7 +27516,7 @@ void REGPARAM2 CPUFUNC(op_d1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5166;
+		goto endlabel5151;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27835,7 +27526,7 @@ void REGPARAM2 CPUFUNC(op_d1f0_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5166: ;
+endlabel5151: ;
 }
 /* ADDA.L (xxx).W,An */
 void REGPARAM2 CPUFUNC(op_d1f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27844,7 +27535,7 @@ void REGPARAM2 CPUFUNC(op_d1f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr srca = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5167;
+		goto endlabel5152;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27854,7 +27545,7 @@ void REGPARAM2 CPUFUNC(op_d1f8_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5167: ;
+endlabel5152: ;
 }
 /* ADDA.L (xxx).L,An */
 void REGPARAM2 CPUFUNC(op_d1f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27865,7 +27556,7 @@ void REGPARAM2 CPUFUNC(op_d1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	srca |= get_word_ce_prefetch (regs, 6);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5168;
+		goto endlabel5153;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27875,7 +27566,7 @@ void REGPARAM2 CPUFUNC(op_d1f9_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 6);
-endlabel5168: ;
+endlabel5153: ;
 }
 /* ADDA.L (d16,PC),An */
 void REGPARAM2 CPUFUNC(op_d1fa_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27885,7 +27576,7 @@ void REGPARAM2 CPUFUNC(op_d1fa_6)(uae_u32 opcode, struct regstruct *regs)
 	srca += (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5169;
+		goto endlabel5154;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27895,7 +27586,7 @@ void REGPARAM2 CPUFUNC(op_d1fa_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5169: ;
+endlabel5154: ;
 }
 /* ADDA.L (d8,PC,Xn),An */
 void REGPARAM2 CPUFUNC(op_d1fb_6)(uae_u32 opcode, struct regstruct *regs)
@@ -27908,7 +27599,7 @@ void REGPARAM2 CPUFUNC(op_d1fb_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (srca & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, srca);
-		goto endlabel5170;
+		goto endlabel5155;
 	}
 {{	uae_s32 src = get_word_ce (srca) << 16; src |= get_word_ce (srca + 2);
 {	uae_s32 dst = m68k_areg (regs, dstreg);
@@ -27918,7 +27609,7 @@ void REGPARAM2 CPUFUNC(op_d1fb_6)(uae_u32 opcode, struct regstruct *regs)
 {	uae_u32 newv = dst + src;
 	m68k_areg (regs, dstreg) = (newv);
 }}}}}}	m68k_incpc (regs, 4);
-endlabel5170: ;
+endlabel5155: ;
 }
 /* ADDA.L #<data>.L,An */
 void REGPARAM2 CPUFUNC(op_d1fc_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28815,7 +28506,7 @@ void REGPARAM2 CPUFUNC(op_e0d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5196;
+		goto endlabel5181;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -28829,7 +28520,7 @@ void REGPARAM2 CPUFUNC(op_e0d0_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5196: ;
+endlabel5181: ;
 }
 /* ASRW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e0d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28838,7 +28529,7 @@ void REGPARAM2 CPUFUNC(op_e0d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5197;
+		goto endlabel5182;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -28853,7 +28544,7 @@ void REGPARAM2 CPUFUNC(op_e0d8_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5197: ;
+endlabel5182: ;
 }
 /* ASRW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e0e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28864,7 +28555,7 @@ void REGPARAM2 CPUFUNC(op_e0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5198;
+		goto endlabel5183;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -28879,7 +28570,7 @@ void REGPARAM2 CPUFUNC(op_e0e0_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5198: ;
+endlabel5183: ;
 }
 /* ASRW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e0e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28888,7 +28579,7 @@ void REGPARAM2 CPUFUNC(op_e0e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5199;
+		goto endlabel5184;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -28902,7 +28593,7 @@ void REGPARAM2 CPUFUNC(op_e0e8_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5199: ;
+endlabel5184: ;
 }
 /* ASRW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e0f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28913,7 +28604,7 @@ void REGPARAM2 CPUFUNC(op_e0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5200;
+		goto endlabel5185;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -28927,7 +28618,7 @@ void REGPARAM2 CPUFUNC(op_e0f0_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5200: ;
+endlabel5185: ;
 }
 /* ASRW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e0f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28935,7 +28626,7 @@ void REGPARAM2 CPUFUNC(op_e0f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5201;
+		goto endlabel5186;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -28949,7 +28640,7 @@ void REGPARAM2 CPUFUNC(op_e0f8_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5201: ;
+endlabel5186: ;
 }
 /* ASRW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e0f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -28959,7 +28650,7 @@ void REGPARAM2 CPUFUNC(op_e0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5202;
+		goto endlabel5187;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -28973,7 +28664,7 @@ void REGPARAM2 CPUFUNC(op_e0f9_6)(uae_u32 opcode, struct regstruct *regs)
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5202: ;
+endlabel5187: ;
 }
 /* ASL.B #<data>,Dn */
 void REGPARAM2 CPUFUNC(op_e100_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29852,7 +29543,7 @@ void REGPARAM2 CPUFUNC(op_e1d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5227;
+		goto endlabel5212;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -29868,7 +29559,7 @@ void REGPARAM2 CPUFUNC(op_e1d0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5227: ;
+endlabel5212: ;
 }
 /* ASLW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e1d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29877,7 +29568,7 @@ void REGPARAM2 CPUFUNC(op_e1d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5228;
+		goto endlabel5213;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -29894,7 +29585,7 @@ void REGPARAM2 CPUFUNC(op_e1d8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5228: ;
+endlabel5213: ;
 }
 /* ASLW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e1e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29905,7 +29596,7 @@ void REGPARAM2 CPUFUNC(op_e1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5229;
+		goto endlabel5214;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -29922,7 +29613,7 @@ void REGPARAM2 CPUFUNC(op_e1e0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5229: ;
+endlabel5214: ;
 }
 /* ASLW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e1e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29931,7 +29622,7 @@ void REGPARAM2 CPUFUNC(op_e1e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5230;
+		goto endlabel5215;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -29947,7 +29638,7 @@ void REGPARAM2 CPUFUNC(op_e1e8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5230: ;
+endlabel5215: ;
 }
 /* ASLW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e1f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29958,7 +29649,7 @@ void REGPARAM2 CPUFUNC(op_e1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5231;
+		goto endlabel5216;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -29974,7 +29665,7 @@ void REGPARAM2 CPUFUNC(op_e1f0_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5231: ;
+endlabel5216: ;
 }
 /* ASLW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e1f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -29982,7 +29673,7 @@ void REGPARAM2 CPUFUNC(op_e1f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5232;
+		goto endlabel5217;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -29998,7 +29689,7 @@ void REGPARAM2 CPUFUNC(op_e1f8_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5232: ;
+endlabel5217: ;
 }
 /* ASLW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e1f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30008,7 +29699,7 @@ void REGPARAM2 CPUFUNC(op_e1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5233;
+		goto endlabel5218;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30024,7 +29715,7 @@ void REGPARAM2 CPUFUNC(op_e1f9_6)(uae_u32 opcode, struct regstruct *regs)
 	SET_VFLG (&regs->ccrflags, (GET_VFLG (&regs->ccrflags) | (sign2 != sign)) ? 1 : 0);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5233: ;
+endlabel5218: ;
 }
 /* LSRW.W (An) */
 void REGPARAM2 CPUFUNC(op_e2d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30033,7 +29724,7 @@ void REGPARAM2 CPUFUNC(op_e2d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5234;
+		goto endlabel5219;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30046,7 +29737,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5234: ;
+endlabel5219: ;
 }
 /* LSRW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e2d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30055,7 +29746,7 @@ void REGPARAM2 CPUFUNC(op_e2d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5235;
+		goto endlabel5220;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30069,7 +29760,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5235: ;
+endlabel5220: ;
 }
 /* LSRW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e2e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30080,7 +29771,7 @@ void REGPARAM2 CPUFUNC(op_e2e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5236;
+		goto endlabel5221;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30094,7 +29785,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5236: ;
+endlabel5221: ;
 }
 /* LSRW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e2e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30103,7 +29794,7 @@ void REGPARAM2 CPUFUNC(op_e2e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5237;
+		goto endlabel5222;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30116,7 +29807,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5237: ;
+endlabel5222: ;
 }
 /* LSRW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e2f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30127,7 +29818,7 @@ void REGPARAM2 CPUFUNC(op_e2f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5238;
+		goto endlabel5223;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30140,7 +29831,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5238: ;
+endlabel5223: ;
 }
 /* LSRW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e2f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30148,7 +29839,7 @@ void REGPARAM2 CPUFUNC(op_e2f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5239;
+		goto endlabel5224;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30161,7 +29852,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5239: ;
+endlabel5224: ;
 }
 /* LSRW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e2f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30171,7 +29862,7 @@ void REGPARAM2 CPUFUNC(op_e2f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5240;
+		goto endlabel5225;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30184,7 +29875,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5240: ;
+endlabel5225: ;
 }
 /* LSLW.W (An) */
 void REGPARAM2 CPUFUNC(op_e3d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30193,7 +29884,7 @@ void REGPARAM2 CPUFUNC(op_e3d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5241;
+		goto endlabel5226;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30206,7 +29897,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5241: ;
+endlabel5226: ;
 }
 /* LSLW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e3d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30215,7 +29906,7 @@ void REGPARAM2 CPUFUNC(op_e3d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5242;
+		goto endlabel5227;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30229,7 +29920,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5242: ;
+endlabel5227: ;
 }
 /* LSLW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e3e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30240,7 +29931,7 @@ void REGPARAM2 CPUFUNC(op_e3e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5243;
+		goto endlabel5228;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30254,7 +29945,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5243: ;
+endlabel5228: ;
 }
 /* LSLW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e3e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30263,7 +29954,7 @@ void REGPARAM2 CPUFUNC(op_e3e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5244;
+		goto endlabel5229;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30276,7 +29967,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5244: ;
+endlabel5229: ;
 }
 /* LSLW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e3f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30287,7 +29978,7 @@ void REGPARAM2 CPUFUNC(op_e3f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5245;
+		goto endlabel5230;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30300,7 +29991,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5245: ;
+endlabel5230: ;
 }
 /* LSLW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e3f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30308,7 +29999,7 @@ void REGPARAM2 CPUFUNC(op_e3f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5246;
+		goto endlabel5231;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30321,7 +30012,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5246: ;
+endlabel5231: ;
 }
 /* LSLW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e3f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30331,7 +30022,7 @@ void REGPARAM2 CPUFUNC(op_e3f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5247;
+		goto endlabel5232;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30344,7 +30035,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5247: ;
+endlabel5232: ;
 }
 /* ROXRW.W (An) */
 void REGPARAM2 CPUFUNC(op_e4d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30353,7 +30044,7 @@ void REGPARAM2 CPUFUNC(op_e4d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5248;
+		goto endlabel5233;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30367,7 +30058,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5248: ;
+endlabel5233: ;
 }
 /* ROXRW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e4d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30376,7 +30067,7 @@ void REGPARAM2 CPUFUNC(op_e4d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5249;
+		goto endlabel5234;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30391,7 +30082,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5249: ;
+endlabel5234: ;
 }
 /* ROXRW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e4e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30402,7 +30093,7 @@ void REGPARAM2 CPUFUNC(op_e4e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5250;
+		goto endlabel5235;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30417,7 +30108,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5250: ;
+endlabel5235: ;
 }
 /* ROXRW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e4e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30426,7 +30117,7 @@ void REGPARAM2 CPUFUNC(op_e4e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5251;
+		goto endlabel5236;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30440,7 +30131,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5251: ;
+endlabel5236: ;
 }
 /* ROXRW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e4f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30451,7 +30142,7 @@ void REGPARAM2 CPUFUNC(op_e4f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5252;
+		goto endlabel5237;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30465,7 +30156,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5252: ;
+endlabel5237: ;
 }
 /* ROXRW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e4f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30473,7 +30164,7 @@ void REGPARAM2 CPUFUNC(op_e4f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5253;
+		goto endlabel5238;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30487,7 +30178,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5253: ;
+endlabel5238: ;
 }
 /* ROXRW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e4f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30497,7 +30188,7 @@ void REGPARAM2 CPUFUNC(op_e4f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5254;
+		goto endlabel5239;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30511,7 +30202,7 @@ SET_CFLG (&regs->ccrflags, carry);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5254: ;
+endlabel5239: ;
 }
 /* ROXLW.W (An) */
 void REGPARAM2 CPUFUNC(op_e5d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30520,7 +30211,7 @@ void REGPARAM2 CPUFUNC(op_e5d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5255;
+		goto endlabel5240;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30534,7 +30225,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5255: ;
+endlabel5240: ;
 }
 /* ROXLW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e5d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30543,7 +30234,7 @@ void REGPARAM2 CPUFUNC(op_e5d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5256;
+		goto endlabel5241;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30558,7 +30249,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5256: ;
+endlabel5241: ;
 }
 /* ROXLW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e5e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30569,7 +30260,7 @@ void REGPARAM2 CPUFUNC(op_e5e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5257;
+		goto endlabel5242;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30584,7 +30275,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5257: ;
+endlabel5242: ;
 }
 /* ROXLW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e5e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30593,7 +30284,7 @@ void REGPARAM2 CPUFUNC(op_e5e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5258;
+		goto endlabel5243;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30607,7 +30298,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5258: ;
+endlabel5243: ;
 }
 /* ROXLW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e5f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30618,7 +30309,7 @@ void REGPARAM2 CPUFUNC(op_e5f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5259;
+		goto endlabel5244;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30632,7 +30323,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5259: ;
+endlabel5244: ;
 }
 /* ROXLW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e5f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30640,7 +30331,7 @@ void REGPARAM2 CPUFUNC(op_e5f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5260;
+		goto endlabel5245;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30654,7 +30345,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5260: ;
+endlabel5245: ;
 }
 /* ROXLW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e5f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30664,7 +30355,7 @@ void REGPARAM2 CPUFUNC(op_e5f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5261;
+		goto endlabel5246;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30678,7 +30369,7 @@ SET_CFLG (&regs->ccrflags, carry >> 15);
 	COPY_CARRY (&regs->ccrflags);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5261: ;
+endlabel5246: ;
 }
 /* RORW.W (An) */
 void REGPARAM2 CPUFUNC(op_e6d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30687,7 +30378,7 @@ void REGPARAM2 CPUFUNC(op_e6d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5262;
+		goto endlabel5247;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30700,7 +30391,7 @@ void REGPARAM2 CPUFUNC(op_e6d0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5262: ;
+endlabel5247: ;
 }
 /* RORW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e6d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30709,7 +30400,7 @@ void REGPARAM2 CPUFUNC(op_e6d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5263;
+		goto endlabel5248;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30723,7 +30414,7 @@ void REGPARAM2 CPUFUNC(op_e6d8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5263: ;
+endlabel5248: ;
 }
 /* RORW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e6e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30734,7 +30425,7 @@ void REGPARAM2 CPUFUNC(op_e6e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5264;
+		goto endlabel5249;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30748,7 +30439,7 @@ void REGPARAM2 CPUFUNC(op_e6e0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5264: ;
+endlabel5249: ;
 }
 /* RORW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e6e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30757,7 +30448,7 @@ void REGPARAM2 CPUFUNC(op_e6e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5265;
+		goto endlabel5250;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30770,7 +30461,7 @@ void REGPARAM2 CPUFUNC(op_e6e8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5265: ;
+endlabel5250: ;
 }
 /* RORW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e6f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30781,7 +30472,7 @@ void REGPARAM2 CPUFUNC(op_e6f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5266;
+		goto endlabel5251;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30794,7 +30485,7 @@ void REGPARAM2 CPUFUNC(op_e6f0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5266: ;
+endlabel5251: ;
 }
 /* RORW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e6f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30802,7 +30493,7 @@ void REGPARAM2 CPUFUNC(op_e6f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5267;
+		goto endlabel5252;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30815,7 +30506,7 @@ void REGPARAM2 CPUFUNC(op_e6f8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5267: ;
+endlabel5252: ;
 }
 /* RORW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e6f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30825,7 +30516,7 @@ void REGPARAM2 CPUFUNC(op_e6f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5268;
+		goto endlabel5253;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30838,7 +30529,7 @@ void REGPARAM2 CPUFUNC(op_e6f9_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5268: ;
+endlabel5253: ;
 }
 /* ROLW.W (An) */
 void REGPARAM2 CPUFUNC(op_e7d0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30847,7 +30538,7 @@ void REGPARAM2 CPUFUNC(op_e7d0_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5269;
+		goto endlabel5254;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30860,7 +30551,7 @@ void REGPARAM2 CPUFUNC(op_e7d0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5269: ;
+endlabel5254: ;
 }
 /* ROLW.W (An)+ */
 void REGPARAM2 CPUFUNC(op_e7d8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30869,7 +30560,7 @@ void REGPARAM2 CPUFUNC(op_e7d8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5270;
+		goto endlabel5255;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) += 2;
@@ -30883,7 +30574,7 @@ void REGPARAM2 CPUFUNC(op_e7d8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5270: ;
+endlabel5255: ;
 }
 /* ROLW.W -(An) */
 void REGPARAM2 CPUFUNC(op_e7e0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30894,7 +30585,7 @@ void REGPARAM2 CPUFUNC(op_e7e0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5271;
+		goto endlabel5256;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	m68k_areg (regs, srcreg) = dataa;
@@ -30908,7 +30599,7 @@ void REGPARAM2 CPUFUNC(op_e7e0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 2);
-endlabel5271: ;
+endlabel5256: ;
 }
 /* ROLW.W (d16,An) */
 void REGPARAM2 CPUFUNC(op_e7e8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30917,7 +30608,7 @@ void REGPARAM2 CPUFUNC(op_e7e8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = m68k_areg (regs, srcreg) + (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5272;
+		goto endlabel5257;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30930,7 +30621,7 @@ void REGPARAM2 CPUFUNC(op_e7e8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5272: ;
+endlabel5257: ;
 }
 /* ROLW.W (d8,An,Xn) */
 void REGPARAM2 CPUFUNC(op_e7f0_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30941,7 +30632,7 @@ void REGPARAM2 CPUFUNC(op_e7f0_6)(uae_u32 opcode, struct regstruct *regs)
 	do_cycles_ce (CYCLE_UNIT / 2 * 2);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5273;
+		goto endlabel5258;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30954,7 +30645,7 @@ void REGPARAM2 CPUFUNC(op_e7f0_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5273: ;
+endlabel5258: ;
 }
 /* ROLW.W (xxx).W */
 void REGPARAM2 CPUFUNC(op_e7f8_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30962,7 +30653,7 @@ void REGPARAM2 CPUFUNC(op_e7f8_6)(uae_u32 opcode, struct regstruct *regs)
 {{	uaecptr dataa = (uae_s32)(uae_s16)get_word_ce_prefetch (regs, 4);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5274;
+		goto endlabel5259;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30975,7 +30666,7 @@ void REGPARAM2 CPUFUNC(op_e7f8_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 4);
-endlabel5274: ;
+endlabel5259: ;
 }
 /* ROLW.W (xxx).L */
 void REGPARAM2 CPUFUNC(op_e7f9_6)(uae_u32 opcode, struct regstruct *regs)
@@ -30985,7 +30676,7 @@ void REGPARAM2 CPUFUNC(op_e7f9_6)(uae_u32 opcode, struct regstruct *regs)
 	dataa |= get_word_ce_prefetch (regs, 6);
 	if (dataa & 1) {
 		exception3 (opcode, m68k_getpc (regs) + 2, dataa);
-		goto endlabel5275;
+		goto endlabel5260;
 	}
 {{	uae_s16 data = get_word_ce (dataa);
 	regs->ir = regs->irc;
@@ -30998,7 +30689,7 @@ void REGPARAM2 CPUFUNC(op_e7f9_6)(uae_u32 opcode, struct regstruct *regs)
 SET_CFLG (&regs->ccrflags, carry >> 15);
 	put_word_ce (dataa,val);
 }}}}}	m68k_incpc (regs, 6);
-endlabel5275: ;
+endlabel5260: ;
 }
 #endif
 

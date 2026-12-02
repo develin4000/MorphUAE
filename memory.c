@@ -1270,6 +1270,13 @@ void memory_reset (void)
    currprefs.bogomem_size = changed_prefs.bogomem_size;
    currprefs.a3000mem_size = changed_prefs.a3000mem_size;
 
+   // Zorro III RAM and the Picasso96 board need a 32-bit address space.
+   // The GUI may switch it on after the CPU tables were first built;
+   // m68k_reset() rebuilds them when the address mask changed.
+
+   if (!changed_prefs.address_space_24)
+      currprefs.address_space_24 = 0;
+
    init_mem_banks ();
    allocate_memory ();
 

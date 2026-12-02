@@ -4,7 +4,7 @@
 #->= Version  : 1.3                        =<-
 #->= File     : Makefile                   =<-
 #->= Author   : Stefan Blixth              =<-
-#->= Compiled : 2026-11-19                 =<-
+#->= Compiled : 2026-12-02                 =<-
 #->=========================================<-
 
 #
@@ -33,7 +33,7 @@ LIB_MACHDEP	= libmachdep.a
 OBJ_THREADDEP	= thread.o
 LIB_THREADDEP	= libthreaddep.a
 
-OBJ_GFXDEP	= morphos-win.o morphos-overlay.o morphos-tinygl.o LEDmcc.o
+OBJ_GFXDEP	= morphos-win.o morphos-overlay.o morphos-tinygl.o morphos-p96.o LEDmcc.o
 LIB_GFXDEP	= libgfxdep.a
 
 OBJ_SOUNDDEP	= sound.o
@@ -57,10 +57,10 @@ LIB_DMS		= libdms.a
 OBJ_CAPS	= caps.o
 LIB_CAPS	= libcaps.a
 
-OBJ_CPUEMU	= cpuemu_0.o cpuemu_5.o cpuemu_6.o fpp.o compstbl.o compemu_macroblocks_ppc.o compemu_compiler_ppc.o compemu_support.o
+OBJ_CPUEMU	= cpuemu_0.o cpuemu_5.o cpuemu_6.o fpp.o softfloat/softfloat.o softfloat/softfloat_fpsp.o compstbl.o compemu_macroblocks_ppc.o compemu_compiler_ppc.o compemu_support.o
 LIB_CPUEMU	= libcpuemu.a
 
-OBJ_MAIN	= main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o blitfunc.o blittable.o cpustbl.o cpudefs.o writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o scsi-none.o debug.o ppc_disasm.o identify.o
+OBJ_MAIN	= main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o blitfunc.o blittable.o cpustbl.o cpudefs.o writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o debug.o ppc_disasm.o identify.o
 
 
 INCDIR		= ./include
@@ -69,15 +69,56 @@ INCDIR		= ./include
 # Platform specific compiler and linker flags 
 #
 
-# For G5-CPUs, we need to use -D_ARCH_PWR4, all others shall have this removed...
-#CFLG_MOS	= -DHAVE_CONFIG_H -DUSE_SAVESTATE -D_ARCH_PWR4 -O2 -noixemul -Wno-unused -Wimplicit-function-declaration
-CFLG_MOS	= -DHAVE_CONFIG_H -DUSE_SAVESTATE -O2 -noixemul -Wno-unused -Wimplicit-function-declaration
+# Two builds from the same sources:
+#   make morphos  -> MorphUAE     generic PowerPC (G3/G4, e5500, ...)
+#   make g5       -> MorphUAE-G5  G5 only: -D_ARCH_PWR4 uses the POWER4
+#                                 instructions (mfocrf, ...) and avoids
+#                                 mcrxr, which the G5 does not have.
+# Both use the same object files, so switching between them rebuilds
+# everything (see the "flavor" target).
+FLAVOR		?= generic
+ifeq ($(FLAVOR),g5)
+CFLG_CPU	= -D_ARCH_PWR4
+BIN_MORPHOS	= $(APPNAME)-G5
+else
+CFLG_CPU	=
+BIN_MORPHOS	= $(APPNAME)
+endif
+
+CFLG_MOS	= -DHAVE_CONFIG_H -DUSE_SAVESTATE -DPICASSO96_SUPPORTED $(CFLG_CPU) -O2 -noixemul -Wno-unused -Wimplicit-function-declaration
 #CPPFLG_MOS	= -DUSEDEBUG -D__AMIGADATE__=\"$(shell date "+%d.%m.%y")\"
 #LFLG_MOS	= -lz -lm -ldebug
 CPPFLG_MOS	= -D__AMIGADATE__=\"$(shell date "+%d.%m.%y")\"
 LFLG_MOS	= -lz -lm
 
-.PHONY:	clean usage
+.PHONY:	clean usage bootrom cpuemu morphos g5 flavor binary
+
+# Running 'make' without arguments shows the usage text
+.DEFAULT_GOAL := usage
+
+#
+# Boot ROM (filesys.asm -> filesys_bootrom.c), needs vasm
+#
+VASM		= vasmm68k_mot
+
+bootrom:
+	$(VASM) -Fbin -m68000 -spaces -quiet -no-opt -o filesys_bootrom.bin filesys.asm
+	od -An -v -w8 -tx1 filesys_bootrom.bin | awk '{ printf " "; for (i = 1; i <= NF; i++) printf "db(0x%s);%s", $$i, (i < NF ? " " : ""); print "" } END { print "" }' > filesys_bootrom.c
+	rm -f filesys_bootrom.bin
+
+# CPU emulation (gencpu.c -> cpuemu_0/5/6.c, cpustbl.c, include/cputbl.h).
+# gencpu is a host tool, so it is built with the native compiler.
+CC_HOST		= gcc
+
+gencpu_host: gencpu.c readcpu.c cpudefs.c missing.c
+	printf '#include <stdio.h>\n#include <stdarg.h>\nvoid write_log (const char *f, ...) { va_list a; va_start (a, f); vfprintf (stderr, f, a); va_end (a); }\n' > gencpu_writelog.c
+	$(CC_HOST) -O1 -w -Iinclude -o gencpu_host gencpu.c readcpu.c cpudefs.c missing.c gencpu_writelog.c
+	rm -f gencpu_writelog.c
+
+cpuemu: gencpu_host
+	./gencpu_host --optimized-flags
+	mv cputbl.h include/cputbl.h
+	rm -f gencpu_host
 
 
 usage:
@@ -85,20 +126,25 @@ usage:
 	@echo "  Application - $(APPNAME)"
 	@echo " +-------------------------------------------------------------------+"
 	@echo " | clean       - Deletes all files in the obj & release-directories. |"
-	@echo " | all         - Make all of the options below                       |"
+	@echo " | all         - Builds both MorphUAE and MorphUAE-G5.               |"
+	@echo " | bootrom     - Builds filesys_bootrom.c from filesys.asm.          |"
+	@echo " | cpuemu      - Regenerates cpuemu_*.c/cpustbl.c/cputbl.h (gencpu). |"
 	@echo " +-------------------------------------------------------------------+"
-	@echo " | morphos     - Compiles a binary for MorphOS.                      |"
+	@echo " | morphos     - Compiles MorphUAE, generic PowerPC (G4, e5500...).  |"
+	@echo " | g5          - Compiles MorphUAE-G5, for G5 CPUs only.             |"
 	@echo " | debug       - Compiles a debug-enabled binary for MorphOS.        |"
 	@echo " +-------------------------------------------------------------------+"
 	@echo ""
 
-all:	morphos morphos_db
+all:	morphos g5
 
 clean:
 	@echo "Cleaning up..."
 	@echo ""
 	rm -f *.a
 	rm -f *.o
+	rm -f softfloat/*.o
+	rm -f .buildflavor
 	@echo ""
 	@echo "Done."
 
@@ -107,12 +153,29 @@ debug: 	$(LIB_MACHDEP) $(LIB_THREADDEP) $(LIB_GFXDEP) $(LIB_SOUNDDEP) $(LIB_JOYD
 	@echo "Debug-enabled MorphOS binary sucessfully built..."
 	@echo ""
 
-morphos: $(LIB_MACHDEP) $(LIB_THREADDEP) $(LIB_GFXDEP) $(LIB_SOUNDDEP) $(LIB_JOYDEP) $(LIB_GUIDEP) $(LIB_OSDEP) $(LIB_KEYMAP) $(LIB_DMS) $(LIB_CAPS) $(LIB_CPUEMU) $(OBJ_MAIN)
+morphos:
+	@$(MAKE) --no-print-directory FLAVOR=generic flavor
+	@$(MAKE) --no-print-directory FLAVOR=generic binary
+
+g5:
+	@$(MAKE) --no-print-directory FLAVOR=g5 flavor
+	@$(MAKE) --no-print-directory FLAVOR=g5 binary
+
+# The objects of the other build are not usable: remove them when the
+# build type changes. .buildflavor holds the type the objects are for.
+flavor:
+	@if [ "`cat .buildflavor 2>/dev/null`" != "$(FLAVOR)" ]; then \
+		echo "Build type is now $(FLAVOR): removing the old object files..."; \
+		rm -f *.a *.o softfloat/*.o; \
+		echo "$(FLAVOR)" > .buildflavor; \
+	fi
+
+binary: $(LIB_MACHDEP) $(LIB_THREADDEP) $(LIB_GFXDEP) $(LIB_SOUNDDEP) $(LIB_JOYDEP) $(LIB_GUIDEP) $(LIB_OSDEP) $(LIB_KEYMAP) $(LIB_DMS) $(LIB_CAPS) $(LIB_CPUEMU) $(OBJ_MAIN)
 	@echo ""
 
-	$(CC_MORPHOS) $(CFLG_MOS) -o $(APPNAME) main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o libmachdep.a libjoydep.a libsounddep.a libgfxdep.a libguidep.a libkeymap.a libdms.a libcaps.a blitfunc.o blittable.o cpustbl.o cpudefs.o libcpuemu.a writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o scsi-none.o debug.o ppc_disasm.o identify.o libthreaddep.a libosdep.a $(LFLG_MOS)
-	$(STRIP_MORPHOS) $(APPNAME)
-	@echo "MorphOS binary sucessfully built..."
+	$(CC_MORPHOS) $(CFLG_MOS) -o $(BIN_MORPHOS) main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o libmachdep.a libjoydep.a libsounddep.a libgfxdep.a libguidep.a libkeymap.a libdms.a libcaps.a blitfunc.o blittable.o cpustbl.o cpudefs.o libcpuemu.a writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o debug.o ppc_disasm.o identify.o libthreaddep.a libosdep.a $(LFLG_MOS)
+	$(STRIP_MORPHOS) $(BIN_MORPHOS)
+	@echo "$(BIN_MORPHOS) ($(FLAVOR)) sucessfully built..."
 	@echo ""
 
 
@@ -199,8 +262,8 @@ cpudefs.o: cpudefs.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 writelog.o: writelog.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
-filesys.o: filesys.c
-	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+filesys.o: filesys.c filesys_bootrom.c
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $< -o $@
 fsdb.o: fsdb.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 fsusage.o: fsusage.c
@@ -214,6 +277,8 @@ fsdb_unix.o: fsdb_unix.c
 hardfile_unix.o: hardfile_unix.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 bsdsocket.o: bsdsocket.c
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+bsdsocket-morphos.o: bsdsocket-morphos.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 scsi-none.o: scsi-none.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
@@ -239,6 +304,10 @@ cpuemu_6.o: cpuemu_6.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 fpp.o: fpp.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+softfloat/softfloat.o: softfloat/softfloat.c
+	$(CC_MORPHOS) -I. $(CFLG_MOS) -w -c $^ -o $@
+softfloat/softfloat_fpsp.o: softfloat/softfloat_fpsp.c
+	$(CC_MORPHOS) -I. $(CFLG_MOS) -w -c $^ -o $@
 compstbl.o: compstbl.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 compemu_macroblocks_ppc.o: compemu_macroblocks_ppc.c
@@ -342,13 +411,16 @@ $(LIB_GFXDEP): $(OBJ_GFXDEP)
 
 
 #$OBJ_GFXDEP
-morphos-win.o: morphos-win.c $(INCDIR)/morphos-overlay.h $(INCDIR)/morphos-tinygl.h
+morphos-win.o: morphos-win.c $(INCDIR)/morphos-overlay.h $(INCDIR)/morphos-tinygl.h $(INCDIR)/morphos-p96.h
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $< -o $@
 
 morphos-overlay.o: morphos-overlay.c $(INCDIR)/morphos-overlay.h
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $< -o $@
 
 morphos-tinygl.o: morphos-tinygl.c $(INCDIR)/morphos-tinygl.h
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $< -o $@
+
+morphos-p96.o: morphos-p96.c $(INCDIR)/morphos-p96.h $(INCDIR)/picasso96.h
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $< -o $@
 
 LEDmcc.o: LEDmcc.c

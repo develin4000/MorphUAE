@@ -886,20 +886,32 @@ static void expamem_map_gfxcard (void)
 static void expamem_init_gfxcard (void)
 {
     expamem_init_clear();
-    expamem_write (0x00, zorroIII);
 
     switch (allocated_gfxmem) {
      case 0x00100000:
+	expamem_write (0x00, zorroIII);
 	expamem_write (0x08, no_shutup | force_z3 | Z3_MEM_1MB);
 	break;
      case 0x00200000:
+	expamem_write (0x00, zorroIII);
 	expamem_write (0x08, no_shutup | force_z3 | Z3_MEM_2MB);
 	break;
      case 0x00400000:
+	expamem_write (0x00, zorroIII);
 	expamem_write (0x08, no_shutup | force_z3 | Z3_MEM_4MB);
 	break;
      case 0x00800000:
+	expamem_write (0x00, zorroIII);
 	expamem_write (0x08, no_shutup | force_z3 | Z3_MEM_8MB);
+	break;
+     /* Larger boards use the extended size table (as in WinUAE) */
+     case 0x01000000:
+	expamem_write (0x00, zorroIII | Z2_MEM_16MB);
+	expamem_write (0x08, no_shutup | force_z3 | ext_size);
+	break;
+     case 0x02000000:
+	expamem_write (0x00, zorroIII | Z2_MEM_32MB);
+	expamem_write (0x08, no_shutup | force_z3 | ext_size);
 	break;
     }
 
@@ -1029,8 +1041,11 @@ void expamem_reset (void)
 	write_log ("Kickstart version is below 1.3!  Disabling autoconfig devices.\n");
 	do_mount = 0;
     }
-    /* No need for filesystem stuff if there aren't any mounted.  */
-    if (nr_units (currprefs.mountinfo) == 0)
+    /* No need for filesystem stuff if there aren't any mounted, unless the
+     * virtual mouse driver (absolute_mouse=mousehack) or the bsdsocket
+     * emulation needs the boot ROM.  */
+    if (nr_units (currprefs.mountinfo) == 0 && currprefs.input_tablet == TABLET_OFF
+	&& !currprefs.socket_emu)
 	do_mount = 0;
 
     if (fastmemory != NULL) {

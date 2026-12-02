@@ -177,6 +177,16 @@ void comp_macroblock_push_set_byte_from_z_flag(uae_u64 regsout, comp_ppc_reg out
 void comp_macroblock_push_or_negative_mask_if_n_flag_set(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg mask_reg);
 void comp_macroblock_push_convert_ccr_to_internal(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg input_reg);
 void comp_macroblock_push_convert_internal_to_ccr(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg input_reg);
+//Operations for comp_macroblock_push_shift_by_register()
+#define COMP_SHIFT_ASL	0
+#define COMP_SHIFT_ASR	1
+#define COMP_SHIFT_LSL	2
+#define COMP_SHIFT_LSR	3
+#define COMP_SHIFT_ROL	4
+#define COMP_SHIFT_ROR	5
+#define COMP_SHIFT_ROXL	6
+#define COMP_SHIFT_ROXR	7
+void comp_macroblock_push_shift_by_register(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_reg, comp_ppc_reg count_reg, int size, int type);
 void comp_macroblock_push_division_32_16bit(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg dividend_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location);
 void comp_macroblock_push_division_32_32bit(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg quotient_reg, comp_ppc_reg remainder_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location);
 void comp_macroblock_push_division_32_32bit_no_remainder(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg quotient_reg, comp_ppc_reg divisor_reg, BOOL signed_division, uae_u32 next_address, uae_u32 next_location);

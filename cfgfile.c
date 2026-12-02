@@ -87,6 +87,9 @@ static const struct cfg_lines opttable[] =
     {"gfx_colour_mode", "" },
     {"immediate_blits", "Perform blits immediately" },
     {"hide_cursor", "Whether to hide host window manager's cursor"},
+    {"magic_mouse", "Amiga pointer follows the host pointer (needs absolute_mouse=mousehack)"},
+    {"magic_mousecursor", "Visible pointer with magic mouse: both, native or host"},
+    {"absolute_mouse", "Absolute mouse driver: none or mousehack"},
     {"show_leds", "LED display" },
     {"keyboard_leds", "Keyboard LEDs" },
     {"sound_output", "" },
@@ -147,6 +150,10 @@ static const char *kbleds[] = { "none", "POWER", "DF0", "DF1", "DF2", "DF3", "HD
 static const char *filtermode1[] = { "no_16", "bilinear_16", "no_32", "bilinear_32", 0 };
 static const char *filtermode2[] = { "0x", "1x", "2x", "3x", "4x", 0 };
 #endif
+
+// Magic mouse / absolute mouse, same keys and values as WinUAE
+static const char *magiccursors[] = { "both", "native", "host", 0 };
+static const char *abspointers[] = { "none", "mousehack", 0 };
 
 static const char *obsolete[] = {
     "accuracy","gfx_opengl","gfx_32bit_blits","32bit_blits",
@@ -499,6 +506,9 @@ void save_options (FILE *f, const struct uae_prefs *p, int type)
     cfgfile_write (f, "ntsc=%s\n", p->ntscmode ? "true" : "false");
     cfgfile_write (f, "hide_cursor=%s\n", p->hide_cursor ? "true" : "false");
     cfgfile_write (f, "show_leds=%s\n", p->leds_on_screen ? "true" : "false");
+    cfgfile_write (f, "magic_mouse=%s\n", (p->input_mouse_untrap & MOUSEUNTRAP_MAGIC) ? "true" : "false");
+    cfgfile_write (f, "magic_mousecursor=%s\n", magiccursors[p->input_magic_mouse_cursor]);
+    cfgfile_write (f, "absolute_mouse=%s\n", abspointers[p->input_tablet]);
     cfgfile_write (f, "keyboard_leds=numlock:%s,capslock:%s,scrolllock:%s\n",
 	kbleds[p->keyboard_leds[0]], kbleds[p->keyboard_leds[1]], kbleds[p->keyboard_leds[2]]);
     if (p->chipset_mask & CSMASK_AGA)
@@ -847,6 +857,25 @@ static int cfgfile_parse_host (struct uae_prefs *p, char *option, char *value)
 
     if    (cfgfile_yesno (option, value, "use_debugger", &p->start_debugger))
 	return 1;
+
+    {
+	int vb;
+	if (cfgfile_yesno (option, value, "magic_mouse", &vb)) {
+	    if (vb)
+		p->input_mouse_untrap |= MOUSEUNTRAP_MAGIC;
+	    else
+		p->input_mouse_untrap &= ~MOUSEUNTRAP_MAGIC;
+	    return 1;
+	}
+    }
+    if    (cfgfile_strval (option, value, "magic_mousecursor", &p->input_magic_mouse_cursor, magiccursors, 0)
+	// WinUAE also has absolute_mouse=tablet (real tablet); treat it as mousehack here
+	|| cfgfile_strval (option, value, "absolute_mouse", &p->input_tablet, abspointers, 1))
+	return 1;
+    if (strcmp (option, "absolute_mouse") == 0 && strcasecmp (value, "tablet") == 0) {
+	p->input_tablet = TABLET_MOUSEHACK;
+	return 1;
+    }
 
     if    (cfgfile_yesno (option, value, "log_illegal_mem", &p->illegal_mem)
 	|| cfgfile_yesno (option, value, "filesys_no_fsdb", &p->filesys_no_uaefsdb)
@@ -2348,6 +2377,9 @@ void default_prefs (struct uae_prefs *p, int type)
     p->collision_level = 2;
     p->leds_on_screen = 0;
     p->hide_cursor = 1;
+    p->input_tablet = TABLET_OFF;
+    p->input_mouse_untrap = MOUSEUNTRAP_NONE;
+    p->input_magic_mouse_cursor = MAGICMOUSE_BOTH;
     p->keyboard_leds_in_use = 0;
     p->keyboard_leds[0] = p->keyboard_leds[1] = p->keyboard_leds[2] = 0;
     p->scsi = 0;

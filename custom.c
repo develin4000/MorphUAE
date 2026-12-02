@@ -52,6 +52,10 @@
 #include "hrtimer.h"
 #include "sleep.h"
 
+#ifdef BSDSOCKET
+extern volatile int bsd_int_requested;	/* bsdsocket.c */
+#endif
+
 static void uae_abort (const char *format,...)
 {
     va_list parms;
@@ -1922,7 +1926,7 @@ static void decide_sprites (unsigned int hpos)
 	unsigned int j;
 	unsigned int bestp;
 
-	if (!((debug_sprite_mask) & (1 << i)))
+	if (!((debug_sprite_mask & magic_sprite_mask) & (1 << i)))
 	    continue;
 
 	if (! spr[i].armed || hw_xp <= last_sprite_point || hw_xp > point)
@@ -4435,6 +4439,13 @@ void hsync_handler (void)
 	set_uae_int_flag ();
 	INTREQ (0x8000 | 0x0008);
     }
+#ifdef BSDSOCKET
+    /* bsdsocket emulation: a request completed in the network process */
+    if (bsd_int_requested) {
+	bsd_int_requested = 0;
+	INTREQ (0x8000 | 0x2000);
+    }
+#endif
 
     /* See if there's a chance of a copper wait ending this line.  */
     cop_state.hpos = 0;

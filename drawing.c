@@ -192,6 +192,53 @@ int coord_native_to_amiga_y (int y)
     return native2amiga_line_map[y] + thisframe_y_adjust - minfirstline;
 }
 
+/* Magic mouse helpers.  Native framebuffer position -> Amiga hires x and
+ * non-interlaced y, with range checks.  Returns 0 when no Amiga line is
+ * displayed at or below that native line. */
+int coord_native_to_amiga_checked (int x, int y, int *ax, int *ay)
+{
+    int i;
+
+    if (!native2amiga_line_map || gfxvidinfo.height <= 0 || gfxvidinfo.width <= 0)
+	return 0;
+    if (x < 0)
+	x = 0;
+    if (x >= gfxvidinfo.width)
+	x = gfxvidinfo.width - 1;
+    if (y < 0)
+	y = 0;
+    if (y >= gfxvidinfo.height)
+	y = gfxvidinfo.height - 1;
+    for (i = y; i < gfxvidinfo.height && native2amiga_line_map[i] < 0; i++);
+    if (i >= gfxvidinfo.height)
+	return 0;
+    *ax = coord_native_to_amiga_x (x);
+    *ay = coord_native_to_amiga_y (i);
+    return 1;
+}
+
+/* Inverse of coord_native_to_amiga_x */
+int coord_amiga_to_native_x (int x)
+{
+    x -= 2 * DISPLAY_LEFT_SHIFT - 2 * DIW_DDF_OFFSET;
+    x >>= (1 - lores_shift);
+    return x - visible_left_border;
+}
+
+/* Inverse of coord_native_to_amiga_y: first native line showing Amiga line y */
+int coord_amiga_to_native_y (int y)
+{
+    int i;
+
+    if (!native2amiga_line_map)
+	return 0;
+    for (i = 0; i < gfxvidinfo.height; i++) {
+	if (native2amiga_line_map[i] >= 0 && coord_native_to_amiga_y (i) >= y)
+	    return i;
+    }
+    return gfxvidinfo.height > 0 ? gfxvidinfo.height - 1 : 0;
+}
+
 STATIC_INLINE int res_shift_from_window (int x)
 {
     if (res_shift >= 0)
@@ -1933,8 +1980,8 @@ void vsync_handle_redraw (int long_frame, int lof_changed)
       savestate_capture (0);
 
       count_frame ();
-//
-      //check_picasso ();
+
+      check_picasso ();
 
       if (check_prefs_changed_gfx ())
       {

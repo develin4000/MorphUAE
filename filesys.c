@@ -44,6 +44,7 @@
 #include "zfile.h"
 #include "gui.h"
 #include "savestate.h"
+#include "inputdevice.h"
 
 #ifdef TARGET_AMIGAOS
 # include <dos/dos.h>
@@ -4212,6 +4213,14 @@ static uae_u32 REGPARAM2 filesys_dev_storeinfo (TrapContext *context)
     return type;
 }
 
+/* Virtual mouse driver (magic mouse / absolute_mouse) hook, called by the
+ * "UAE mouse driver" task in filesys.asm. D1 = mode, see input_mousehack_status. */
+static uae_u32 REGPARAM2 mousehack_done (TrapContext *context)
+{
+    int mode = m68k_dreg (&context->regs, 1);
+    return input_mousehack_status (mode, m68k_dreg (&context->regs, 0), m68k_dreg (&context->regs, 2));
+}
+
 void filesys_install (void)
 {
     uaecptr loop;
@@ -4246,6 +4255,10 @@ void filesys_install (void)
     calltrap (deftrap2 (filesys_handler, 0, "filesys_handler"));
     dw (RTS);
 
+    org (RTAREA_BASE + 0xFF38);
+    calltrap (deftrap2 (mousehack_done, 0, "mousehack_done"));
+    dw (RTS);
+
     org (RTAREA_BASE + 0xFF40);
     calltrap (deftrap2 (startup_handler, 0, "startup_handler"));
     dw (RTS);
@@ -4259,7 +4272,10 @@ void filesys_install (void)
 
 void filesys_install_code (void)
 {
+    uae_u32 bootrom, off;
+
     align(4);
+    bootrom = here ();
 
     /* The last offset comes from the code itself, look for it near the top. */
     EXPANSION_bootcode = here () + 8 + 0x1c + 4;
@@ -4267,5 +4283,11 @@ void filesys_install_code (void)
     filesys_initcode = here () + 8 + 0x30 + 4;
 
     #include "filesys_bootrom.c"
+
+    /* Header slot 7 (bootrom + 0x24) holds the offset of the virtual mouse
+     * driver data block, relative to "start" (bootrom + 8). */
+    off = bootrom - RTAREA_BASE + 0x24;
+    input_mousehack_set_default (bootrom + 8 +
+	((rtarea[off] << 24) | (rtarea[off + 1] << 16) | (rtarea[off + 2] << 8) | rtarea[off + 3]));
 }
 

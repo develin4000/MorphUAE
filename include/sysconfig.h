@@ -485,3 +485,7 @@
 /* Define to empty if the keyword `volatile' does not work. Warning: valid
    code using `volatile' can become incorrect without. Disable with care. */
 /* #undef volatile */
+
+/* bsdsocket.library emulation on top of the host TCP/IP stack
+ * (bsdsocket.c + bsdsocket-morphos.c) */
+#define BSDSOCKET 1

@@ -220,6 +220,7 @@ struct comp_compiler_mb_division_two_reg_opcode
 	comp_ppc_reg dividend_reg;			//Mapped dividend register
 	comp_ppc_reg temp_reg1;				//Mapped temporary#1 register
 	comp_ppc_reg temp_reg2;				//Mapped temporary#2 register
+	comp_ppc_reg temp_reg3;				//Mapped temporary#3 register
 	BOOL signed_division;				//If TRUE then this division is a signed operation, unsigned otherwise
 };
 
@@ -258,6 +259,20 @@ struct comp_compiler_mb_check_word_in_memory
 
 
 //Union of all macroblock descriptor structures
+//Structure for shifting/rotating a register by a register count (ASL..ROXR Dx,Dy)
+struct comp_compiler_mb_shift_by_register
+{
+	struct comp_compiler_mb mb;			//Default macroblock descriptor
+	comp_ppc_reg dest_reg;				//Mapped destination (operand) register
+	comp_ppc_reg count_reg;				//Mapped count register
+	comp_ppc_reg temp_count;			//Mapped temporary registers
+	comp_ppc_reg temp1;
+	comp_ppc_reg temp2;
+	comp_ppc_reg temp3;
+	int size;							//Operand size: 1, 2 or 4
+	int type;							//COMP_SHIFT_... operation
+};
+
 union comp_compiler_mb_union
 {
 	struct comp_compiler_mb base;
@@ -285,4 +300,5 @@ union comp_compiler_mb_union
 	struct comp_compiler_mb_division_three_reg_opcode division_three_reg_opcode;
 	struct comp_compiler_mb_division_64_bit_opcode division_64_bit_opcode;
 	struct comp_compiler_mb_check_word_in_memory check_word_in_memory;
+	struct comp_compiler_mb_shift_by_register shift_by_register;
 };

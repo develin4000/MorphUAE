@@ -13,6 +13,11 @@
 ; 2006.03.04 Mousehack code integrated (TW)
 ; 2006.18.07 FileSystem.resource find routine access fault fixed (TW)
 ; 2007.03.30 mousehack do not start multiple times anymore (TW)
+; 2026.11.26 WinUAE style virtual mouse driver (magic mouse / absolute_mouse)
+;            host data block "mhdata"
+; 2026.12.01 driver task started from setup_exter (also without mounted
+;            drives), only when the magic mouse is enabled; it looks up
+;            intuition/graphics instead of keeping them open
 
 AllocMem = -198
 FreeMem = -210
@@ -46,7 +51,7 @@ start:
 	dc.l setup_exter-start
 
 	dc.l p96vsyncfix1-start
-	dc.l mousehack_x-start
+	dc.l mhdata-start
 
 bootcode:
 	lea.l doslibname(pc),a1
@@ -239,6 +244,9 @@ setup_exter:
 	move.w #$0214,8(a1)
 	moveq.l #3,d0
 	jsr -168(a6) ; AddIntServer
+	; start the virtual mouse driver like WinUAE does, so it also runs
+	; without mounted drives (the task waits for input.device itself)
+	bsr.w mousehack_start
 	movem.l (sp)+,d0-d1/a0-a1
 	rts
 
@@ -609,7 +617,9 @@ filesys_mainloop:
 	moveq.l #0,d0
 	jsr (a0)
 
-	bsr.w mousehack_init
+	; normally already started from setup_exter, this is a fallback
+	; (mode 8 only says yes once per boot)
+	bsr.w mousehack_start
 	bra.w FSML_Reply
 
 	; We abuse some of the fields of the message we get. Offset 0 is
@@ -621,8 +631,6 @@ filesys_mainloop:
 	; processing by now, so it's safe to reply to it.
 
 FSML_loop:
-	bsr.w mousehack_init
-
 	move.l a5,a0
 	jsr -384(a6) ; WaitPort
 
@@ -870,17 +878,22 @@ createtask:
 	move.l 4,a6
 	move.l a0,d2
 	move.l a1,d3
-	move.l #92+2048,d0
+	; 8K stack: input handlers can run on the stack of a task that
+	; sends input events, 2K was too small for Kickstart 2.x/3.1
+	move.l #92+8192,d0
 	move.l #65536+1,d1
 	jsr AllocMem(a6)
 	tst.l d0
 	beq .f
 	move.l d0,a2
 	move.b #1,8(a2) ;NT_TASK
+	move.b #20,9(a2) ;priority
 	move.l d2,10(a2)
+	lea 74(a2),a0 ;tc_MemEntry
+	bsr.w newlist
 	lea 92(a2),a3
 	move.l a3,58(a2)
-	lea 2048(a3),a3
+	lea 8192(a3),a3
 	move.l a3,62(a2)
 	move.l a3,54(a2)
 	move.l a2,a1
@@ -890,92 +903,181 @@ createtask:
 .f	movem.l (sp)+,d2/d3/a2/a3/a6
 	rts
 
-mousehack_e: dc.w 0
-mousehack_x: dc.w 0
-mousehack_y: dc.w 0
+; mousehack / magic mouse virtual mouse driver (from WinUAE filesys.asm)
+;
+; Host (inputdevice.c) writes absolute pointer data into mhdata and bumps
+; MH_CNT. A VBlank interrupt notices the change and signals the task, which
+; sends an IECLASS_POINTERPOS event through input.device.
+; Native side is reached through trap $FF38, mode in d1:
+;  0 = driver active, 2 = alive (from VBlank), 5 = data block address in d0,
+;  6 = IntuitionBase in d2, 7 = GfxBase in d2,
+;  8 = may the driver task be started (returns 1 once per boot)
+
+MH_E = 0
+MH_CNT = 2
+MH_BUTTONBITS = 34
+MH_ABSX = 40
+MH_ABSY = 42
+MH_DATA_SIZE = 44
+
+MH_MOUSEHACK = 0
+MH_ACTIVE = 7
 
 MH_INT = 0
 MH_FOO = (MH_INT+22)
-MH_IEV = (MH_FOO+16)
+MH_FOO_CNT = 0
+MH_FOO_TASK = 8
+MH_FOO_MASK = 12
+MH_FOO_EXECBASE = 16
+MH_FOO_INTBASE = 20
+MH_FOO_GFXBASE = 24
+MH_FOO_DELAY = 28
+MH_FOO_ALIVE = 48
+MH_FOO_SIZE = 56
+MH_IEV = (MH_FOO+MH_FOO_SIZE)
 MH_IO = (MH_IEV+22)
 MH_TM = (MH_IO+4)
-MH_END = (MH_TM+4)
+MH_DATAPTR = (MH_TM+4)
+MH_END = (MH_DATAPTR+4)
+
+	cnop 0,4
+mhdata:	dcb.b MH_DATA_SIZE,0
+
+; start the driver task if the host wants it (magic mouse on) and it
+; is not running yet (trap mode 8 says yes only once per boot)
+mousehack_start:
+	movem.l d0-d1/a0-a1,-(sp)
+	moveq #8,d1
+	bsr.w mhtrap
+	tst.l d0
+	beq.s .no
+	bsr.w mousehack_init
+.no	movem.l (sp)+,d0-d1/a0-a1
+	rts
 
 mousehack_init:
-	move.l a0,-(sp)
-	tst.b 157(a3)
-	bne.s .no
-	lea mousehack_e(pc),a0
-	cmp.b #1,(a0)
-	bne.s .no
+	movem.l d0-d1/a0-a1,-(sp)
 	lea mhname(pc),a0
 	lea mousehack_task(pc),a1
-	bsr createtask
-	st 157(a3)
-	;tell native side that mousehack is active
+	bsr.w createtask
+	movem.l (sp)+,d0-d1/a0-a1
+	rts
+
+; find a library in ExecBase->LibList without opening it. The driver
+; must not keep intuition/graphics open: the AmigaOS 3.2 ROM update
+; (LoadModule ROMUPDATE on Kickstart 3.1) replaces them while booting,
+; and an open count makes that fail (ERROR_INVALID_RESIDENT_LIBRARY,
+; then alert 87000000).  a1 = name, returns d0 = library base or 0
+mhfindlib:
+	jsr -$0084(a6) ;Forbid
+	lea 378(a6),a0 ;LibList
+	jsr -$114(a6) ;FindName
+	move.l d0,-(sp)
+	jsr -$008a(a6) ;Permit
+	move.l (sp)+,d0
+	rts
+
+; native side trap, d1 = mode
+mhtrap:
+	move.l a0,-(sp)
+	move.l d0,-(sp)
 	move.w #$FF38,d0
 	bsr.w getrtbase
+	move.l (sp)+,d0
 	jsr (a0)
-.no	move.l (sp)+,a0
+	move.l (sp)+,a0
+	rts
+
+; a0 = device name, returns d0 = opened IORequest or 0
+mhopendev:
+	movem.l d2/a2,-(sp)
+	move.l a0,a2
+	bsr.w createport
+	tst.l d0
+	beq.s .f
+	bsr.w createio
+	move.l d0,d2
+	beq.s .f
+	move.l d0,a1
+	move.l a2,a0
+	moveq #0,d0
+	moveq #0,d1
+	jsr -$01bc(a6) ;OpenDevice
+	tst.l d0
+	beq.s .ok
+	moveq #0,d2
+.ok	move.l d2,d0
+.f	movem.l (sp)+,d2/a2
+	rts
+
+mhdoio:
+	sub.w #24,sp
+	clr.l (a2)
+	clr.l 14(a2)
+	clr.l 18(a2)
+	move.l a2,a0
+	move.l sp,a1
+	moveq #24/4-1,d0
+.mhdoioc
+	move.l (a0)+,(a1)+
+	dbf d0,.mhdoioc
+	cmp.w #36,20(a6)
+	bcc.s .mhdoio36
+	move.l MH_TM(a5),a1
+	move.w #10,28(a1) ;TR_GETSYSTIME
+	move.b #1,30(a1) ;IOF_QUICK
+	jsr -$01c8(a6) ;DoIO
+	move.l MH_TM(a5),a1
+	move.l 32(a1),14(sp)
+	move.l 36(a1),18(sp)
+.mhdoio36
+	move.l MH_IO(a5),a1
+	move.w #11,28(a1) ;IND_WRITEEVENT
+	move.l #22,36(a1) ;sizeof(struct InputEvent)
+	move.b #1,30(a1) ;IOF_QUICK
+	move.l sp,40(a1)
+	jsr -$01c8(a6) ;DoIO
+	add.w #24,sp
 	rts
 
 mousehack_task:
-	move.l 4,a6
+	move.l 4.w,a6
 
 	moveq #-1,d0
 	jsr -$014a(a6) ;AllocSignal
-	moveq #0,d2
-	bset d0,d2
+	moveq #0,d6
+	bset d0,d6
 
 	sub.l a1,a1
 	jsr -$0126(a6) ;FindTask
-	move.l d0,a4
+	move.l d0,a2
 
 	moveq #20,d0
-	move.l a4,a1
+	move.l a2,a1
 	jsr -$012c(a6) ;SetTaskPri
-
-	moveq #0,d0
-	lea intlibname(pc),a1
-	jsr -$0228(a6)
-	move.l d0,d7
 
 	moveq #0,d0
 	move.w #MH_END,d0
 	move.l #65536+1,d1
 	jsr AllocMem(a6)
+	tst.l d0
+	beq.w mhend
 	move.l d0,a5
 
-	bsr.w createport
-	bsr.w createio
-	move.l d0,MH_IO(a5)
-	beq .f
-	move.l d0,a1
-	lea inp_dev(pc),a0
-	moveq #0,d0
-	moveq #0,d1
-	jsr -$01bc(a6) ;OpenDevice
-	tst.l d0
-	bne .f
-
-	bsr.w createport
-	bsr.w createio
-	move.l d0,MH_TM(a5)
-	beq .f
-	move.l d0,a1
-	lea tim_dev(pc),a0
-	moveq #0,d0
-	moveq #0,d1
-	jsr -$01bc(a6) ;OpenDevice
-	tst.l d0
-	bne .f
+	lea mhdata(pc),a4
+	move.l a4,MH_DATAPTR(a5)
 
 	lea MH_FOO(a5),a3
-	move.l a4,12(a3);task
-	move.l d2,8(a3) ;sigmask
+	move.l a6,MH_FOO_EXECBASE(a3)
+	move.l a2,MH_FOO_TASK(a3)
+	move.l d6,MH_FOO_MASK(a3)
 	moveq #-1,d0
-	move.l d0,(a3)	;mx
-	move.l d0,4(a3)	;my
+	move.w d0,MH_FOO_CNT(a3)
+
+	; send data structure address
+	moveq #5,d1
+	move.l a4,d0
+	bsr.w mhtrap
 
 	lea MH_INT(a5),a1
 	move.b #2,8(a1) ;NT_INTERRUPT
@@ -984,81 +1086,212 @@ mousehack_task:
 	move.l a0,10(a1)
 	lea mousehackint(pc),a0
 	move.l a0,18(a1)
-	move.l a3,14(a1)
+	move.l a5,14(a1)
 	moveq #5,d0 ;INTB_VERTB
-	jsr -$00a8(a6)
-	bra.s mhloop
-.f	rts
+	jsr -$00a8(a6) ;AddIntServer
 
-mhloop
-	move.l d2,d0
+mhloop:
+	move.l d6,d0
 	jsr -$013e(a6) ;Wait
 
-	move.l MH_IO(a5),a1
+	; libraries and devices do not exist yet when we are started
+	; from the diag entry, poll for them every 10 signals
+	subq.l #1,MH_FOO_DELAY(a3)
+	bpl.s .delay1
+	moveq #10,d0
+	move.l d0,MH_FOO_DELAY(a3)
+.delay1
+
+	tst.l MH_FOO_INTBASE(a3)
+	bne.s .intyes
+	tst.l MH_FOO_DELAY(a3)
+	bne.s mhloop
+	lea intlibname(pc),a1
+	bsr.w mhfindlib
+	move.l d0,MH_FOO_INTBASE(a3)
+	beq.s mhloop
+	move.l d0,d2
+	moveq #6,d1
+	bsr.w mhtrap
+.intyes
+	tst.l MH_FOO_GFXBASE(a3)
+	bne.s .gfxyes
+	tst.l MH_FOO_DELAY(a3)
+	bne.s mhloop
+	lea gfxlibname(pc),a1
+	bsr.w mhfindlib
+	move.l d0,MH_FOO_GFXBASE(a3)
+	beq.w mhloop
+	move.l d0,d2
+	moveq #7,d1
+	bsr.w mhtrap
+.gfxyes
+
+	tst.l MH_IO(a5)
+	bne.s .yesio
+	tst.l MH_FOO_DELAY(a3)
+	bne.w mhloop
+	jsr -$0084(a6) ;Forbid
+	lea 350(a6),a0 ;DeviceList
+	lea inp_dev(pc),a1
+	jsr -$114(a6) ;FindName
+	move.l d0,d2
+	jsr -$008a(a6) ;Permit
+	tst.l d2
+	beq.w mhloop
+	lea inp_dev(pc),a0
+	bsr.w mhopendev
+	move.l d0,MH_IO(a5)
+	beq.w mhend
+	bra.w mhloop
+.yesio
+	tst.l MH_TM(a5)
+	bne.s .yestim
+	tst.l MH_FOO_DELAY(a3)
+	bne.w mhloop
+	jsr -$0084(a6) ;Forbid
+	lea 350(a6),a0 ;DeviceList
+	lea tim_dev(pc),a1
+	jsr -$114(a6) ;FindName
+	move.l d0,d2
+	jsr -$008a(a6) ;Permit
+	tst.l d2
+	beq.w mhloop
+	lea tim_dev(pc),a0
+	bsr.w mhopendev
+	move.l d0,MH_TM(a5)
+	beq.w mhend
+
+	;tell native side that mousehack is now active
+	moveq #0,d1
+	bsr.w mhtrap
+	bra.w mhloop
+.yestim
+
 	lea MH_IEV(a5),a2
-	move.w #11,28(a1) ;IND_WRITEEVENT
-	move.l #22,36(a1) ;sizeof(struct InputEvent)
-	move.l a2,40(a1)
-	move.b #1,30(a1) ;IOF_QUICK
 
-	move.b #4,4(a2) ;IECLASS_POINTERPOS
-	clr.b 5(a2) ;ie_SubClass
+	move.b MH_E(a4),d0
+	btst #MH_MOUSEHACK,d0
+	beq.w mhloop
+
+	; mousehack mode
+
+	; look intuition.library up again: the AmigaOS 3.2 ROM update
+	; replaces the ROM version during boot
+	lea intlibname(pc),a1
+	bsr.w mhfindlib
+	tst.l d0
+	beq.w mhloop
+	cmp.l MH_FOO_INTBASE(a3),d0
+	beq.s .intsame
+	move.l d0,MH_FOO_INTBASE(a3)
+	move.l d0,d2
+	moveq #6,d1
+	bsr.w mhtrap
+.intsame
+	move.l MH_FOO_INTBASE(a3),a0
+
+	move.w MH_ABSX(a4),d0
+	move.w 34+14(a0),d1 ;ViewLord.DxOffset
+	add.w d1,d1
+	sub.w d1,d0
+	bpl.s .xn
+	moveq #0,d0
+.xn
+	move.w d0,10(a2)	;ie_xy/X
+
+	move.w MH_ABSY(a4),d0
+	move.w 34+12(a0),d1 ;ViewLord.DyOffset
+	add.w d1,d1
+	sub.w d1,d0
+	bpl.s .yn
+	moveq #0,d0
+.yn
+	move.w d0,12(a2)	;ie_xy/Y
+
+	move.w #$0400,4(a2) ;IECLASS_POINTERPOS
 	clr.w 6(a2) ;ie_Code
-	clr.w 8(a2) ;ie_Qualifier
 
-	move.l d7,a0 ;intbase
+	bsr.w buttonstoqual
+	cmp.w #36,20(a6)
+	bcs.s .mhvpre36
+	move.l a6,-(sp)
+	move.l MH_IO(a5),a6
+	move.l 20(a6),a6
+	jsr -$2a(a6) ;PeekQualifier
+	move.l (sp)+,a6
+	and.w #$7fff,d0
+	or.w d0,8(a2) ;ie_Qualifier
+.mhvpre36
 
-	move.l MH_FOO+0(a5),d0
-	move.w 34+14(a0),d1
-	add.w d1,d1
-	sub.w d1,d0
-	move.w d0,10(a2)
-
-	move.l MH_FOO+4(a5),d0
-	move.w 34+12(a0),d1
-	add.w d1,d1
-	sub.w d1,d0
-	ext.l d0
-	move.w d0,12(a2)
-
-	move.l MH_TM(a5),a1
-	move.w #10,28(a1) ;TR_GETSYSTIME
-	move.b #1,30(a1) ;IOF_QUICK
-	jsr -$01c8(a6) ;DoIO
-	move.l MH_TM(a5),a1
-	move.l 32(a1),14(a2)
-	move.l 36(a1),18(a2)
-
-	move.l MH_IO(a5),a1
-	jsr -$01c8(a6) ;DoIO
+	bsr.w mhdoio
 
 	bra.w mhloop
 
+mhend
+	rts
+
+buttonstoqual:
+	;IEQUALIFIER_MIDBUTTON=0x1000/IEQUALIFIER_RBUTTON=0x2000/IEQUALIFIER_LEFTBUTTON=0x4000
+	move.l MH_BUTTONBITS(a4),d1
+	moveq #0,d0
+	btst #0,d1
+	beq.s .btq1
+	bset #14,d0
+.btq1:
+	btst #1,d1
+	beq.s .btq2
+	bset #13,d0
+.btq2:
+	btst #2,d1
+	beq.s .btq3
+	bset #12,d0
+.btq3:
+	move.w d0,8(a2) ;ie_Qualifier
+	rts
+
+; VBlank interrupt server, a1 = driver data
 mousehackint:
-	move.w mousehack_x(pc),d0
-	ext.l d0
-	move.w mousehack_y(pc),d1
-	ext.l d1
-	cmp.l (a1),d0
-	bne .l1
-	cmp.l 4(a1),d1
-	beq .l2
-.l1 move.l d1,4(a1)
-	move.l d0,(a1)
-	move.l 8(a1),d0
-	move.l 12(a1),a1
-	move.l 4.w,a6
+	move.l MH_DATAPTR(a1),a0
+	btst #MH_ACTIVE,MH_E(a0)
+	beq.s .l3
+	tst.l MH_IO(a1)
+	beq.s .l1
+	tst.l MH_TM(a1)
+	beq.s .l1
+	move.w MH_CNT(a0),d0
+	cmp.w MH_FOO+MH_FOO_CNT(a1),d0
+	beq.s .l2
+	move.w d0,MH_FOO+MH_FOO_CNT(a1)
+.l1
+	move.l a1,-(sp)
+	move.l MH_FOO+MH_FOO_EXECBASE(a1),a6
+	move.l MH_FOO+MH_FOO_MASK(a1),d0
+	move.l MH_FOO+MH_FOO_TASK(a1),a1
 	jsr -$0144(a6) ; Signal
-.l2 lea $dff000,a0
+	move.l (sp)+,a1
+.l2
+	subq.w #1,MH_FOO+MH_FOO_ALIVE(a1)
+	bpl.s .l3
+	move.w #50,MH_FOO+MH_FOO_ALIVE(a1)
+	; tell native side that the driver is still alive
+	moveq #2,d1
+	move.w #$FF38,d0
+	bsr.w getrtbase
+	jsr (a0)
+.l3
+	lea $dff000,a0
 	moveq #0,d0
 	rts
 
 inp_dev: dc.b 'input.device',0
 tim_dev: dc.b 'timer.device',0
-mhname: dc.b 'UAE mouse hack',0
+mhname: dc.b 'UAE mouse driver',0
 exter_name: dc.b 'UAE filesystem',0
 doslibname: dc.b 'dos.library',0
 intlibname: dc.b 'intuition.library',0
+gfxlibname: dc.b 'graphics.library',0
 explibname: dc.b 'expansion.library',0
 fsresname: dc.b 'FileSystem.resource',0
+	cnop 0,2
 	END

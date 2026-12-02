@@ -519,49 +519,446 @@ void read_inputdevice_config (struct uae_prefs *pr, const char *option, const ch
     free (custom);
 }
 
-static int ievent_alive = 0;
-static int lastmx, lastmy;
+/*
+ * Magic mouse / virtual mouse driver ("mousehack"), ported from WinUAE.
+ *
+ * absolute_mouse=mousehack: the "UAE mouse driver" task in the filesys boot
+ * ROM (filesys.asm) injects IECLASS_POINTERPOS events, so the Amiga pointer
+ * sits exactly under the host pointer.  The host writes the wanted position
+ * into a small data block inside the boot ROM (rtarea) and bumps a counter;
+ * a VBlank interrupt on the Amiga side picks it up.
+ *
+ * magic_mouse=true without the driver: "mouse edge" detection.  When the
+ * Amiga pointer is stuck at a screen edge while the host mouse keeps pushing
+ * in that direction, the host pointer is moved out of the window there.
+ */
+
+static int mouseedge_alive, mousehack_alive_cnt;
+static int lastmx = -1, lastmy = -1;
+static uaecptr magicmouse_ibase, magicmouse_gfxbase;
+static uae_u8 *mousehack_address;
+static uae_u8 *mousehack_default_address;
+static int mousehack_enabled;
+static int mousehack_running;
+static int mousehack_started;	/* driver task started this boot */
+
+static int mouseedge_x, mouseedge_y, mouseedge_time;
+static int mouseedge_mxd, mouseedge_myd;
+uae_u8 magic_sprite_mask = 0xff;
+
+#define MOUSEEDGE_RANGE 100
+#define MOUSEEDGE_TIME 2
+
+#define MH_E 0
+#define MH_CNT 2
+#define MH_BUTTONBITS 34
+#define MH_INPROXIMITY 38
+#define MH_ABSX 40
+#define MH_ABSY 42
+#define MH_END 44
 
 int mousehack_alive (void)
 {
-    return ievent_alive > 0;
+    return mousehack_alive_cnt > 0 ? mousehack_alive_cnt : 0;
 }
 
-static void mousehack_enable (void)
+/* Kept for the old call sites in the platform code. */
+int mousehack_allowed (void)
 {
- /* Internal mousehack depends on filesys boot-rom */
-    if (!mousehack_allowed ())
+    return currprefs.input_tablet == TABLET_MOUSEHACK;
+}
+
+static uaecptr get_base (const char *name)
+{
+    uaecptr v = get_long (4);
+
+    if (!valid_address (v, 400))
+	return 0;
+    v += 378; /* LibList */
+    while ((v = get_long (v))) {
+	uae_u32 v2;
+	if (!valid_address (v, 32))
+	    goto fail;
+	v2 = get_long (v + 10); /* ln_Name */
+	if (!valid_address (v2, 20))
+	    goto fail;
+	if (!memcmp (get_real_address (v2), name, strlen (name) + 1)) {
+	    write_log ("get_base('%s')=%08x\n", name, v);
+	    return v;
+	}
+    }
+    return 0;
+fail:
+    write_log ("get_base('%s') failed, invalid library list\n", name);
+    return 0xffffffff;
+}
+
+static uaecptr get_intuitionbase (void)
+{
+    if (magicmouse_ibase == 0xffffffff)
+	return 0;
+    if (!magicmouse_ibase)
+	magicmouse_ibase = get_base ("intuition.library");
+    return magicmouse_ibase == 0xffffffff ? 0 : magicmouse_ibase;
+}
+
+int inputdevice_is_tablet (void)
+{
+    if (currprefs.input_tablet == TABLET_OFF)
+	return 0;
+    return -1; /* mousehack only, no real tablet support on this host */
+}
+
+/* True when the virtual mouse driver positions the Amiga pointer. */
+int inputdevice_mousehack_active (void)
+{
+    return currprefs.input_tablet == TABLET_MOUSEHACK && mousehack_alive ();
+}
+
+/* True when the host pointer should stay visible over the Amiga display. */
+int inputdevice_magicmouse_hostcursor (void)
+{
+    if (!(currprefs.input_mouse_untrap & MOUSEUNTRAP_MAGIC) || !inputdevice_mousehack_active ())
+	return 0;
+    return currprefs.input_magic_mouse_cursor != MAGICMOUSE_NATIVE_ONLY;
+}
+
+/* Where the boot ROM keeps the driver data block (filesys.c).  Known up
+ * front so the driver keeps working after a savestate restore, when the
+ * Amiga side task does not announce itself again. */
+void input_mousehack_set_default (uae_u32 addr)
+{
+    if (addr >= RTAREA_BASE && addr + MH_END <= RTAREA_BASE + 0x10000)
+	mousehack_default_address = rtarea + (addr - RTAREA_BASE);
+}
+
+static void mousehack_reset (void)
+{
+    mousehack_alive_cnt = 0;
+    if (mousehack_address)
+	mousehack_address[MH_E] = 0;
+    /* Nothing reads the block until the boot ROM task has started, so it is
+     * safe to arm it straight away. */
+    mousehack_address = mousehack_default_address;
+    mousehack_enabled = 0;
+    mousehack_running = 0;
+    mousehack_started = 0;
+    magic_sprite_mask = 0xff;
+}
+
+static int mousehack_enable (void)
+{
+    int mode;
+
+    if (currprefs.input_tablet == TABLET_OFF)
+	return 0;
+    if (mousehack_address && mousehack_enabled)
+	return 1;
+    mode = 0x80 | 1; /* MH_ACTIVE | MH_MOUSEHACK */
+    if (mousehack_address) {
+	write_log ("Mouse driver enabled (mousehack)\n");
+	mousehack_address[MH_E] = mode | (mousehack_running ? 0x40 : 0);
+	mousehack_enabled = 1;
+    }
+    return 1;
+}
+
+static void mousehack_disable (void)
+{
+    if (mousehack_address)
+	mousehack_address[MH_E] &= 0x40; /* keep "running" bit, drop active/mode */
+    mousehack_enabled = 0;
+    mousehack_alive_cnt = 0;
+}
+
+static void mousehack_wakeup (void)
+{
+    if (mousehack_alive_cnt == 0)
+	mousehack_alive_cnt = -100;
+    else if (mousehack_alive_cnt > 0)
+	mousehack_alive_cnt = 100;
+}
+
+/* Called from the $FF38 boot ROM trap (filesys.c). */
+uae_u32 input_mousehack_status (int mode, uae_u32 d0, uae_u32 d2)
+{
+    switch (mode)
+    {
+	case 0: /* input.device and timer.device are open */
+	    mousehack_running = 1;
+	    if (mousehack_address) {
+		mousehack_address[MH_E] |= 0x40;
+		write_log ("Virtual mouse driver running (%08x,%02x)\n", d0, mousehack_address[MH_E]);
+	    }
+	    break;
+	case 2: /* periodic "still alive" from the VBlank server */
+	    mousehack_wakeup ();
+	    break;
+	case 5: /* address of the shared data block */
+	    if (d0 >= RTAREA_BASE && d0 + MH_END <= RTAREA_BASE + 0x10000) {
+		mousehack_address = rtarea + (d0 - RTAREA_BASE);
+		mousehack_enable ();
+	    } else {
+		write_log ("Mouse driver: bad data address %08x\n", d0);
+	    }
+	    break;
+	case 6:
+	    magicmouse_ibase = d2;
+	    break;
+	case 7:
+	    magicmouse_gfxbase = d2;
+	    break;
+	case 8: /* may the driver task be started?  Once, if enabled */
+	    if (mousehack_started || !mousehack_allowed ())
+		return 0;
+	    mousehack_started = 1;
+	    return 1;
+	default:
+	    write_log ("Unknown mousehack hook %d\n", mode);
+	    break;
+    }
+    return 1;
+}
+
+/* Native framebuffer position -> Amiga pointer position (hires/interlace). */
+static int get_mouse_position (int *xp, int *yp, int inx, int iny)
+{
+    int x = inx, y = iny;
+
+#ifdef PICASSO96
+    if (picasso_on) {
+	x -= picasso96_state.XOffset;
+	y -= picasso96_state.YOffset;
+    } else
+#endif
+    {
+	if (!coord_native_to_amiga_checked (inx, iny, &x, &y))
+	    return 0;
+	y <<= 1;
+    }
+    *xp = x;
+    *yp = y;
+    return 1;
+}
+
+static void inputdevice_mh_abs (int x, int y, uae_u32 buttonbits)
+{
+    uae_u8 tmp1[4], tmp2[4];
+    uae_u8 *p;
+
+    mousehack_enable ();
+    if (!mousehack_address)
 	return;
-    if (rtarea[get_long (RTAREA_BASE + 40) + 12 - 1])
+    p = mousehack_address;
+
+    memcpy (tmp1, p + MH_ABSX, sizeof tmp1);
+    memcpy (tmp2, p + MH_BUTTONBITS, sizeof tmp2);
+
+    p[MH_ABSX] = x >> 8;
+    p[MH_ABSX + 1] = x;
+    p[MH_ABSY] = y >> 8;
+    p[MH_ABSY + 1] = y;
+
+    p[MH_BUTTONBITS + 0] = buttonbits >> 24;
+    p[MH_BUTTONBITS + 1] = buttonbits >> 16;
+    p[MH_BUTTONBITS + 2] = buttonbits >>  8;
+    p[MH_BUTTONBITS + 3] = buttonbits >>  0;
+
+    if (!memcmp (tmp1, p + MH_ABSX, sizeof tmp1) && !memcmp (tmp2, p + MH_BUTTONBITS, sizeof tmp2))
 	return;
-    rtarea[get_long (RTAREA_BASE + 40) + 12 - 1] = 1;
+    p[MH_E] = 0xc0 | 1;
+    p[MH_CNT]++;
 }
 
 static void mousehack_helper (void)
 {
- /* Internal mousehack depends on filesys boot-rom */
-    int mousexpos, mouseypos;
-    uae_u8 *p;
+    int x, y;
 
-    if (!mousehack_allowed ())
+    if (currprefs.input_tablet < TABLET_MOUSEHACK)
 	return;
-#ifdef PICASSO96
-    if (picasso_on) {
-	mousexpos = lastmx - picasso96_state.XOffset;
-	mouseypos = lastmy - picasso96_state.YOffset;
-    } else
-#endif
-    {
-	mouseypos = coord_native_to_amiga_y (lastmy) << 1;
-	mousexpos = coord_native_to_amiga_x (lastmx);
+    if (lastmx < 0 || lastmy < 0)
+	return;
+    if (!get_mouse_position (&x, &y, lastmx, lastmy))
+	return;
+    inputdevice_mh_abs (x, y, mice2[0].buttonmask);
+}
+
+/* Host pointer position in native framebuffer coordinates, or -1/-1 when
+ * the pointer is outside the emulated display.  Called by the platform code
+ * on every host pointer movement, before setmousestate_new(). */
+void inputdevice_mousehack_position (int x, int y)
+{
+    lastmx = x;
+    lastmy = y;
+}
+
+static int mouseedge (void)
+{
+    int x, y, dir;
+    uaecptr ib;
+    static int melast_x, melast_y;
+    static int isnonzero;
+
+    if (!(currprefs.input_mouse_untrap & MOUSEUNTRAP_MAGIC) || currprefs.input_tablet > 0)
+	return 0;
+    if (magicmouse_ibase == 0xffffffff)
+	return 0;
+    if (joybutton[0] || joybutton[1])
+	return 0;
+    dir = 0;
+    if (!mouseedge_time) {
+	isnonzero = 0;
+	goto end;
     }
-    if (!mousehack_allowed ())
-	mousexpos = mouseypos = 0;
-    p = rtarea + get_long (RTAREA_BASE + 40) + 12;
-    p[0] = mousexpos >> 8;
-    p[1] = mousexpos;
-    p[2] = mouseypos >> 8;
-    p[3] = mouseypos;
+    ib = get_intuitionbase ();
+    if (!ib)
+	return 0;
+    if (get_word (ib + 20) < 31) /* version < 31 */
+	return 0;
+    x = get_word (ib + 70); /* MouseX */
+    y = get_word (ib + 68); /* MouseY */
+
+    if (x || y)
+	isnonzero = 1;
+    if (!isnonzero)
+	return 0;
+    if (melast_x == x) {
+	if (mouseedge_x < -MOUSEEDGE_RANGE) {
+	    mouseedge_x = 0;
+	    dir |= 1;
+	    goto end;
+	}
+	if (mouseedge_x > MOUSEEDGE_RANGE) {
+	    mouseedge_x = 0;
+	    dir |= 2;
+	    goto end;
+	}
+    } else {
+	mouseedge_x = 0;
+	melast_x = x;
+    }
+    if (melast_y == y) {
+	if (mouseedge_y < -MOUSEEDGE_RANGE) {
+	    mouseedge_y = 0;
+	    dir |= 4;
+	    goto end;
+	}
+	if (mouseedge_y > MOUSEEDGE_RANGE) {
+	    mouseedge_y = 0;
+	    dir |= 8;
+	    goto end;
+	}
+    } else {
+	mouseedge_y = 0;
+	melast_y = y;
+    }
+    return 1;
+
+end:
+    mouseedge_time = 0;
+    if (dir) {
+	int nx, ny;
+#ifdef PICASSO96
+	if (picasso_on) {
+	    nx = x + picasso96_state.XOffset;
+	    ny = y + picasso96_state.YOffset;
+	} else
+#endif
+	{
+	    /* Intuition pointer coordinates are View relative hires/interlace */
+	    int ax = x + 2 * (uae_s16)get_word (ib + 34 + 14); /* ViewLord.DxOffset */
+	    int ay = y + 2 * (uae_s16)get_word (ib + 34 + 12); /* ViewLord.DyOffset */
+	    nx = coord_amiga_to_native_x (ax);
+	    ny = coord_amiga_to_native_y (ay >> 1);
+	}
+	setmouseactivexy (nx, ny, dir);
+    }
+    return 1;
+}
+
+int magicmouse_alive (void)
+{
+    return mouseedge_alive > 0;
+}
+
+/* Called once per frame from inputdevice_vsync(). */
+static void magicmouse_vsync (void)
+{
+    static int applied_tablet = -1;
+
+    currprefs.input_tablet = changed_prefs.input_tablet;
+    currprefs.input_mouse_untrap = changed_prefs.input_mouse_untrap;
+    currprefs.input_magic_mouse_cursor = changed_prefs.input_magic_mouse_cursor;
+    /* The driver task can be switched on and off on the fly, as long as
+     * the boot ROM was present at boot. */
+    if (applied_tablet != currprefs.input_tablet) {
+	if (currprefs.input_tablet == TABLET_OFF)
+	    mousehack_disable ();
+	else
+	    mousehack_enable ();
+	applied_tablet = currprefs.input_tablet;
+    }
+
+    /* mouse edge: accumulate host mouse movement against a stuck pointer */
+    if (mouseedge_mxd < 0) {
+	if (mouseedge_x > 0)
+	    mouseedge_x = 0;
+	else
+	    mouseedge_x += mouseedge_mxd;
+	mouseedge_time = MOUSEEDGE_TIME;
+    }
+    if (mouseedge_mxd > 0) {
+	if (mouseedge_x < 0)
+	    mouseedge_x = 0;
+	else
+	    mouseedge_x += mouseedge_mxd;
+	mouseedge_time = MOUSEEDGE_TIME;
+    }
+    if (mouseedge_myd < 0) {
+	if (mouseedge_y > 0)
+	    mouseedge_y = 0;
+	else
+	    mouseedge_y += mouseedge_myd;
+	mouseedge_time = MOUSEEDGE_TIME;
+    }
+    if (mouseedge_myd > 0) {
+	if (mouseedge_y < 0)
+	    mouseedge_y = 0;
+	else
+	    mouseedge_y += mouseedge_myd;
+	mouseedge_time = MOUSEEDGE_TIME;
+    }
+    if (mouseedge_time > 0) {
+	mouseedge_time--;
+	if (mouseedge_time == 0) {
+	    mouseedge_x = 0;
+	    mouseedge_y = 0;
+	}
+    }
+    mouseedge_mxd = 0;
+    mouseedge_myd = 0;
+
+    if (mouseedge_alive > 0)
+	mouseedge_alive--;
+    if (mouseedge ())
+	mouseedge_alive = 10;
+
+    if (mousehack_alive_cnt > 0) {
+	mousehack_alive_cnt--;
+	if (mousehack_alive_cnt == 0)
+	    write_log ("Virtual mouse driver stopped responding\n");
+    } else if (mousehack_alive_cnt < 0) {
+	mousehack_alive_cnt++;
+	if (mousehack_alive_cnt == 0)
+	    mousehack_alive_cnt = 100;
+    }
+
+    /* magic_mousecursor=host: hide the Amiga pointer sprite */
+    if (currprefs.input_tablet && (currprefs.input_mouse_untrap & MOUSEUNTRAP_MAGIC)
+	&& currprefs.input_magic_mouse_cursor == MAGICMOUSE_HOST_ONLY && mousehack_alive ())
+	magic_sprite_mask = 0xff & ~1;
+    else
+	magic_sprite_mask = 0xff;
 }
 
 STATIC_INLINE int adjust (int val)
@@ -1328,8 +1725,7 @@ void inputdevice_vsync (void)
     input_read = 1;
     input_vpos = 0;
     inputdevice_handle_inputcode ();
-    if (ievent_alive > 0)
-	ievent_alive--;
+    magicmouse_vsync ();
 #ifdef ARCADIA
     if (arcadia_rom)
 	arcadia_vsync ();
@@ -1338,7 +1734,11 @@ void inputdevice_vsync (void)
 
 void inputdevice_reset (void)
 {
-    ievent_alive = 0;
+    magicmouse_ibase = 0;
+    magicmouse_gfxbase = 0;
+    mousehack_reset ();
+    if (inputdevice_is_tablet ())
+	mousehack_enable ();
 }
 
 static void setbuttonstateall (struct uae_input_device *id, struct uae_input_device2 *id2, int button, int state)
@@ -2081,6 +2481,9 @@ void inputdevice_copyconfig (const struct uae_prefs *src, struct uae_prefs *dst)
     dst->input_joymouse_speed = src->input_joymouse_speed;
     dst->input_mouse_speed = src->input_mouse_speed;
     dst->input_autofire_framecnt = src->input_autofire_framecnt;
+    dst->input_tablet = src->input_tablet;
+    dst->input_mouse_untrap = src->input_mouse_untrap;
+    dst->input_magic_mouse_cursor = src->input_magic_mouse_cursor;
     dst->jport0 = src->jport0;
     dst->jport1 = src->jport1;
 
@@ -2220,6 +2623,8 @@ void setmousebuttonstate (int mouse, int button, int state)
     if (!mice[mouse].enabled)
 	return;
     setbuttonstateall (&mice[mouse], &mice2[mouse], button, state);
+    if (mouse == 0)
+	mousehack_helper ();
 }
 
 /* same for joystick axis (analog or digital)
@@ -2294,9 +2699,6 @@ void setmousestate_new (unsigned int datax, unsigned int datay)
    // dy = (*mouse_py - *oldm_py) * currprefs.input_mouse_speed / 100.0;
    // END test
 
-   lastmx = datax;
-   lastmy = datay;
-
     vx = (int)(dx > 0 ? dx + 0.5 : dx - 0.5);
 	 //vx = (int)(dx > 0 ? dx + 1.0 : dx - 1.0);
     fract1[0][0] += dx;
@@ -2321,10 +2723,18 @@ void setmousestate_new (unsigned int datax, unsigned int datay)
       fract2[0][1] -= diffy;
    }
 
-   for (i = 0; i < MAX_INPUT_SUB_EVENT; i++)
+   mouseedge_mxd += vx;
+   mouseedge_myd += vy;
+
+   /* The virtual mouse driver places the Amiga pointer itself: eat relative
+    * movement, otherwise the pointer would be moved twice. */
+   if (!inputdevice_mousehack_active ())
    {
-      handle_input_event (id->eventid[ID_AXIS_OFFSET + 0][i], vx, 0, 0);
-      handle_input_event (id->eventid[ID_AXIS_OFFSET + 1][i], vy, 0, 0);
+      for (i = 0; i < MAX_INPUT_SUB_EVENT; i++)
+      {
+         handle_input_event (id->eventid[ID_AXIS_OFFSET + 0][i], vx, 0, 0);
+         handle_input_event (id->eventid[ID_AXIS_OFFSET + 1][i], vy, 0, 0);
+      }
    }
 
    mousehack_helper ();
@@ -2354,10 +2764,6 @@ void setmousestate (int mouse, int axis, int data, int isabs)
 	d = data - (int)(*oldm_p);
 	*oldm_p = data;
 	*mouse_p += d;
-	if (axis == 0)
-	    lastmx = data;
-	else
-	    lastmy = data;
     }
     v = (int)(d > 0 ? d + 0.5 : d - 0.5);
     fract1[mouse][axis] += d;

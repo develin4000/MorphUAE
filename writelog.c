@@ -67,9 +67,25 @@ void write_jit_log(const char *fmt, ...)
 }
 #endif
 
+/* Silent, unless ENV:MORPHUAE_LOG names a file to log to (for debugging) */
 void write_log (const char *fmt, ...)
 {
-   // Just make it silent...
+    static int checked;
+    static FILE *debuglog;
+    va_list ap;
+
+    if (!checked) {
+	const char *name = getenv ("MORPHUAE_LOG");
+	checked = 1;
+	if (name && name[0])
+	    debuglog = fopen (name, "w");
+    }
+    if (!debuglog)
+	return;
+    va_start (ap, fmt);
+    vfprintf (debuglog, fmt, ap);
+    va_end (ap);
+    fflush (debuglog);
 }
 
 void write_log_orginal (const char *fmt, ...)

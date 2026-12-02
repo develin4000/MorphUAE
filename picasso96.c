@@ -42,6 +42,11 @@
 #include "xwin.h"
 #include "picasso96.h"
 #include "uae_endian.h"
+#include "autoconf.h"
+#include "traps.h"
+#ifdef __MORPHOS__
+#include "morphos-p96.h"
+#endif
 
 int        have_done_picasso       = 0;         /* For the JIT compiler */
 # ifdef PICASSO96
@@ -909,6 +914,25 @@ STATIC_INLINE void do_blitrect_frame_buffer (struct RenderInfo *ri,
 	    uae_u32 *src2_32 = (uae_u32*)src;
 	    uae_u32 *dst2_32 = (uae_u32*)dst;
 	    unsigned int y;
+	    long src_modulo = ri->BytesPerRow;
+	    uae_u8 *srccopy = NULL;
+
+	    // Raster operations run top-down, so an overlapping source in the
+	    // same bitmap would be read after it was overwritten.  Take a copy
+	    // of it first (WinUAE does the same).  The swap opcode (30)
+	    // writes the source too and must keep working on the original.
+	    if ((uae_u8)opcode != 30 && ri->Memory == dstri->Memory
+		&& srcx < dstx + width && dstx < srcx + width
+		&& srcy < dsty + height && dsty < srcy + height) {
+		srccopy = xmalloc (total_width * height + 4);
+		if (srccopy) {
+		    uae_u8 *s1 = src;
+		    for (y = 0; y < height; y++, s1 += ri->BytesPerRow)
+			memcpy (srccopy + y * total_width, s1, total_width);
+		    src = srccopy;
+		    src_modulo = total_width;
+		}
+	    }
 
 	    for (y = 0; y < height; y++) {
 		uae_u32 *bound = (uae_u32 *)(src + total_width - 4);
@@ -1040,9 +1064,11 @@ STATIC_INLINE void do_blitrect_frame_buffer (struct RenderInfo *ri,
 			    }
 			} /* switch opcode */
 		    } /* for width */
-		src += ri->BytesPerRow;
+		src += src_modulo;
 		dst += dstri->BytesPerRow;
 	    } /* for height */
+	    if (srccopy)
+		free (srccopy);
 	}
 	return;
     }
@@ -1166,6 +1192,8 @@ static const struct modeids mi[] =
     { 1152, 864, 6 },
     { 1280,1024, 7 },
     { 1600,1280, 8 },
+    {  320, 256, 9 },
+    {  640, 512, 10 },
 
     /* new modes */
  
@@ -1213,6 +1241,29 @@ static const struct modeids mi[] =
     { 1600, 900, 170 },
     {  960, 600, 171 },
     { 1088, 612, 172 },
+    // added in later WinUAE versions, same IDs
+    { 1152, 648, 173 },
+    { 1776,1000, 174 },
+    { 2560,1440, 175 },
+    { 2560,1920, 176 },
+    { 3440,1440, 177 },
+    { 3840,1600, 178 },
+    { 3840,2160, 179 },
+    { 5120,1440, 180 },
+    { 5120,2160, 181 },
+    { 1280, 600, 182 },
+    { 3840,1080, 183 },
+    { 2560,1080, 184 },
+    { 4096,2160, 185 },
+    { 5120,2880, 186 },
+    { 1176, 664, 187 },
+    { 1440,1080, 188 },
+    { 1600,1000, 189 },
+    { 1600,1024, 190 },
+    { 2048,1280, 191 },
+    { 6144,3456, 192 },
+    { 7680,4320, 193 },
+    { 1024, 600, 194 },
     {   -1,  -1, 0 }
 };
 
@@ -1252,6 +1303,132 @@ static uae_u32 AssignModeID (int w, int h, unsigned int *non_standard_count)
 * gbi_MaxVerResolution: fill this in for all modes (even if you don't support
 *     them).
 */
+/*
+ * Hardware sprite (the RTG mouse pointer).
+ *
+ * The old uaegfx.card has no sprite functions, so rtg.library draws the
+ * pointer into the frame buffer itself and it cannot be hidden when the
+ * magic mouse should only show the host pointer.  InitCard installs the
+ * four sprite functions in the BoardInfo itself (small trap stubs in the
+ * UAE boot ROM) and sets BIF_HARDWARESPRITE; the host backend then draws
+ * the pointer over the converted frame, or leaves it out.
+ */
+#define PSSO_BoardInfo_SetSprite	    (PSSO_BoardInfo_AllocCardMem + 61 * 4)
+#define PSSO_BoardInfo_SetSpritePosition    (PSSO_BoardInfo_SetSprite + 4)
+#define PSSO_BoardInfo_SetSpriteImage	    (PSSO_BoardInfo_SetSpritePosition + 4)
+#define PSSO_BoardInfo_SetSpriteColor	    (PSSO_BoardInfo_SetSpriteImage + 4)
+
+#define P96_SPRITE_MAX 128
+
+#ifdef __MORPHOS__
+static uaecptr p96_sprite_stub[4];
+
+/* SetSpriteImage(bi, RGBFormat): a0 = BoardInfo */
+static uae_u32 p96_sprite_image (uaecptr bi)
+{
+    static uae_u8 image[P96_SPRITE_MAX * P96_SPRITE_MAX];
+    uae_u32 flags = get_long (bi + PSSO_BoardInfo_Flags);
+    int hires = (flags & BIF_HIRESSPRITE) ? 2 : 1;
+    int doubled = (flags & BIF_BIGSPRITE) ? 1 : 0;
+    int w = get_byte (bi + PSSO_BoardInfo_MouseWidth);
+    int h = get_byte (bi + PSSO_BoardInfo_MouseHeight);
+    uaecptr iptr = get_long (bi + PSSO_BoardInfo_MouseImage);
+    int x, y, yy;
+
+    if (w > P96_SPRITE_MAX)
+	w = P96_SPRITE_MAX;
+    if (h > P96_SPRITE_MAX)
+	h = P96_SPRITE_MAX;
+    if (!w || !h || !iptr || !valid_address (iptr, 4 * hires + h * 4 * hires)) {
+	MorphP96_SpriteImage (0, 0, NULL);
+	return 1;
+    }
+    /* Two bitplanes per line (words, or longwords for hires sprites)
+     * after a header of the same size; BIGSPRITE doubles each pixel. */
+    for (y = 0, yy = 0; y < h; y++, yy++) {
+	uae_u8 *p = image + w * y;
+	uaecptr img = iptr + 4 * hires + yy * 4 * hires;
+	x = 0;
+	while (x < w) {
+	    uae_u32 d1 = get_long (img);
+	    uae_u32 d2 = get_long (img + 2 * hires);
+	    int bits, maxbits = w - x;
+	    if (maxbits > 16 * hires)
+		maxbits = 16 * hires;
+	    for (bits = 0; bits < maxbits && x < w; bits++) {
+		uae_u8 c = ((d2 & 0x80000000) ? 2 : 0) + ((d1 & 0x80000000) ? 1 : 0);
+		d1 <<= 1;
+		d2 <<= 1;
+		*p++ = c;
+		x++;
+		if (doubled && x < w) {
+		    *p++ = c;
+		    x++;
+		}
+	    }
+	}
+	if (doubled && y + 1 < h) {
+	    memcpy (p, image + w * y, w);
+	    y++;
+	}
+    }
+    MorphP96_SpriteImage (w, h, image);
+    return 1;
+}
+
+/* SetSprite(bi, activate, RGBFormat): a0 = BoardInfo, d0 = activate */
+static uae_u32 REGPARAM2 p96_trap_SetSprite (TrapContext *ctx)
+{
+    if (m68k_dreg (&ctx->regs, 0))
+	p96_sprite_image (m68k_areg (&ctx->regs, 0));
+    MorphP96_SpriteShow (m68k_dreg (&ctx->regs, 0) != 0);
+    return 1;
+}
+
+/* SetSpritePosition(bi, RGBFormat): position in MouseX/MouseY */
+static uae_u32 REGPARAM2 p96_trap_SetSpritePosition (TrapContext *ctx)
+{
+    uaecptr bi = m68k_areg (&ctx->regs, 0);
+    MorphP96_SpritePos ((uae_s16)get_word (bi + PSSO_BoardInfo_MouseX) - picasso96_state.XOffset,
+			(uae_s16)get_word (bi + PSSO_BoardInfo_MouseY) - picasso96_state.YOffset);
+    return 1;
+}
+
+static uae_u32 REGPARAM2 p96_trap_SetSpriteImage (TrapContext *ctx)
+{
+    return p96_sprite_image (m68k_areg (&ctx->regs, 0));
+}
+
+/* SetSpriteColor(bi, index, red, green, blue, RGBFormat): d0-d3 */
+static uae_u32 REGPARAM2 p96_trap_SetSpriteColor (TrapContext *ctx)
+{
+    int idx = (uae_u8)m68k_dreg (&ctx->regs, 0);
+    if (idx < 3)
+	MorphP96_SpriteColor (idx + 1, ((m68k_dreg (&ctx->regs, 1) & 0xff) << 16)
+			      | ((m68k_dreg (&ctx->regs, 2) & 0xff) << 8)
+			      | (m68k_dreg (&ctx->regs, 3) & 0xff));
+    return 1;
+}
+#endif
+
+/* Called once at startup, after rtarea_init(): the sprite trap stubs */
+void picasso96_install_traps (void)
+{
+#ifdef __MORPHOS__
+    static TrapHandler handlers[4] = {
+	p96_trap_SetSprite, p96_trap_SetSpritePosition,
+	p96_trap_SetSpriteImage, p96_trap_SetSpriteColor
+    };
+    int i;
+
+    for (i = 0; i < 4; i++) {
+	p96_sprite_stub[i] = here ();
+	calltrap (deftrap (handlers[i]));
+	dw (RTS);
+    }
+#endif
+}
+
 uae_u32 REGPARAM2 picasso_InitCard (struct regstruct *regs)
 {
     struct LibResolution res;
@@ -1263,6 +1440,20 @@ uae_u32 REGPARAM2 picasso_InitCard (struct regstruct *regs)
 
     put_word (AmigaBoardInfo + PSSO_BoardInfo_BitsPerCannon,	    DX_BitsPerCannon ());
     put_word (AmigaBoardInfo + PSSO_BoardInfo_RGBFormats,	    picasso96_pixel_format);
+#ifdef __MORPHOS__
+    if (p96_sprite_stub[0]) {
+	/* the pointer is a hardware sprite in every format */
+	put_word (AmigaBoardInfo + PSSO_BoardInfo_SoftSpriteFlags, 0);
+	put_long (AmigaBoardInfo + PSSO_BoardInfo_Flags,
+		  get_long (AmigaBoardInfo + PSSO_BoardInfo_Flags) | BIF_HARDWARESPRITE);
+	put_long (AmigaBoardInfo + PSSO_BoardInfo_SetSprite,	     p96_sprite_stub[0]);
+	put_long (AmigaBoardInfo + PSSO_BoardInfo_SetSpritePosition, p96_sprite_stub[1]);
+	put_long (AmigaBoardInfo + PSSO_BoardInfo_SetSpriteImage,    p96_sprite_stub[2]);
+	put_long (AmigaBoardInfo + PSSO_BoardInfo_SetSpriteColor,    p96_sprite_stub[3]);
+	MorphP96_SpriteShow (0);
+	write_log ("P96: Hardware sprite enabled\n");
+    } else
+#endif
     put_word (AmigaBoardInfo + PSSO_BoardInfo_SoftSpriteFlags,	    picasso96_pixel_format);
     put_long (AmigaBoardInfo + PSSO_BoardInfo_BoardType,	    BT_uaegfx);
     put_word (AmigaBoardInfo + PSSO_BoardInfo_MaxHorResolution + 0, planar.width);
@@ -1383,6 +1574,9 @@ void picasso_handle_vsync (void)
 
     /* Flush any cached changes to the screen. */
     wgfx_flushline ();
+
+    // Let the host present everything that changed during this frame.
+    gfx_flush_picasso ();
 }
 
 void picasso_handle_hsync (void)
@@ -1601,8 +1795,19 @@ uae_u32 REGPARAM2 picasso_SetPanning (struct regstruct *regs)
     bmeptr = get_long (bi + PSSO_BoardInfo_BitMapExtra);
 
     picasso96_state.Address       = start_of_screen; /* Amiga-side address */
-    picasso96_state.VirtualWidth  = get_word (bmeptr + PSSO_BitMapExtra_Width);
-    picasso96_state.VirtualHeight = get_word (bmeptr + PSSO_BitMapExtra_Height);
+
+    // Without a BitMapExtra the visible size is all there is (WinUAE).
+    if (bmeptr) {
+	picasso96_state.VirtualWidth  = get_word (bmeptr + PSSO_BitMapExtra_Width);
+	picasso96_state.VirtualHeight = get_word (bmeptr + PSSO_BitMapExtra_Height);
+    } else {
+	picasso96_state.VirtualWidth  = Width;
+	picasso96_state.VirtualHeight = picasso96_state.Height;
+    }
+    if (!picasso96_state.VirtualWidth)
+	picasso96_state.VirtualWidth = picasso96_state.Width;
+    if (!picasso96_state.VirtualHeight)
+	picasso96_state.VirtualHeight = picasso96_state.Height;
     picasso96_state.BytesPerPixel = GetBytesPerPixel (picasso96_state.RGBFormat);
     picasso96_state.BytesPerRow   = Width * picasso96_state.BytesPerPixel;
 
@@ -2305,8 +2510,10 @@ uae_u32 REGPARAM picasso_BlitPattern (struct regstruct *regs)
 		} /* for (cols) */
 	    } /* for (rows) */
 
-	    /* If we need to update a second-buffer (extra_mem is set), then do it only if visible! */
-	    if (picasso_vidinfo.extra_mem && renderinfo_is_current_screen (&ri))
+	    // Update the display if this is the visible screen.  (This used to
+	    // depend on extra_mem, so hosts without a second buffer never saw
+	    // the change.)
+	    if (renderinfo_is_current_screen (&ri))
 		do_blit (&ri, Bpp, X, Y, X, Y, W, H, BLIT_SRC, 0);
 
 	    result = 1;
@@ -2353,6 +2560,7 @@ uae_u32 REGPARAM2 picasso_BlitTemplate (struct regstruct *regs)
     uae_u32 fgpen;
     uae_u8 *uae_mem, Bpp;
     uae_u8 *tmpl_base;
+    unsigned long tmpl_rowbytes;
     uae_u32 result = 0;
 
     special_mem |= picasso_is_special_read | picasso_is_special;
@@ -2405,6 +2613,8 @@ uae_u32 REGPARAM2 picasso_BlitTemplate (struct regstruct *regs)
 #	    endif
 
 	    tmpl_base = tmp.Memory + tmp.XOffset / 8;
+	    // Bytes of each template row that cover XOffset % 8 + W bits
+	    tmpl_rowbytes = (bitoffset + W + 7) / 8;
 
 	    for (rows = 0; rows < H; rows++, uae_mem += ri.BytesPerRow, tmpl_base += tmp.BytesPerRow) {
 		unsigned long cols;
@@ -2421,7 +2631,8 @@ uae_u32 REGPARAM2 picasso_BlitTemplate (struct regstruct *regs)
 			max = 8;
 
 		    data <<= 8;
-		    data |= *++tmpl_mem;
+		    if ((unsigned long)(++tmpl_mem - tmpl_base) < tmpl_rowbytes)
+			data |= *tmpl_mem;
 
 		    byte = data >> (8 - bitoffset);
 
@@ -2478,8 +2689,10 @@ uae_u32 REGPARAM2 picasso_BlitTemplate (struct regstruct *regs)
 		} /* for (cols) */
 	    } /* for (rows) */
 
-	    /* If we need to update a second-buffer (extra_mem is set), then do it only if visible! */
-	    if (picasso_vidinfo.extra_mem && renderinfo_is_current_screen (&ri))
+	    // Update the display if this is the visible screen.  (This used to
+	    // depend on extra_mem, so hosts without a second buffer never saw
+	    // the change.)
+	    if (renderinfo_is_current_screen (&ri))
 		do_blit (&ri, Bpp, X, Y, X, Y, W, H, BLIT_SRC, 0);
 	}
     }
@@ -2565,12 +2778,15 @@ static void PlanarToChunky (struct RenderInfo *ri, struct BitMap *bm,
 	    uae_u32 a = 0, b = 0;
 	    unsigned int msk = 0xFF;
 	    long tmp = cols + 8 - width;
+	    // The second longword is only touched when it holds pixels inside
+	    // the width, so the blit never reads or writes past the row.
+	    int use_b = tmp < 4;
 	    if (tmp > 0) {
 		msk <<= tmp;
-		b = do_get_mem_long ((uae_u32 *) (image + cols + 4));
-		if (tmp < 4)
+		if (use_b) {
+		    b = do_get_mem_long ((uae_u32 *) (image + cols + 4));
 		    b &= 0xFFFFFFFF >> (32 - tmp * 8);
-		else if (tmp > 4) {
+		} else if (tmp > 4) {
 		    a = do_get_mem_long ((uae_u32 *) (image + cols));
 		    a &= 0xFFFFFFFF >> (64 - tmp * 8);
 		}
@@ -2589,8 +2805,16 @@ static void PlanarToChunky (struct RenderInfo *ri, struct BitMap *bm,
 		a |= p2ctab[data][0] << k;
 		b |= p2ctab[data][1] << k;
 	    }
+	    // Bits outside the write mask keep their old value (WinUAE).
+	    if (mask != 0xFF) {
+		uae_u32 m = 0x01010101 * mask;
+		a = (a & m) | (do_get_mem_long ((uae_u32 *) (image + cols)) & ~m);
+		if (use_b)
+		    b = (b & m) | (do_get_mem_long ((uae_u32 *) (image + cols + 4)) & ~m);
+	    }
 	    do_put_mem_long ((uae_u32 *) (image + cols), a);
-	    do_put_mem_long ((uae_u32 *) (image + cols + 4), b);
+	    if (use_b)
+		do_put_mem_long ((uae_u32 *) (image + cols + 4), b);
 	}
 	for (j = 0; j < Depth; j++) {
 	    if (PLANAR[j] != &all_zeros_bitmap && PLANAR[j] != &all_ones_bitmap) {

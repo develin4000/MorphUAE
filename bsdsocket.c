@@ -27,6 +27,21 @@
 
 static uae_u32 SockLibBase;
 
+/* Level 6 interrupt stub (built once by bsdlib_install):
+ *   tst.b  bsd_intflag ; beq.s old ; <trap bsdsock_int_handler> ; old: jmp <old vector>
+ * The flag keeps the extended trap from running on every level 6 interrupt. */
+static uaecptr bsd_intstub, bsd_intflag, bsd_intjmp;
+volatile int bsd_int_requested;
+
+/* May be called from any thread: mark the flag the stub tests and ask the
+ * emulator thread (hsync) to raise the EXTER interrupt. */
+void bsdsock_request_int (void)
+{
+    if (bsd_intflag)
+	rtarea[bsd_intflag & 0xFFFF] = 1;
+    bsd_int_requested = 1;
+}
+
 #define SOCKPOOLSIZE 128
 #define UNIQUE_ID	(-1)
 
@@ -253,7 +268,7 @@ void addtosigqueue (SB, int events)
 
     unlocksigqueue ();
 
-    INTREQ (0xA000);
+    bsdsock_request_int ();
 }
 
 static uae_u32 REGPARAM2 bsdsock_int_handler (TrapContext *context)
@@ -261,6 +276,7 @@ static uae_u32 REGPARAM2 bsdsock_int_handler (TrapContext *context)
     SB;
 
     locksigqueue ();
+    rtarea[bsd_intflag & 0xFFFF] = 0;
     if (sbsigqueue != NULL) {
 	for (sb = sbsigqueue; sb; sb = sb->nextsig) {
 	    if (sb->dosignal == 1) {
@@ -413,11 +429,11 @@ static void free_socketbase (TrapContext *context)
 	}
 
 	if (sb == sbsigqueue)
-	    sbsigqueue = sb->next;
+	    sbsigqueue = sb->nextsig;
 	else {
-	    for (nsb = sbsigqueue; nsb; nsb = nsb->next) {
-		if (sb == nsb->next) {
-		    nsb->next = sb->next;
+	    for (nsb = sbsigqueue; nsb; nsb = nsb->nextsig) {
+		if (sb == nsb->nextsig) {
+		    nsb->nextsig = sb->nextsig;
 		    break;
 		}
 	    }
@@ -1224,6 +1240,12 @@ static uae_u32 REGPARAM2 bsdsocklib_init (TrapContext *context)
 {
     uae_u32 tmp1;
     int i;
+    if (!currprefs.socket_emu)
+	return 0;
+    if (!init_socket_layer ()) {
+	write_log ("bsdsocket: host TCP/IP stack not available, library not created\n");
+	return 0;
+    }
     write_log ("Creating UAE bsdsocket.library 4.1\n");
     if (SockLibBase)
 	bsdlib_reset ();
@@ -1276,12 +1298,16 @@ static uae_u32 REGPARAM2 bsdsocklib_init (TrapContext *context)
 
     strErrptr = addstr (&tmp1, strErr);
 
-    /* @@@ someone please implement a proper interrupt handler setup here :) */
-    tmp1 = here ();
-    calltrap (deftrap2 (bsdsock_int_handler, TRAPFLAG_EXTRA_STACK | TRAPFLAG_NO_RETVAL, "bsdsock_int_handler"));
-    dw (0x4ef9);
-    dl (get_long (context->regs.vbr + 0x78));
-    put_long (context->regs.vbr + 0x78, tmp1);
+    /* Hook the level 6 vector: point the stub's jmp at the current
+     * vector, then the vector at the stub. */
+    tmp1 = get_long (context->regs.vbr + 0x78);
+    if (tmp1 != bsd_intstub) {
+	rtarea[(bsd_intjmp + 0) & 0xFFFF] = tmp1 >> 24;
+	rtarea[(bsd_intjmp + 1) & 0xFFFF] = tmp1 >> 16;
+	rtarea[(bsd_intjmp + 2) & 0xFFFF] = tmp1 >> 8;
+	rtarea[(bsd_intjmp + 3) & 0xFFFF] = tmp1;
+	put_long (context->regs.vbr + 0x78, bsd_intstub);
+    }
 
     m68k_dreg (&context->regs, 0) = 1;
     return 0;
@@ -1291,9 +1317,6 @@ void bsdlib_reset (void)
 {
     SB, *nsb;
     int i;
-
-    if (currprefs.socket_emu == 0)
-	return;
 
     SockLibBase = 0;
 
@@ -1360,15 +1383,32 @@ void bsdlib_install (void)
     uae_u32 resname, resid;
     uae_u32 begin, end;
     uae_u32 func_place, data_place, init_place;
+    uae_u32 tmp_beq, tmp_old, tmp_end;
     int i;
 
-    if (currprefs.socket_emu == 0)
-	return;
-
-    if (!init_socket_layer ())
-	return;
-
+    /* Always install the resident: whether the library is created is
+     * decided at boot time by bsdsocklib_init(), so the option can be
+     * changed with just a reset. */
     memset (sockpoolids, UNIQUE_ID, sizeof (sockpoolids));
+
+    /* Interrupt stub and its flag (see bsd_intstub). */
+    bsd_intflag = here ();
+    dw (0);
+    bsd_intstub = here ();
+    dw (0x4A39);		/* tst.b bsd_intflag */
+    dl (bsd_intflag);
+    dw (0x6700);		/* beq.w old */
+    tmp_beq = here ();
+    dw (0);
+    calltrap (deftrap2 (bsdsock_int_handler, TRAPFLAG_EXTRA_STACK | TRAPFLAG_NO_RETVAL, "bsdsock_int_handler"));
+    tmp_old = here ();
+    dw (0x4EF9);		/* jmp <old vector>, patched by bsdsocklib_init */
+    bsd_intjmp = here ();
+    dl (0);
+    tmp_end = here ();
+    org (tmp_beq);
+    dw (tmp_old - tmp_beq);
+    org (tmp_end);
 
     resname = ds ("bsdsocket.library");
     resid = ds ("UAE bsdsocket.library 4.1");

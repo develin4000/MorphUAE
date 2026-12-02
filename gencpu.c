@@ -110,7 +110,7 @@ static void fpulimit (void)
 {
     if (limit_braces)
 	return;
-    printf ("\n#ifdef FPUEMU\n");
+    printf ("\n");
     limit_braces = n_braces;
     n_braces = 0;
 }
@@ -811,8 +811,18 @@ static void genmovemle (uae_u16 opcode)
     start_brace ();
     if (table68k[opcode].dmode == Apdi) {
 	printf ("\tuae_u16 amask = mask & 0xff, dmask = (mask >> 8) & 0xff;\n");
-	printf ("\twhile (amask) { srca -= %d; %s m68k_areg (regs, movem_index2[amask])); amask = movem_next[amask]; }\n",
-		size, putcode);
+	if (cpu_level >= 2) {
+	    /* 68020+: when An itself is in the list, it is stored as its
+	     * initial value minus the operand size (68000/010: initial value) */
+	    if (next_cpu_level < 1)
+		next_cpu_level = 1;
+	    printf ("\tuae_u32 adec = srca - %d;\n", size);
+	    printf ("\twhile (amask) { srca -= %d; %s movem_index2[amask] == dstreg ? adec : m68k_areg (regs, movem_index2[amask])); amask = movem_next[amask]; }\n",
+		    size, putcode);
+	} else {
+	    printf ("\twhile (amask) { srca -= %d; %s m68k_areg (regs, movem_index2[amask])); amask = movem_next[amask]; }\n",
+		    size, putcode);
+	}
 	printf ("\twhile (dmask) { srca -= %d; %s m68k_dreg (regs, movem_index2[dmask])); dmask = movem_next[dmask]; }\n",
 		size, putcode);
 	printf ("\tm68k_areg (regs, dstreg) = srca;\n");
@@ -1145,6 +1155,27 @@ static void shift_ce (amodes dmode, int size)
     }
 }
 
+/* ABCD/SBCD/NBCD: N and V are undefined. Like the real CPUs (verified by
+ * WinUAE's cputest): 68000/010 set V from the BCD correction, 68020/030
+ * clear V, 68040/060 leave N and V unchanged. vexpr is the 68000 V term. */
+static void gen_bcd_nv (wordsizes size, const char *vexpr)
+{
+    if (cpu_level >= 4) {
+	if (next_cpu_level < 3)
+	    next_cpu_level = 3;
+	printf ("\tSET_ZFLG (&regs->ccrflags, GET_ZFLG (&regs->ccrflags) & (((newv) & 0xff) == 0 ? 1 : 0));\n");
+	return;
+    }
+    genflags (flag_zn, size, "newv", "", "");
+    if (cpu_level >= 2) {
+	if (next_cpu_level < 1)
+	    next_cpu_level = 1;
+	printf ("\tSET_VFLG (&regs->ccrflags, 0);\n");
+    } else {
+	printf ("\tSET_VFLG (&regs->ccrflags, %s ? 1 : 0);\n", vexpr);
+    }
+}
+
 static void gen_opcode (unsigned long int opcode)
 {
     struct instr *curi = table68k + opcode;
@@ -1164,6 +1195,13 @@ static void gen_opcode (unsigned long int opcode)
 
 	/* fall through */
     case 2: /* priviledged */
+	/* MOVEC checks the privilege in m68k_movec2/m68k_move2c: on the
+	 * 68060 an invalid control register is an illegal instruction
+	 * also in user mode */
+	if (curi->mnemo == i_MOVEC2 || curi->mnemo == i_MOVE2C) {
+	    need_endlabel = 1;
+	    break;
+	}
 	printf ("if (!regs->s) { Exception (8, regs, 0); goto %s; }\n", endlabelstr);
 	need_endlabel = 1;
 	start_brace ();
@@ -1264,8 +1302,7 @@ static void gen_opcode (unsigned long int opcode)
 	printf ("\tif ((((dst & 0xFF) - (src & 0xFF) - GET_XFLG (&regs->ccrflags)) & 0x100) > 0xFF) { newv -= 0x60; }\n");
 	printf ("\tSET_CFLG (&regs->ccrflags, ((((dst & 0xFF) - (src & 0xFF) - bcd - GET_XFLG (&regs->ccrflags)) & 0x300) > 0xFF) ? 1 : 0);\n");
 	duplicate_carry (0);
-	genflags (flag_zn, curi->size, "newv", "", "");
-	printf ("\tSET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0) ? 1 : 0);\n");
+	gen_bcd_nv (curi->size, "((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0)");
 	addcycles (2);
 	genastore ("newv", curi->dmode, "dstreg", curi->size, "dst");
 	break;
@@ -1322,8 +1359,7 @@ static void gen_opcode (unsigned long int opcode)
 	printf ("\tif (cflg) newv += 0x60;\n");
 	printf ("\tSET_CFLG (&regs->ccrflags, cflg ? 1 : 0);\n");
 	duplicate_carry (0);
-	genflags (flag_zn, curi->size, "newv", "", "");
-	printf ("\tSET_VFLG (&regs->ccrflags, ((tmp_newv & 0x80) == 0 && (newv & 0x80) != 0) ? 1 : 0);\n");
+	gen_bcd_nv (curi->size, "((tmp_newv & 0x80) == 0 && (newv & 0x80) != 0)");
 	addcycles (2);
 	genastore ("newv", curi->dmode, "dstreg", curi->size, "dst");
 	break;
@@ -1355,15 +1391,16 @@ static void gen_opcode (unsigned long int opcode)
 	start_brace ();
 	printf ("\tuae_u16 newv_lo = - (src & 0xF) - GET_XFLG (&regs->ccrflags);\n");
 	printf ("\tuae_u16 newv_hi = - (src & 0xF0);\n");
-	printf ("\tuae_u16 newv;\n");
+	printf ("\tuae_u16 newv, tmp_newv;\n");
 	printf ("\tint cflg;\n");
+	printf ("\ttmp_newv = newv_hi + newv_lo;\n");
 	printf ("\tif (newv_lo > 9) { newv_lo -= 6; }\n");
 	printf ("\tnewv = newv_hi + newv_lo;");
 	printf ("\tcflg = (newv & 0x1F0) > 0x90;\n");
 	printf ("\tif (cflg) newv -= 0x60;\n");
 	printf ("\tSET_CFLG (&regs->ccrflags, cflg ? 1 : 0);\n");
 	duplicate_carry(0);
-	genflags (flag_zn, curi->size, "newv", "", "");
+	gen_bcd_nv (curi->size, "((tmp_newv & 0x80) != 0 && (newv & 0x80) == 0)");
 	genastore ("newv", curi->smode, "srcreg", curi->size, "src");
 	break;
     case i_CLR:
@@ -1658,22 +1695,45 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\tMakeFromSR (regs);\n");
 	} else {
 	    int old_brace_level = n_braces;
-	    if (next_cpu_level < 0)
-		next_cpu_level = 0;
+	    /* the valid stack frame formats differ per CPU model */
+	    next_cpu_level = cpu_level - 1;
 	    printf ("\tuae_u16 newsr; uae_u32 newpc; for (;;) {\n");
-	    genamode (Aipi, "7", sz_word, "sr", 1, 0, 0);
-	    genamode (Aipi, "7", sz_long, "pc", 1, 0, 0);
-	    genamode (Aipi, "7", sz_word, "format", 1, 0, 0);
+	    /* Read the frame without changing A7, so a format error
+	     * exception leaves the stack as it was. */
+	    printf ("\tuaecptr a = m68k_areg (regs, 7);\n");
+	    printf ("\tuae_u16 sr = get_word (a);\n");
+	    printf ("\tuae_u32 pc = get_long (a + 2);\n");
+	    printf ("\tuae_u16 format = get_word (a + 6);\n");
+	    printf ("\tint frame = format >> 12;\n");
 	    printf ("\tnewsr = sr; newpc = pc;\n");
-	    printf ("\tif ((format & 0xF000) == 0x0000) { break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0x1000) { ; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0x2000) { m68k_areg (regs, 7) += 4; break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0x8000) { m68k_areg (regs, 7) += 50; break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0x7000) { m68k_areg (regs, 7) += 52; break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0x9000) { m68k_areg (regs, 7) += 12; break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0xa000) { m68k_areg (regs, 7) += 24; break; }\n");
-	    printf ("\telse if ((format & 0xF000) == 0xb000) { m68k_areg (regs, 7) += 84; break; }\n");
-	    printf ("\telse { Exception (14, regs, 0); goto %s; }\n", endlabelstr);
+	    printf ("\tif (frame == 0x0) { m68k_areg (regs, 7) += 8; break; }\n");
+	    /* the 68040/68060 table checks at run time: the 68060 has no
+	     * format $1 and $7 frames */
+	    if (cpu_level >= 4)
+		printf ("\telse if (frame == 0x1 && currprefs.cpu_level < 6) { m68k_areg (regs, 7) += 8; }\n");
+	    else if (cpu_level >= 2)
+		printf ("\telse if (frame == 0x1) { m68k_areg (regs, 7) += 8; }\n");
+	    if (cpu_level >= 2)
+		printf ("\telse if (frame == 0x2) { m68k_areg (regs, 7) += 12; break; }\n");
+	    if (cpu_level >= 4) {
+		printf ("\telse if (frame == 0x3) { m68k_areg (regs, 7) += 12; break; }\n");
+		printf ("\telse if (frame == 0x4) { m68k_areg (regs, 7) += 16; break; }\n");
+		printf ("\telse if (frame == 0x7 && currprefs.cpu_level < 6) { m68k_areg (regs, 7) += 60; break; }\n");
+	    }
+	    if (cpu_level == 1)
+		printf ("\telse if (frame == 0x8) { m68k_areg (regs, 7) += 58; break; }\n");
+	    if (cpu_level == 2 || cpu_level == 3) {
+		printf ("\telse if (frame == 0x9) { m68k_areg (regs, 7) += 20; break; }\n");
+		printf ("\telse if (frame == 0xa) { m68k_areg (regs, 7) += 32; break; }\n");
+		printf ("\telse if (frame == 0xb) { m68k_areg (regs, 7) += 92; break; }\n");
+	    }
+	    printf ("\telse {\n");
+	    if (cpu_level == 1) {
+		printf ("\t\tSET_NFLG (&regs->ccrflags, ((uae_s16)format) < 0);\n");
+		printf ("\t\tSET_ZFLG (&regs->ccrflags, format == 0);\n");
+		printf ("\t\tSET_VFLG (&regs->ccrflags, 0);\n");
+	    }
+	    printf ("\t\tException (14, regs, 0); goto %s;\n\t}\n", endlabelstr);
 	    printf ("\tregs->sr = newsr; MakeFromSR (regs);\n}\n");
 	    pop_braces (old_brace_level);
 	    printf ("\tregs->sr = newsr; MakeFromSR (regs);\n");
@@ -1700,8 +1760,27 @@ static void gen_opcode (unsigned long int opcode)
 	fill_prefetch_full ();
 	break;
     case i_LINK:
-	genamode (Apdi, "7", sz_long, "old", 2, 0, GF_AA);
-	genamode (curi->smode, "srcreg", sz_long, "src", 1, 0, GF_AA);
+	/* Read An before decrementing A7, so LINK A7 pushes the old A7.
+	 * Only the 68040 does it the other way round. */
+	if (cpu_level == 4) {
+	    /* this table is shared with the 68060, which does it like the
+	     * 68020: decide at run time */
+	    if (next_cpu_level < 3)
+		next_cpu_level = 3;
+	    printf ("\tuaecptr olda;\n\tuae_s32 src;\n");
+	    printf ("\tif (currprefs.cpu_level == 4) {\n");
+	    printf ("\t\tolda = m68k_areg (regs, 7) - 4;\n");
+	    printf ("\t\tm68k_areg (regs, 7) = olda;\n");
+	    printf ("\t\tsrc = m68k_areg (regs, srcreg);\n");
+	    printf ("\t} else {\n");
+	    printf ("\t\tsrc = m68k_areg (regs, srcreg);\n");
+	    printf ("\t\tolda = m68k_areg (regs, 7) - 4;\n");
+	    printf ("\t\tm68k_areg (regs, 7) = olda;\n");
+	    printf ("\t}\n");
+	} else {
+	    genamode (curi->smode, "srcreg", sz_long, "src", 1, 0, GF_AA);
+	    genamode (Apdi, "7", sz_long, "old", 2, 0, GF_AA);
+	}
 	genastore ("src", Apdi, "7", sz_long, "old");
 	genastore ("m68k_areg (regs, 7)", curi->smode, "srcreg", sz_long, "src");
 	genamode (curi->dmode, "dstreg", curi->size, "offs", 1, 0, 0);
@@ -1724,9 +1803,11 @@ static void gen_opcode (unsigned long int opcode)
 	fill_prefetch_full ();
 	break;
     case i_TRAPV:
+	/* the stack frame holds the address of the TRAPV itself */
+	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	sync_m68k_pc ();
 	printf ("\tif (GET_VFLG (&regs->ccrflags)) {\n");
-	printf ("\t\tException (7, regs, m68k_getpc (regs));\n");
+	printf ("\t\tException (7, regs, oldpc);\n");
 	printf ("\t\tgoto %s;\n", endlabelstr);
 	printf ("\t}\n");
 	fill_prefetch_next ();
@@ -1924,15 +2005,9 @@ static void gen_opcode (unsigned long int opcode)
 	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	genamode (curi->smode, "srcreg", sz_word, "src", 1, 0, 0);
 	genamode (curi->dmode, "dstreg", sz_long, "dst", 1, 0, 0);
-	printf ("\tCLEAR_CZNV (&regs->ccrflags);\n");
 	printf ("\tif (src == 0) {\n");
-	if (cpu_level > 0) {
-	    /* 68020 sets V when dividing by zero and N if dst is negative
-	     * 68000 clears both
-	     */
-	    printf("\t\tSET_VFLG (&regs->ccrflags, 1);\n");
-	    printf("\t\tif (dst < 0) SET_NFLG (&regs->ccrflags, 1);\n");
-	}
+	/* the flags differ between the CPU models */
+	printf ("\t\tdivbyzero_special (regs, 0, dst);\n");
 	printf ("\t\tm68k_incpc (regs, %d);\n", m68k_pc_offset);
 	printf ("\t\tException (5, regs, oldpc);\n");
 	printf ("\t\tgoto %s;\n", endlabelstr);
@@ -1946,13 +2021,7 @@ static void gen_opcode (unsigned long int opcode)
 	/* The N flag appears to be set each time there is an overflow.
 	 * Weird. but 68020 only sets N when dst is negative.. */
 	printf ("\t\tif (newv > 0xffff) {\n");
-	printf ("\t\t\tSET_VFLG (&regs->ccrflags, 1);\n");
-#ifdef UNDEF68020
-	if (cpu_level >= 2)
-	    printf ("\t\t\tif (currprefs.cpu_level == 0 || dst < 0) SET_NFLG (&regs->ccrflags, 1);\n");
-	else /* ??? some 68000 revisions may not set NFLG when overflow happens.. */
-#endif
-	    printf ("\t\t\tSET_NFLG (&regs->ccrflags, 1);\n");
+	printf ("\t\t\tsetdivuflags (regs, (uae_u32)dst, (uae_u16)src);\n");
 	printf ("\t\t} else {\n");
 	printf ("\t\t"); genflags (flag_logical, sz_word, "newv", "", "");
 	printf ("\t\t\tnewv = (newv & 0xffff) | ((uae_u32)rem << 16);\n");
@@ -1968,33 +2037,22 @@ static void gen_opcode (unsigned long int opcode)
 	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	genamode (curi->smode, "srcreg", sz_word, "src", 1, 0, 0);
 	genamode (curi->dmode, "dstreg", sz_long, "dst", 1, 0, 0);
-	printf ("\tCLEAR_CZNV (&regs->ccrflags);\n");
 	printf ("\tif (src == 0) {\n");
-	if (cpu_level > 0) {
-	    /* 68020 sets V when dividing by zero. Z is also set.
-	     * 68000 clears both
-	     */
-	    printf("\t\tSET_VFLG (&regs->ccrflags, 1);\n");
-	    printf("\t\tSET_ZFLG (&regs->ccrflags, 1);\n");
-	}
+	printf ("\t\tdivbyzero_special (regs, 1, dst);\n");
 	printf ("\t\tm68k_incpc (regs, %d);\n", m68k_pc_offset);
 	printf ("\t\tException (5, regs, oldpc);\n");
 	printf ("\t\tgoto %s;\n", endlabelstr);
 	printf ("\t} else {\n");
-	printf ("\t\tuae_s32 newv = (uae_s32)dst / (uae_s32)(uae_s16)src;\n");
-	printf ("\t\tuae_u16 rem = (uae_s32)dst %% (uae_s32)(uae_s16)src;\n");
+	printf ("\t\tuae_s32 newv; uae_u16 rem;\n");
+	/* 0x80000000 / -1 overflows; the host divide result is undefined then */
+	printf ("\t\tif ((uae_u32)dst == 0x80000000 && (uae_s16)src == -1) { newv = 0x10000; rem = 0; }\n");
+	printf ("\t\telse { newv = (uae_s32)dst / (uae_s32)(uae_s16)src; rem = (uae_s32)dst %% (uae_s32)(uae_s16)src; }\n");
 	if (using_ce) {
 	    printf ("\t\tint cycles = getDivs68kCycles((uae_s32)dst, (uae_s16)src) * CYCLE_UNIT / 2;\n");
 	    addcycles3 ("\t\t");
 	}
 	printf ("\t\tif ((newv & 0xffff8000) != 0 && (newv & 0xffff8000) != 0xffff8000) {\n");
-	printf ("\t\t\tSET_VFLG (&regs->ccrflags, 1);\n");
-#ifdef UNDEF68020
-	if (cpu_level > 0)
-	    printf ("\t\t\tif (currprefs.cpu_level == 0) SET_NFLG (&regs->ccrflags, 1);\n");
-	else
-#endif
-	    printf ("\t\t\tSET_NFLG (&regs->ccrflags, 1);\n");
+	printf ("\t\t\tsetdivsflags (regs, (uae_s32)dst, (uae_s16)src);\n");
 	printf ("\t\t} else {\n");
 	printf ("\t\t\tif (((uae_s16)rem < 0) != ((uae_s32)dst < 0)) rem = -rem;\n");
 	genflags (flag_logical, sz_word, "newv", "", "");
@@ -2052,12 +2110,9 @@ static void gen_opcode (unsigned long int opcode)
 	sync_m68k_pc ();
 	addcycles (6);
 	fill_prefetch_next ();
-	printf ("\tif ((uae_s32)dst < 0) {\n");
-	printf ("\t\tSET_NFLG (&regs->ccrflags, 1);\n");
-	printf ("\t\tException (6, regs, oldpc);\n");
-	printf ("\t\tgoto %s;\n", endlabelstr);
-	printf ("\t} else if (dst > src) {\n");
-	printf ("\t\tSET_NFLG (&regs->ccrflags, 0);\n");
+	/* N, Z, V and C are set like on the real CPUs (undefined flags) */
+	printf ("\tsetchkundefinedflags (regs, src, dst, %d);\n", curi->size == sz_word);
+	printf ("\tif ((uae_s32)dst < 0 || dst > src) {\n");
 	printf ("\t\tException (6, regs, oldpc);\n");
 	printf ("\t\tgoto %s;\n", endlabelstr);
 	printf ("\t}\n");
@@ -2068,6 +2123,8 @@ static void gen_opcode (unsigned long int opcode)
 	genamode (curi->smode, "srcreg", curi->size, "extra", 1, 0, 0);
 	genamode (curi->dmode, "dstreg", curi->size, "dst", 2, 0, 0);
 	fill_prefetch_0 ();
+	/* the exception stacks the address of the next instruction */
+	sync_m68k_pc ();
 	printf ("\t{uae_s32 upper,lower,reg = regs->regs[(extra >> 12) & 15];\n");
 	switch (curi->size) {
 	case sz_byte:
@@ -2084,8 +2141,14 @@ static void gen_opcode (unsigned long int opcode)
 	default:
 	    abort ();
 	}
-	printf ("\tSET_ZFLG (&regs->ccrflags, (upper == reg || lower == reg) ? 1 : 0);\n");
-	printf ("\tSET_CFLG_ALWAYS (&regs->ccrflags, lower <= upper ? ((reg < lower || reg > upper) ? 1 : 0) : ((reg > upper || reg < lower) ? 1 : 0));\n");
+	/* N and V are undefined, set like on the real CPUs */
+	printf ("\tsetchk2undefinedflags (regs, lower, upper, reg);\n");
+	printf ("\tif (upper == reg || lower == reg) {\n");
+	printf ("\t\tSET_ZFLG (&regs->ccrflags, 1); SET_CFLG_ALWAYS (&regs->ccrflags, 0);\n");
+	printf ("\t} else {\n");
+	printf ("\t\tSET_ZFLG (&regs->ccrflags, 0);\n");
+	printf ("\t\tSET_CFLG_ALWAYS (&regs->ccrflags, lower <= upper ? ((reg < lower || reg > upper) ? 1 : 0) : ((reg > upper && reg < lower) ? 1 : 0));\n");
+	printf ("\t}\n");
 	printf ("\tif ((extra & 0x800) && GET_CFLG (&regs->ccrflags)) { Exception (6, regs, oldpc); goto %s; }\n}\n", endlabelstr);
 	need_endlabel = 1;
 	break;
@@ -2535,7 +2598,12 @@ static void gen_opcode (unsigned long int opcode)
 	pop_braces (old_brace_level);
 	printf ("else");
 	start_brace ();
-	printf ("m68k_dreg (regs, rc) = dst;\n");
+	/* Only the operand-sized part of Dc is loaded on a failed compare */
+	switch (curi->size) {
+	case sz_byte: printf ("m68k_dreg (regs, rc) = (m68k_dreg (regs, rc) & ~0xff) | (dst & 0xff);\n"); break;
+	case sz_word: printf ("m68k_dreg (regs, rc) = (m68k_dreg (regs, rc) & ~0xffff) | (dst & 0xffff);\n"); break;
+	default: printf ("m68k_dreg (regs, rc) = dst;\n"); break;
+	}
 	pop_braces (old_brace_level);
     }
     break;
@@ -2550,13 +2618,20 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\tif (GET_ZFLG (&regs->ccrflags)) {\n");
 	    genflags (flag_cmp, curi->size, "newv", "m68k_dreg (regs, extra & 7)", "dst2");
 	    printf ("\tif (GET_ZFLG (&regs->ccrflags)) {\n");
+	    /* Du2 is written first, so Du1 wins when Rn1 == Rn2 (WinUAE) */
+	    printf ("\tput_word (rn2, m68k_dreg (regs, (extra >> 6) & 7));\n");
 	    printf ("\tput_word (rn1, m68k_dreg (regs, (extra >> 22) & 7));\n");
-	    printf ("\tput_word (rn1, m68k_dreg (regs, (extra >> 6) & 7));\n");
 	    printf ("\t}}\n");
 	    pop_braces (old_brace_level);
 	    printf ("\tif (! GET_ZFLG (&regs->ccrflags)) {\n");
-	    printf ("\tm68k_dreg (regs, (extra >> 22) & 7) = (m68k_dreg (regs, (extra >> 22) & 7) & ~0xffff) | (dst1 & 0xffff);\n");
-	    printf ("\tm68k_dreg (regs, (extra >> 6) & 7) = (m68k_dreg (regs, (extra >> 6) & 7) & ~0xffff) | (dst2 & 0xffff);\n");
+	    /* Dc1 == Dc2: Dc1 wins on the 68020/030, Dc2 on the 68040/060 (WinUAE) */
+	    printf ("\tif (currprefs.cpu_level >= 4) {\n");
+	    printf ("\tm68k_dreg (regs, (extra >> 16) & 7) = (m68k_dreg (regs, (extra >> 16) & 7) & ~0xffff) | (dst1 & 0xffff);\n");
+	    printf ("\tm68k_dreg (regs, extra & 7) = (m68k_dreg (regs, extra & 7) & ~0xffff) | (dst2 & 0xffff);\n");
+	    printf ("\t} else {\n");
+	    printf ("\tm68k_dreg (regs, extra & 7) = (m68k_dreg (regs, extra & 7) & ~0xffff) | (dst2 & 0xffff);\n");
+	    printf ("\tm68k_dreg (regs, (extra >> 16) & 7) = (m68k_dreg (regs, (extra >> 16) & 7) & ~0xffff) | (dst1 & 0xffff);\n");
+	    printf ("\t}\n");
 	    printf ("\t}\n");
 	} else {
 	    int old_brace_level = n_braces;
@@ -2565,28 +2640,45 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\tif (GET_ZFLG (&regs->ccrflags)) {\n");
 	    genflags (flag_cmp, curi->size, "newv", "m68k_dreg (regs, extra & 7)", "dst2");
 	    printf ("\tif (GET_ZFLG (&regs->ccrflags)) {\n");
+	    /* Du2 is written first, so Du1 wins when Rn1 == Rn2 (WinUAE) */
+	    printf ("\tput_long (rn2, m68k_dreg (regs, (extra >> 6) & 7));\n");
 	    printf ("\tput_long (rn1, m68k_dreg (regs, (extra >> 22) & 7));\n");
-	    printf ("\tput_long (rn1, m68k_dreg (regs, (extra >> 6) & 7));\n");
 	    printf ("\t}}\n");
 	    pop_braces (old_brace_level);
 	    printf ("\tif (! GET_ZFLG (&regs->ccrflags)) {\n");
-	    printf ("\tm68k_dreg (regs, (extra >> 22) & 7) = dst1;\n");
-	    printf ("\tm68k_dreg (regs, (extra >> 6) & 7) = dst2;\n");
+	    /* Dc1 == Dc2: Dc1 wins on the 68020/030, Dc2 on the 68040/060 (WinUAE) */
+	    printf ("\tif (currprefs.cpu_level >= 4) {\n");
+	    printf ("\tm68k_dreg (regs, (extra >> 16) & 7) = dst1;\n");
+	    printf ("\tm68k_dreg (regs, extra & 7) = dst2;\n");
+	    printf ("\t} else {\n");
+	    printf ("\tm68k_dreg (regs, extra & 7) = dst2;\n");
+	    printf ("\tm68k_dreg (regs, (extra >> 16) & 7) = dst1;\n");
+	    printf ("\t}\n");
 	    printf ("\t}\n");
 	}
 	break;
     case i_MOVES:		/* ignore DFC and SFC because we have no MMU */
     {
-	int old_brace_level;
+	int old_brace_level, ea_pc_offset;
 	genamode (curi->smode, "srcreg", curi->size, "extra", 1, 0, 0);
 	printf ("\tif (extra & 0x800)\n");
 	old_brace_level = n_braces;
+	ea_pc_offset = m68k_pc_offset;
 	start_brace ();
 	printf ("\tuae_u32 src = regs->regs[(extra >> 12) & 15];\n");
 	genamode (curi->dmode, "dstreg", curi->size, "dst", 2, 0, 0);
+	/* Read Rn again after the EA calculation: MOVES An,(An)+ and -(An)
+	 * store the updated An on the 68020-68040. The 68060 stores the
+	 * original value (WinUAE). */
+	if (cpu_level == 4 && (curi->dmode == Aipi || curi->dmode == Apdi))
+	    printf ("\tif (currprefs.cpu_level != 6) src = regs->regs[(extra >> 12) & 15];\n");
+	else
+	    printf ("\tsrc = regs->regs[(extra >> 12) & 15];\n");
 	genastore ("src", curi->dmode, "dstreg", curi->size, "dst");
 	pop_braces (old_brace_level);
 	printf ("else");
+	/* both branches decode the same extension words */
+	m68k_pc_offset = ea_pc_offset;
 	start_brace ();
 	genamode (curi->dmode, "dstreg", curi->size, "src", 1, 0, 0);
 	printf ("\tif (extra & 0x8000) {\n");
@@ -2603,28 +2695,35 @@ static void gen_opcode (unsigned long int opcode)
     }
     break;
     case i_BKPT:		/* only needed for hardware emulators */
-	sync_m68k_pc ();
+	/* Illegal instruction exception, stacked PC = this instruction */
+	m68k_pc_offset = 0;
 	printf ("\top_illg (opcode, regs);\n");
 	break;
     case i_CALLM:		/* not present in 68030 */
-	sync_m68k_pc ();
+	/* Illegal instruction exception, stacked PC = this instruction */
+	m68k_pc_offset = 0;
 	printf ("\top_illg (opcode, regs);\n");
 	break;
     case i_RTM:		/* not present in 68030 */
-	sync_m68k_pc ();
+	/* Illegal instruction exception, stacked PC = this instruction */
+	m68k_pc_offset = 0;
 	printf ("\top_illg (opcode, regs);\n");
 	break;
     case i_TRAPcc:
+	/* stacked PC = next instruction, frame address = the TRAPcc */
+	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	if (curi->smode != am_unknown && curi->smode != am_illg)
 	    genamode (curi->smode, "srcreg", curi->size, "dummy", 1, 0, 0);
 	fill_prefetch_0 ();
-	printf ("\tif (cctrue (&regs->ccrflags, %d)) { Exception (7, regs, m68k_getpc (regs)); goto %s; }\n", curi->cc, endlabelstr);
+	sync_m68k_pc ();
+	printf ("\tif (cctrue (&regs->ccrflags, %d)) { Exception (7, regs, oldpc); goto %s; }\n", curi->cc, endlabelstr);
 	need_endlabel = 1;
 	break;
     case i_DIVL:
+	/* oldpc = address of the DIVL, for the divide by zero stack frame */
+	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	sync_m68k_pc ();
 	start_brace ();
-	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
 	genamode (curi->smode, "srcreg", curi->size, "extra", 1, 0, 0);
 	genamode (curi->dmode, "dstreg", curi->size, "dst", 1, 0, 0);
 	sync_m68k_pc ();
@@ -2650,7 +2749,12 @@ static void gen_opcode (unsigned long int opcode)
 	printf ("\tuae_s32 offset = extra & 0x800 ? (uae_s32)(m68k_dreg (regs, (extra >> 6) & 7)) : ((uae_s32)(extra >> 6) & 0x1f);\n");
 	printf ("\tint width = (((extra & 0x20 ? ((int)m68k_dreg (regs, extra & 7)) : extra) -1) & 0x1f) +1;\n");
 	if (curi->dmode == Dreg) {
-	    printf ("\tuae_u32 tmp = m68k_dreg (regs, dstreg) << (offset & 0x1f);\n");
+	    /* In a data register the field wraps around from bit 0 to bit 31:
+	     * rotate it to the top, bdata0 keeps the bits outside the field */
+	    printf ("\tint roff = offset & 0x1f;\n");
+	    printf ("\tuae_u32 tmp = m68k_dreg (regs, dstreg), bdata0;\n");
+	    printf ("\tif (roff) tmp = (tmp << roff) | (tmp >> (32 - roff));\n");
+	    printf ("\tbdata0 = width == 32 ? 0 : (tmp & (0xffffffffu >> width));\n");
 	} else {
 	    printf ("\tuae_u32 tmp,bf0,bf1;\n");
 	    printf ("\tdsta += (offset >> 3) | (offset & 0x80000000 ? ~0x1fffffff : 0);\n");
@@ -2685,8 +2789,9 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\ttmp = 0xffffffff;\n");
 	    break;
 	case i_BFINS:
-	    printf ("\ttmp = m68k_dreg (regs, (extra >> 12) & 7);\n");
-	    printf ("\tSET_NFLG (&regs->ccrflags, tmp & (1 << (width - 1)) ? 1 : 0);\n");
+	    /* Flags come from the inserted field only */
+	    printf ("\ttmp = m68k_dreg (regs, (extra >> 12) & 7) & (0xffffffffu >> (32 - width));\n");
+	    printf ("\tSET_NFLG (&regs->ccrflags, tmp & (1u << (width - 1)) ? 1 : 0);\n");
 	    printf ("\tSET_ZFLG (&regs->ccrflags, (tmp == 0) ? 1 : 0);\n");
 	    break;
 	default:
@@ -2699,11 +2804,8 @@ static void gen_opcode (unsigned long int opcode)
 	    {
 		printf ("\ttmp <<= (32 - width);\n");
 		if (curi->dmode == Dreg) {
-		    printf ("\tm68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & ((offset & 0x1f) == 0 ? 0 :\n");
-		    printf ("\t\t(0xffffffff << (32 - (offset & 0x1f))))) |\n");
-		    printf ("\t\t(tmp >> (offset & 0x1f)) |\n");
-		    printf ("\t\t(((offset & 0x1f) + width) >= 32 ? 0 :\n");
-		    printf (" (m68k_dreg (regs, dstreg) & ((uae_u32)0xffffffff >> ((offset & 0x1f) + width))));\n");
+		    printf ("\ttmp = bdata0 | tmp;\n");
+		    printf ("\tm68k_dreg (regs, dstreg) = roff ? ((tmp >> roff) | (tmp << (32 - roff))) : tmp;\n");
 		} else {
 		    printf ("\tbf0 = (bf0 & (0xff000000 << (8 - (offset & 7)))) |\n");
 		    printf ("\t\t(tmp >> (offset & 7)) |\n");
@@ -2724,10 +2826,10 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\tm68k_dreg (regs, dstreg) = (m68k_dreg (regs, dstreg) & 0xffffff00) | ((val >> 4) & 0xf0) | (val & 0xf);\n");
 	} else {
 	    printf ("\tuae_u16 val;\n");
-	    printf ("\tm68k_areg (regs, srcreg) -= areg_byteinc[srcreg];\n");
-	    printf ("\tval = (uae_u16)get_byte (m68k_areg (regs, srcreg));\n");
-	    printf ("\tm68k_areg (regs, srcreg) -= areg_byteinc[srcreg];\n");
-	    printf ("\tval = (val | ((uae_u16)get_byte (m68k_areg (regs, srcreg)) << 8)) + %s;\n", gen_nextiword (0));
+	    /* the two unpacked bytes are one word access, so -(A7) moves by 2 */
+	    printf ("\tm68k_areg (regs, srcreg) -= 2;\n");
+	    printf ("\tval = (uae_u16)get_word (m68k_areg (regs, srcreg));\n");
+	    printf ("\tval += %s;\n", gen_nextiword (0));
 	    printf ("\tm68k_areg (regs, dstreg) -= areg_byteinc[dstreg];\n");
 	    printf ("\tput_byte (m68k_areg (regs, dstreg),((val >> 4) & 0xf0) | (val & 0xf));\n");
 	}
@@ -2742,10 +2844,8 @@ static void gen_opcode (unsigned long int opcode)
 	    printf ("\tm68k_areg (regs, srcreg) -= areg_byteinc[srcreg];\n");
 	    printf ("\tval = (uae_u16)get_byte (m68k_areg (regs, srcreg));\n");
 	    printf ("\tval = (((val << 4) & 0xf00) | (val & 0xf)) + %s;\n", gen_nextiword (0));
-	    printf ("\tm68k_areg (regs, dstreg) -= areg_byteinc[dstreg];\n");
-	    printf ("\tput_byte (m68k_areg (regs, dstreg),val);\n");
-	    printf ("\tm68k_areg (regs, dstreg) -= areg_byteinc[dstreg];\n");
-	    printf ("\tput_byte (m68k_areg (regs, dstreg),val >> 8);\n");
+	    printf ("\tm68k_areg (regs, dstreg) -= 2;\n");
+	    printf ("\tput_word (m68k_areg (regs, dstreg), val);\n");
 	}
 	break;
     case i_TAS:
@@ -2780,6 +2880,8 @@ static void gen_opcode (unsigned long int opcode)
 	sync_m68k_pc ();
 	start_brace ();
 	printf ("\tuaecptr oldpc = m68k_getpc (regs);\n");
+	/* skip the condition word, ftrapcc_opp reads it at oldpc */
+	m68k_pc_offset = 2;
 	if (curi->smode != am_unknown && curi->smode != am_illg)
 	    genamode (curi->smode, "srcreg", curi->size, "dummy", 1, 0, 0);
 	sync_m68k_pc ();
@@ -2870,7 +2972,7 @@ static void gen_opcode (unsigned long int opcode)
     }
     finish_braces ();
     if (limit_braces) {
-	printf ("\n#endif\n");
+	printf ("\n");
 	n_braces = limit_braces;
 	limit_braces = 0;
 	finish_braces ();
@@ -2889,7 +2991,7 @@ static void generate_includes (FILE * f)
     fprintf (f, "#include \"custom.h\"\n");
     fprintf (f, "#include \"events.h\"\n");
     fprintf (f, "#include \"newcpu.h\"\n");
-    fprintf (f, "#include \"machdep/m68kops.h\"\n");
+    fprintf (f, "#include \"m68kops.h\"\n");
     fprintf (f, "#include \"cpu_prefetch.h\"\n");
     fprintf (f, "#include \"cputbl.h\"\n");
 
@@ -3188,7 +3290,7 @@ int main (int argc, char **argv)
     for (i = 0; i < 7; i++) {
 	postfix = i;
 	if (i == 0 || i == 5 || i == 6) {
-	    fprintf (stblfile, "#ifdef CPUEMU_%d\n", postfix);
+	    fprintf (stblfile, "\n");
 	    postfix2 = postfix;
 	    sprintf (fname, "cpuemu_%d.c", postfix);
 	    freopen (fname, "wb", stdout);
@@ -3209,8 +3311,9 @@ int main (int argc, char **argv)
 	generate_func ();
 	if (i > 0 && i < 4)
 	    fprintf (stblfile, "#endif /* CPUEMU_68000_ONLY */\n");
-	if (postfix2 >= 0)
-	    fprintf (stblfile, "#endif /* CPUEMU_%d */\n", postfix2);
+	/* MorphUAE builds all three tables unconditionally, so no CPUEMU_n guards */
+	if (postfix2 >= 0 && postfix2 != 5)
+	    fprintf (stblfile, "\n");
 	postfix2 = -1;
     }
 

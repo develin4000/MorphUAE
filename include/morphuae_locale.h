@@ -164,8 +164,17 @@
 #define MSG_CYC_KEYB_1 123
 #define MSG_CYC_KEYB_2 124
 #define MSG_CYC_KEYB_3 125
+#define MSG_CYC_RENDER_2 126
+#define MSG_SETTINGS_IOMAGICMOUSE 127
+#define MSG_CYC_MAGICCURSOR_0 128
+#define MSG_CYC_MAGICCURSOR_1 129
+#define MSG_CYC_MAGICCURSOR_2 130
+#define MSG_SETTINGS_RTGMEM 131
+#define MSG_SHORTHELP_RTGMEM 132
+#define MSG_SETTINGS_BSDSOCKET 133
+#define MSG_SHORTHELP_BSDSOCKET 134
 
-#define CATCOMP_LASTID 125
+#define CATCOMP_LASTID 134
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -301,6 +310,15 @@
 #define MSG_CYC_KEYB_1_STR "Keyboard 1"
 #define MSG_CYC_KEYB_2_STR "Keyboard 2"
 #define MSG_CYC_KEYB_3_STR "Keyboard 3"
+#define MSG_CYC_RENDER_2_STR "TinyGL"
+#define MSG_SETTINGS_IOMAGICMOUSE_STR "Magic mouse :"
+#define MSG_CYC_MAGICCURSOR_0_STR "Both"
+#define MSG_CYC_MAGICCURSOR_1_STR "Amiga pointer only"
+#define MSG_CYC_MAGICCURSOR_2_STR "Host pointer only"
+#define MSG_SETTINGS_RTGMEM_STR "RTG Memory :"
+#define MSG_SHORTHELP_RTGMEM_STR "Memory of the emulated Picasso96 (uaegfx) graphics card.\n0 Mb disables it. Needs a 68020+ CPU and Picasso96 with uaegfx installed on the emulated Amiga."
+#define MSG_SETTINGS_BSDSOCKET_STR "Network (bsdsocket) :"
+#define MSG_SHORTHELP_BSDSOCKET_STR "Emulates bsdsocket.library on top of the MorphOS TCP/IP stack, so network programs on the emulated Amiga can go online without an Amiga TCP/IP stack.\nTakes effect after a reset."
 
 #endif /* CATCOMP_STRINGS */
 
@@ -444,6 +462,15 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_CYC_KEYB_1,(STRPTR)MSG_CYC_KEYB_1_STR},
     {MSG_CYC_KEYB_2,(STRPTR)MSG_CYC_KEYB_2_STR},
     {MSG_CYC_KEYB_3,(STRPTR)MSG_CYC_KEYB_3_STR},
+    {MSG_CYC_RENDER_2,(STRPTR)MSG_CYC_RENDER_2_STR},
+    {MSG_SETTINGS_IOMAGICMOUSE,(STRPTR)MSG_SETTINGS_IOMAGICMOUSE_STR},
+    {MSG_CYC_MAGICCURSOR_0,(STRPTR)MSG_CYC_MAGICCURSOR_0_STR},
+    {MSG_CYC_MAGICCURSOR_1,(STRPTR)MSG_CYC_MAGICCURSOR_1_STR},
+    {MSG_CYC_MAGICCURSOR_2,(STRPTR)MSG_CYC_MAGICCURSOR_2_STR},
+    {MSG_SETTINGS_RTGMEM,(STRPTR)MSG_SETTINGS_RTGMEM_STR},
+    {MSG_SHORTHELP_RTGMEM,(STRPTR)MSG_SHORTHELP_RTGMEM_STR},
+    {MSG_SETTINGS_BSDSOCKET,(STRPTR)MSG_SETTINGS_BSDSOCKET_STR},
+    {MSG_SHORTHELP_BSDSOCKET,(STRPTR)MSG_SHORTHELP_BSDSOCKET_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -708,6 +735,24 @@ static const char CatCompBlock[] =
     MSG_CYC_KEYB_2_STR "\x00\x00"
     "\x00\x00\x00\x7D\x00\x0C"
     MSG_CYC_KEYB_3_STR "\x00\x00"
+    "\x00\x00\x00\x7E\x00\x08"
+    MSG_CYC_RENDER_2_STR "\x00\x00"
+    "\x00\x00\x00\x7F\x00\x0E"
+    MSG_SETTINGS_IOMAGICMOUSE_STR "\x00"
+    "\x00\x00\x00\x80\x00\x06"
+    MSG_CYC_MAGICCURSOR_0_STR "\x00\x00"
+    "\x00\x00\x00\x81\x00\x14"
+    MSG_CYC_MAGICCURSOR_1_STR "\x00\x00"
+    "\x00\x00\x00\x82\x00\x12"
+    MSG_CYC_MAGICCURSOR_2_STR "\x00"
+    "\x00\x00\x00\x83\x00\x0E"
+    MSG_SETTINGS_RTGMEM_STR "\x00\x00"
+    "\x00\x00\x00\x84\x00\x9A"
+    MSG_SHORTHELP_RTGMEM_STR "\x00\x00"
+    "\x00\x00\x00\x85\x00\x16"
+    MSG_SETTINGS_BSDSOCKET_STR "\x00"
+    "\x00\x00\x00\x86\x00\xB2"
+    MSG_SHORTHELP_BSDSOCKET_STR "\x00"
 };
 
 #endif /* CATCOMP_BLOCK */

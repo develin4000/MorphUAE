@@ -108,6 +108,8 @@
 #include "custom.h"
 #include "xwin.h"
 #include "drawing.h"
+#include <devices/input.h>
+#include <devices/inputevent.h>
 #include "inputdevice.h"
 #include "keyboard.h"
 #include "keybuf.h"
@@ -116,6 +118,7 @@
 #include "hotkeys.h"
 #include "version.h"
 #include "savestate.h"
+#include "filesys.h"
 
 #include <gfx-icons.h>
 #include <gfx-logo.h>
@@ -123,6 +126,8 @@
 #include <morphuae_locale.h>
 #include "morphos-overlay.h"
 #include "morphos-tinygl.h"
+#include "picasso96.h"
+#include "morphos-p96.h"
 
 #define RENDER_MODE_SURFACE 0
 #define RENDER_MODE_OVERLAY 1
@@ -185,7 +190,7 @@ STRPTR sshotval;
 char sshotstr[1024];
 int sshotcntr = 1;
 
-#define ISETTINGSNUM 13
+#define ISETTINGSNUM 15
 #define SSETTINGSNUM 14
 
 long set_ints[ISETTINGSNUM];
@@ -311,6 +316,10 @@ struct Locale *MorphUAE_Locale;
 static struct Catalog *MorphUAE_Catalog;
 struct Window *twnd = NULL;
 
+// Render object, for the magic mouse host pointer warp (setmouseactivexy)
+static struct RenderData *mm_data = NULL;
+static Object *mm_obj = NULL;
+
 static STRPTR cyc_list_jport[7];
 static STRPTR cyc_list_sndout[5];
 static STRPTR cyc_list_sndchan[4];
@@ -322,6 +331,8 @@ static STRPTR cyc_list_frames[4];
 static STRPTR cyc_list_reset[3];
 static STRPTR cyc_list_jit[5];
 static STRPTR cyc_list_keys[8];
+//static STRPTR cyc_list_magicmouse[3];
+static STRPTR cyc_list_magiccursor[4];
 
 static STRPTR SubPagesGen[5];
 static STRPTR SubPagesOCS[3];
@@ -370,6 +381,8 @@ struct RenderData
    WORD   WinHeight;
    WORD   ScrWidth;
    WORD   ScrHeight;
+   WORD   FSReqWidth;    /* size the fullscreen screen was requested for */
+   WORD   FSReqHeight;
    int    Depth;
    WORD   LeftEdge;
    WORD   TopEdge;
@@ -377,7 +390,67 @@ struct RenderData
    unsigned int MouseY;
    unsigned int OldX;
    unsigned int OldY;
+   BOOL   P96Clear;
 };
+
+// Set when MorphUAE_P96Present() requested a partial Picasso96 redraw;
+// a redraw requested by MUI itself always redraws the whole frame.
+static BOOL p96_present_pending = FALSE;
+
+// Source size the CGXVideo VLayer was created for.
+static LONG overlay_src_width = 0;
+static LONG overlay_src_height = 0;
+
+// The frame shown by the render object: either the native UAE display
+// (data->Buffer / gfxvidinfo) or the Picasso96 RTG display (morphos-p96.c),
+// which is always 32-bit ARGB.
+struct RenderSource
+{
+   const UBYTE *buffer;
+   int pixel_format;
+   int width, height;
+   int pitch, pixbytes;
+};
+
+static void Render_GetSource(struct RenderData *data, struct RenderSource *src)
+{
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+   {
+      src->buffer       = MorphP96_Buffer();
+      src->pixel_format = PIXFMT_ARGB32;
+      src->width        = MorphP96_Width();
+      src->height       = MorphP96_Height();
+      src->pitch        = MorphP96_Pitch();
+      src->pixbytes     = 4;
+      return;
+   }
+#endif
+   src->buffer       = data->Buffer;
+   src->pixel_format = data->PixelFormat;
+   src->width        = gfxvidinfo.width;
+   src->height       = gfxvidinfo.height;
+   src->pitch        = gfxvidinfo.rowbytes;
+   src->pixbytes     = gfxvidinfo.pixbytes;
+}
+
+static LONG Render_SourceWidth(void)
+{
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+      return MorphP96_Width() > 0 ? MorphP96_Width() : 1;
+#endif
+   return (gfxvidinfo.width > 0) ? gfxvidinfo.width : 1;
+}
+
+static LONG Render_SourceHeight(void)
+{
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+      return MorphP96_Height() > 0 ? MorphP96_Height() : 1;
+#endif
+   return (gfxvidinfo.height > 0) ? gfxvidinfo.height : 1;
+}
 
 
 #define SERIALNUMBER            (1)
@@ -408,6 +481,7 @@ struct RenderData
 #define MUIV_ScreenShoot        (TAGBASE_DEVELIN | 0x0011)
 #define MUIV_FlushClearScreen   (TAGBASE_DEVELIN | 0x0012)
 #define MUIV_FlushScreenOverlay (TAGBASE_DEVELIN | 0x0038)
+#define MUIV_FlushPicasso       (TAGBASE_DEVELIN | 0x0039)
 
 #define MUIA_Floppy_Hotkey      (TAGBASE_DEVELIN | 0x0013)
 
@@ -702,6 +776,8 @@ void fetch_current_settings(void)
    // General Tab
    get(but_gen_machine, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
+   get(chk_gen_bsdsocket, MUIA_Selected, &ival);
+   set_ints[scntr++] = ival;
 
    // OCS Tab
    GetAttr(MUIA_String_Contents, ocs_kickstart_str, (ULONG *)&sval);
@@ -742,6 +818,8 @@ void fetch_current_settings(void)
    set_ints[scntr++] = ival;
    get(but_cus_zorromem, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
+   get(but_cus_rtgmem, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
    get(but_cus_cpu, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
    get(but_cus_jit, MUIA_Cycle_Active, &ival);
@@ -762,6 +840,7 @@ void fetch_current_settings(void)
    strcpy (set_strs[strcntr++], sval);
    GetAttr(MUIA_String_Contents, cus_volname2_str, (ULONG *)&sval);
    strcpy (set_strs[strcntr++], sval);
+
 }
 
 BOOL compare_settings(void)
@@ -776,6 +855,8 @@ BOOL compare_settings(void)
    // General Tab
    get(but_gen_machine, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(chk_gen_bsdsocket, MUIA_Selected, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
 
    // OCS Tab
    GetAttr(MUIA_String_Contents, ocs_kickstart_str, (ULONG *)&sval);
@@ -817,6 +898,8 @@ BOOL compare_settings(void)
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_zorromem, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(but_cus_rtgmem, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_cpu, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_jit, MUIA_Cycle_Active, &ival);
@@ -837,6 +920,7 @@ BOOL compare_settings(void)
    if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
    GetAttr(MUIA_String_Contents, cus_volname2_str, (ULONG *)&sval);
    if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
+
 
    return FALSE;
 }
@@ -986,6 +1070,13 @@ void Populate_Strings(void)
       cyc_list_keys[5] = Locale_GetString(MSG_CYC_KEYS_5);
       cyc_list_keys[6] = Locale_GetString(MSG_CYC_KEYS_6);
 
+      //cyc_list_magicmouse[0] = Locale_GetString(MSG_CYC_MAGICMOUSE_0);
+      //cyc_list_magicmouse[1] = Locale_GetString(MSG_CYC_MAGICMOUSE_1);
+
+      cyc_list_magiccursor[0] = Locale_GetString(MSG_CYC_MAGICCURSOR_0);
+      cyc_list_magiccursor[1] = Locale_GetString(MSG_CYC_MAGICCURSOR_1);
+      cyc_list_magiccursor[2] = Locale_GetString(MSG_CYC_MAGICCURSOR_2);
+
       SubPagesGen[0] = Locale_GetString(MSG_SETTINGS_SOUNDTITLE);
       SubPagesGen[1] = Locale_GetString(MSG_SETTINGS_IOTITLE);
       SubPagesGen[2] = Locale_GetString(MSG_SETTINGS_GFXTITLE);
@@ -1030,12 +1121,17 @@ void reset_tab(unsigned int tab)
          set(but_gen_floppynum, MUIA_Cycle_Active, 3);        // 4 Floppys
          set(but_gen_floppyspd, MUIA_Cycle_Active, 0);        // Normal
          set(but_gen_language, MUIA_Cycle_Active, 0);         // US / UK (Default)
+         //set(but_gen_mousedrv, MUIA_Cycle_Active, 0);         // Virtual mouse driver off
+         set(but_gen_magicmouse, MUIA_Cycle_Active, 1);       // Magic mouse on
+         set(but_gen_magiccursor, MUIA_Cycle_Active, 1);      // Amiga pointer
          set(but_gen_resolution, MUIA_Cycle_Active, 0);       // Standard
          set(but_gen_blitter, MUIA_Cycle_Active, 0);          // Off - Check this!
          set(but_gen_sprite, MUIA_Cycle_Active, 3);           // Full - Check this!
          set(but_gen_framerate, MUIA_Cycle_Active, 0);        // Every one
          set(but_gen_renderer, MUIA_Cycle_Active, 0);         // 0 = WPA, 1 = Overlay, 2 = TinyGL
          set(but_gen_resetmode, MUIA_Cycle_Active, 0);        // Soft!
+         set(chk_gen_magicmouse, MUIA_Selected, TRUE);        // Magic Mouse enabled
+         set(chk_gen_bsdsocket, MUIA_Selected, FALSE);        // No bsdsocket.library emulation
          set(gen_sshotdir_str, MUIA_String_Contents, "Ram:"); // Default Screenshot folder - Ram:
       }  break;
 
@@ -1075,12 +1171,13 @@ void reset_tab(unsigned int tab)
          set(cus_harddisk2_str, MUIA_String_Contents, "PROGDIR:Harddisks/");
          set(cus_devname2_str, MUIA_String_Contents, "DH1");
          set(cus_volname2_str, MUIA_String_Contents, "Work");
-         set(but_cus_cpu, MUIA_Cycle_Active, 0);      // 68020
+         set(but_cus_cpu, MUIA_Cycle_Active, 1);      // 68020+FPU
          set(but_cus_jit, MUIA_Cycle_Active, 0);      // Off
          set(but_cus_chipset, MUIA_Cycle_Active, 2);  // AGA
          set(but_cus_chipmem, MUIA_Cycle_Active, 2);  // 2 Mb
          set(but_cus_fastmem, MUIA_Cycle_Active, 4);  // 8 Mb
          set(but_cus_zorromem, MUIA_Cycle_Active, 5); // 16 Mb
+         set(but_cus_rtgmem, MUIA_Cycle_Active, 0);   // No RTG board
       }  break;
    } 
 }
@@ -1112,6 +1209,11 @@ void setup_specific(int conf)
 
    debug_print("%s (%d) - Setup_specific - Value = %d\n", __func__, __LINE__, conf);
 
+   // Only the Custom configuration has a Picasso96 board.
+   changed_prefs.gfxmem_size = 0;
+
+   free_mountinfo(currprefs.mountinfo);
+
    if (conf == UAE_CFGTYPE_OCS) // OCS
    {
       GetAttr(MUIA_String_Contents, ocs_kickstart_str, (ULONG *)&ks);
@@ -1128,6 +1230,7 @@ void setup_specific(int conf)
                                     val == 3 ? 0x400000 : 0x800000);
 
       changed_prefs.cpu_level = 0;   // 68000
+      changed_prefs.address_space_24 = 1;
       changed_prefs.m68k_speed = 0;  // Real
    }
    else if (conf == UAE_CFGTYPE_ECS) // ECS
@@ -1147,6 +1250,7 @@ void setup_specific(int conf)
                                     val == 3 ? 0x400000 : 0x800000);
 
       changed_prefs.cpu_level = 0;   // 68000
+      changed_prefs.address_space_24 = 1;
       changed_prefs.m68k_speed = -1;  // Max
    }
    else if (conf == UAE_CFGTYPE_AGA) // AGA
@@ -1163,7 +1267,8 @@ void setup_specific(int conf)
                                     val == 2 ? 0x200000 :
                                     val == 3 ? 0x400000 : 0x800000);
 
-      changed_prefs.cpu_level = 2;  // 68020
+      changed_prefs.cpu_level = 2;  // 68EC020 without FPU, like an A1200
+      changed_prefs.address_space_24 = 1;
       changed_prefs.m68k_speed = -1; // Max
    }
    else // Custom
@@ -1181,10 +1286,7 @@ void setup_specific(int conf)
          add_filesys_unit(currprefs.mountinfo, devn, voln, vhd, 0, 0, 0, 0, 0, 0, 0, 0);
       }
       else
-      {
          debug_print("%s (%d) - CHK-Harddisk 1 - INACTIVE\n", __func__, __LINE__);
-         kill_filesys_unit(currprefs.mountinfo, 0);
-      }
 
       get(chk_harddisk2, MUIA_Selected, &val);
       if (val)
@@ -1196,17 +1298,19 @@ void setup_specific(int conf)
             add_filesys_unit(currprefs.mountinfo, devn, voln, vhd, 0, 0, 0, 0, 0, 0, 0, 0);
       }
       else
-      {
             debug_print("%s (%d) - CHK-Harddisk 2 - INACTIVE\n", __func__, __LINE__);
-            kill_filesys_unit(currprefs.mountinfo, 1);
-      }
 
       get(but_cus_chipset, MUIA_Cycle_Active, &val);
       changed_prefs.chipset_mask = (val == 0 ? 0 : val == 1 ? 3 : 7);
 
+      // cpu_level 2 = 68020 without FPU, 3 = 68020 + 68881/68882 FPU,
+      // 4 = 68040, 6 = 68060 (the 68040/060 FPU is built in).
+      // All use 32-bit addresses.
       get(but_cus_cpu, MUIA_Cycle_Active, &val);
       changed_prefs.cpu_level = (val == 0 ? 2 :
-                                 val == 1 ? 4 : 6);
+                                 val == 1 ? 3 :
+                                 val == 2 ? 4 : 6);
+      changed_prefs.address_space_24 = 0;
 
       changed_prefs.m68k_speed = -1;
 
@@ -1246,6 +1350,14 @@ void setup_specific(int conf)
                                       val == 6 ? 0x2000000 :
                                       val == 7 ? 0x4000000 :
                                       val == 8 ? 0x8000000 : 0x10000000);
+
+      get(but_cus_rtgmem, MUIA_Cycle_Active, &val);
+      changed_prefs.gfxmem_size = (val == 0 ? 0 : (0x100000 << (val - 1)));  // 1-32 Mb
+
+      // Zorro III RAM and the Picasso96 (uaegfx) board live above 16 Mb, so
+      // they need a full 32-bit 68020+ address space.
+      if (changed_prefs.z3fastmem_size || changed_prefs.gfxmem_size)
+         changed_prefs.address_space_24 = 0;
    }
 
    // Check if the selected Kickstart is really present, otherwise use AROS ROM replacement...
@@ -1360,7 +1472,25 @@ void setup_generic(void)
       changed_prefs.amiga_use_overlay = (val > RENDER_MODE_TINYGL) ? RENDER_MODE_SURFACE : (int)val;
 
       // Misc...
-      //gen_sshotdir_str
+      get(chk_gen_bsdsocket, MUIA_Selected, &val);
+      changed_prefs.socket_emu = val ? 1 : 0;
+
+      changed_prefs.input_tablet = TABLET_MOUSEHACK;
+      get(chk_gen_magicmouse, MUIA_Selected, &val);
+      if (val)
+      {
+         changed_prefs.input_tablet = TABLET_MOUSEHACK;
+         changed_prefs.input_mouse_untrap |= MOUSEUNTRAP_MAGIC;
+      }
+      else
+      {
+         changed_prefs.input_tablet = TABLET_OFF;
+         changed_prefs.input_mouse_untrap &= ~MOUSEUNTRAP_MAGIC;
+      }
+
+      get(but_gen_magiccursor, MUIA_Cycle_Active, &jpos);
+      changed_prefs.input_magic_mouse_cursor = (jpos <= MAGICMOUSE_HOST_ONLY) ? (int)jpos : MAGICMOUSE_BOTH;
+
    }
 }
 /*=*/
@@ -1567,8 +1697,7 @@ static void Render_PollOverlayVisibility(void)
 static void Render_UpdateOverlayGeometry(struct RenderData *data, Object *obj)
 {
    MorphOverlay_UpdateGeometry(obj, data->window, data->FullScreen,
-                              (ULONG)((gfxvidinfo.width > 0) ? gfxvidinfo.width : 1),
-                              (ULONG)((gfxvidinfo.height > 0) ? gfxvidinfo.height : 1));
+                              (ULONG)Render_SourceWidth(), (ULONG)Render_SourceHeight());
 }
 
 static void Render_ClearOverlayBacking(struct RenderData *data, Object *obj)
@@ -1581,30 +1710,47 @@ static BOOL Render_AttachOverlay(struct RenderData *data, Object *obj)
    if (!currprefs.amiga_use_overlay)
       return FALSE;
 
+   overlay_src_width = Render_SourceWidth();
+   overlay_src_height = Render_SourceHeight();
+
    return MorphOverlay_Attach(obj, data->window, data->screen, data->FullScreen,
-                              (ULONG)((gfxvidinfo.width > 0) ? gfxvidinfo.width : 1),
-                              (ULONG)((gfxvidinfo.height > 0) ? gfxvidinfo.height : 1));
+                             (ULONG)overlay_src_width, (ULONG)overlay_src_height);
 }
 
 static BOOL Render_PresentOverlay(struct RenderData *data, Object *obj)
 {
+   struct RenderSource src;
+
+   Render_GetSource(data, &src);
+   if (!src.buffer)
+      return TRUE;
+
    return MorphOverlay_Present(obj, data->window, data->screen, data->FullScreen,
                                data->LiveResize,
-                               data->Buffer, data->PixelFormat,
-                               gfxvidinfo.width, gfxvidinfo.height,
-                               gfxvidinfo.rowbytes, gfxvidinfo.pixbytes,
+                               src.buffer, src.pixel_format,
+                               src.width, src.height,
+                               src.pitch, src.pixbytes,
                                currprefs.gfx_vsync ? TRUE : FALSE);
 }
 
 static void Render_DrawSurfaceFrame(struct RenderData *data, Object *obj);
+#ifdef PICASSO96
+static void Render_DrawP96(struct RenderData *data, Object *obj, int first, int last, BOOL full);
+#endif
 
 static BOOL Render_PresentTinyGL(struct RenderData *data, Object *obj)
 {
+   struct RenderSource src;
+
+   Render_GetSource(data, &src);
+   if (!src.buffer)
+      return TRUE;
+
    return MorphTinyGL_Present(obj, data->window, data->screen, data->FullScreen,
                               data->LiveResize,
-                              data->Buffer, data->PixelFormat,
-                              gfxvidinfo.width, gfxvidinfo.height,
-                              gfxvidinfo.rowbytes, gfxvidinfo.pixbytes,
+                              src.buffer, src.pixel_format,
+                              src.width, src.height,
+                              src.pitch, src.pixbytes,
                               currprefs.gfx_vsync ? TRUE : FALSE);
 }
 
@@ -1645,11 +1791,20 @@ static void Render_FlushOverlayFrame(struct RenderData *data, Object *obj)
       return;
    }
 
-   /* Reject a layer that belongs to an old Window/Screen.  In particular, a
-    * persistent windowed layer must never be accepted as the fullscreen one.
-    */
+   // Reject a layer that belongs to an old Window/Screen.  In particular, a
+   // persistent windowed layer must never be accepted as the fullscreen one.
    if (MorphOverlay_HasLayer() &&
        !MorphOverlay_BelongsTo(data->window, data->screen, data->FullScreen))
+   {
+      Render_DestroyOverlay(data);
+      Render_SetAccelFailed(FALSE);
+   }
+
+   /* The VLayer has a fixed source size: rebuild it when the frame size
+    * changes (switching between the native and the Picasso96 display, or
+    * a new Picasso96 screen mode). */
+   if (MorphOverlay_HasLayer() &&
+       (overlay_src_width != Render_SourceWidth() || overlay_src_height != Render_SourceHeight()))
    {
       Render_DestroyOverlay(data);
       Render_SetAccelFailed(FALSE);
@@ -1689,6 +1844,14 @@ static void Render_DrawSurfaceFrame(struct RenderData *data, Object *obj)
    int sx = data->XOffset;
    int sy = data->YOffset;
 
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+   {
+      Render_DrawP96(data, obj, 0, MorphP96_Height() - 1, TRUE);
+      return;
+   }
+#endif
+
    if (!data->Buffer || !gfxvidinfo.rowbytes)
       return;
 
@@ -1700,6 +1863,313 @@ static void Render_DrawSurfaceFrame(struct RenderData *data, Object *obj)
 
    WritePixelArray(data->Buffer, 0, 0, gfxvidinfo.rowbytes, _rp(obj), sx, sy, gfxvidinfo.width, gfxvidinfo.height, RECTFMT_ARGB);
 }
+
+#ifdef PICASSO96
+// Where the Picasso96 frame goes inside the render area: 1:1 and centred
+// when it fits, otherwise scaled down keeping the aspect ratio.
+static void Render_P96Rect(Object *obj, LONG *left, LONG *top, LONG *width, LONG *height)
+{
+   LONG area_width  = _mwidth(obj);
+   LONG area_height = _mheight(obj);
+   LONG src_width   = Render_SourceWidth();
+   LONG src_height  = Render_SourceHeight();
+
+   *width  = src_width;
+   *height = src_height;
+
+   if (src_width > area_width || src_height > area_height)
+   {
+      *width  = area_width;
+      *height = area_height;
+      if (((unsigned long long)area_width * (unsigned long long)src_height) >
+          ((unsigned long long)area_height * (unsigned long long)src_width))
+         *width = (LONG)(((unsigned long long)area_height * src_width) / src_height);
+      else
+         *height = (LONG)(((unsigned long long)area_width * src_height) / src_width);
+      if (*width < 1) *width = 1;
+      if (*height < 1) *height = 1;
+   }
+
+   *left = _mleft(obj) + (area_width - *width) / 2;
+   *top  = _mtop(obj) + (area_height - *height) / 2;
+}
+
+/* Draw lines first..last of the Picasso96 frame with WritePixelArray (or
+ * the whole frame with ScalePixelArray when it has to be scaled).  "full"
+ * also clears the parts of the area that the frame does not cover. */
+static void Render_DrawP96(struct RenderData *data, Object *obj, int first, int last, BOOL full)
+{
+   const UBYTE *buffer = MorphP96_Buffer();
+   struct RastPort *rp = _rp(obj);
+   LONG left, top, width, height;
+   LONG src_width  = MorphP96_Width();
+   LONG src_height = MorphP96_Height();
+   LONG pitch      = MorphP96_Pitch();
+
+   if (!buffer || !rp || src_width <= 0 || src_height <= 0 || _mwidth(obj) < 1 || _mheight(obj) < 1)
+      return;
+
+   Render_P96Rect(obj, &left, &top, &width, &height);
+
+   if (full || data->P96Clear)
+   {
+      LONG ml = _mleft(obj), mt = _mtop(obj), mr = _mright(obj), mb = _mbottom(obj);
+
+      if (top > mt)
+         FillPixelArray(rp, ml, mt, _mwidth(obj), top - mt, 0x00000000);
+      if (top + height <= mb)
+         FillPixelArray(rp, ml, top + height, _mwidth(obj), mb - (top + height) + 1, 0x00000000);
+      if (left > ml)
+         FillPixelArray(rp, ml, top, left - ml, height, 0x00000000);
+      if (left + width <= mr)
+         FillPixelArray(rp, left + width, top, mr - (left + width) + 1, height, 0x00000000);
+
+      data->P96Clear = FALSE;
+      first = 0;
+      last = src_height - 1;
+   }
+
+   if (first < 0) first = 0;
+   if (last >= src_height) last = src_height - 1;
+   if (first > last)
+      return;
+
+   if (width == src_width && height == src_height)
+      WritePixelArray((APTR)buffer, 0, first, pitch, rp, left, top + first,
+                      src_width, last - first + 1, RECTFMT_ARGB);
+   else
+      ScalePixelArray((APTR)buffer, src_width, src_height, pitch, rp,
+                      left, top, width, height, RECTFMT_ARGB);
+}
+
+/* Size of the render area for the Picasso96 screen in windowed mode.  It
+ * is the RTG resolution, scaled down when the window would not fit on the
+ * screen the window is opened on. */
+static void Render_P96WindowSize(struct RenderData *data, Object *obj, LONG *width, LONG *height)
+{
+   struct Screen *screen = _screen(obj);
+   struct Window *window = _window(obj);   /* NULL until the window is open */
+   LONG chrome_w = 32, chrome_h = 120;
+   LONG max_w, max_h;
+
+   (void)data;
+   *width  = Render_SourceWidth();
+   *height = Render_SourceHeight();
+
+   if (!screen)
+      return;
+
+   /* Window borders, toolbar and status bar around the render area.  Use
+    * MUI's window pointer: data->window may still refer to a window that
+    * was closed by a fullscreen/window switch. */
+   if (window && _mwidth(obj) > 0 && _mheight(obj) > 0 &&
+       window->Width > _mwidth(obj) && window->Height > _mheight(obj))
+   {
+      chrome_w = (LONG)window->Width - (LONG)_mwidth(obj);
+      chrome_h = (LONG)window->Height - (LONG)_mheight(obj);
+   }
+
+   max_w = (LONG)screen->Width - chrome_w;
+   max_h = (LONG)screen->Height - chrome_h - (LONG)screen->BarHeight - 1;
+   if (max_w < 160) max_w = 160;
+   if (max_h < 120) max_h = 120;
+
+   if (*width > max_w || *height > max_h)
+   {
+      if (((unsigned long long)max_w * (unsigned long long)*height) >
+          ((unsigned long long)max_h * (unsigned long long)*width))
+      {
+         *width = (LONG)(((unsigned long long)max_h * *width) / *height);
+         *height = max_h;
+      }
+      else
+      {
+         *height = (LONG)(((unsigned long long)max_w * *height) / *width);
+         *width = max_w;
+      }
+   }
+}
+
+// Size the fullscreen host screen should have: the Picasso96 resolution
+// while RTG is active (so it is shown 1:1 without scaling), otherwise the
+// native chipset display size.
+static void Render_FullscreenWantedSize(struct RenderData *data, LONG *width, LONG *height)
+{
+#ifdef PICASSO96
+   if (MorphP96_IsActive() && MorphP96_Width() > 0 && MorphP96_Height() > 0)
+   {
+      *width  = MorphP96_Width();
+      *height = MorphP96_Height();
+      return;
+   }
+#endif
+   *width  = data->WinWidth;
+   *height = data->WinHeight;
+}
+
+// Open a custom screen for fullscreen mode, sized for the current display.
+// Returns NULL if no suitable mode exists or the screen could not open.
+static struct Screen *Render_OpenFullscreenScreen(struct RenderData *data)
+{
+   struct Screen *scr;
+   ULONG modeid, serror = 0;
+   LONG width, height;
+
+   Render_FullscreenWantedSize(data, &width, &height);
+
+   modeid = BestCModeIDTags(CYBRBIDTG_NominalWidth,  width,
+                            CYBRBIDTG_NominalHeight, height,
+                            CYBRBIDTG_Depth,         data->Depth,
+                            TAG_DONE);
+   if (modeid == INVALID_ID)
+   {
+      write_log("MUIGFX: no screen mode for %ldx%ld fullscreen\n", (long)width, (long)height);
+      return NULL;
+   }
+
+   scr = OpenScreenTags(NULL,
+                        SA_Title,     "MorphUAE Screen",
+                        SA_ShowTitle, FALSE,
+                        SA_DisplayID, modeid,
+                        SA_Quiet,     TRUE,
+                        SA_ErrorCode, &serror,
+                        TAG_DONE);
+   if (!scr)
+   {
+      debug_print("%s (%d) - ErrorCode : %lu\n", __func__, __LINE__, serror);
+      return NULL;
+   }
+
+   data->modeid      = modeid;
+   data->ScrWidth    = scr->Width;
+   data->ScrHeight   = scr->Height;
+   data->FSReqWidth  = (WORD)width;
+   data->FSReqHeight = (WORD)height;
+   write_log("MUIGFX: fullscreen screen %dx%d for a %ldx%ld display\n",
+             scr->Width, scr->Height, (long)width, (long)height);
+   return scr;
+}
+
+// While in fullscreen, the displayed resolution changed (RTG on/off or a
+// new Picasso96 mode).  Move the borderless window to a new screen of the
+// right size so the frame is not scaled.  Returns TRUE if it was handled.
+static BOOL Render_ResizeFullscreen(struct RenderData *data)
+{
+   struct Screen *old_screen, *new_screen;
+   LONG width, height;
+
+   Render_FullscreenWantedSize(data, &width, &height);
+   if (width == data->FSReqWidth && height == data->FSReqHeight)
+      return FALSE;
+
+   data->DisplayTransition = TRUE;
+   if (Render_AccelAttached())
+      Render_DestroyOverlay(data);
+   Render_SetAccelFailed(FALSE);
+
+   set(win_main, MUIA_Window_Open, FALSE);
+   data->Active = FALSE;
+   data->window = NULL;
+   twnd = NULL;
+
+   old_screen = data->screen;
+   new_screen = Render_OpenFullscreenScreen(data);
+   if (new_screen)
+   {
+      data->screen = new_screen;
+      set(win_main, MUIA_Window_Screen, new_screen);
+      if (old_screen && old_screen != data->ogscreen)
+         CloseScreen(old_screen);
+      fscheck = TRUE;
+   }
+   /* else keep the old screen; the frame is scaled to fit as before */
+
+   set(win_main, MUIA_Window_Open, TRUE);
+   data->DisplayTransition = FALSE;
+
+   if (data->window)
+      SetWindowPointer(data->window, WA_PointerType, POINTERTYPE_INVISIBLE, WM_ObtainEvents, TRUE, TAG_DONE);
+
+   return TRUE;
+}
+
+/* morphos-p96.c: the Picasso96 display was switched on/off or got a new
+ * size.  Rebuild the presenters and let MUI resize the window. */
+void MorphUAE_P96StateChanged(void)
+{
+   struct RenderData *data;
+   Object *parent = NULL;
+
+   if (!obj_rendermcc || !render_mcc)
+      return;
+
+   data = (struct RenderData *)INST_DATA(render_mcc->mcc_Class, obj_rendermcc);
+   data->P96Clear = TRUE;
+   p96_present_pending = FALSE;
+
+   if (Render_AccelAttached())
+      Render_DestroyOverlay(data);
+   Render_SetAccelFailed(FALSE);
+
+   // In fullscreen, reopen the screen at the new resolution instead of
+   // scaling the frame into a screen sized for the old one.
+   if (data->FullScreen && !data->Iconified && data->window)
+      Render_ResizeFullscreen(data);
+
+   if (!data->Active || data->Iconified || !data->window)
+      return;
+
+   /* Clear what the previous display left behind. */
+   if (_rp(obj_rendermcc))
+      FillPixelArray(_rp(obj_rendermcc), _mleft(obj_rendermcc), _mtop(obj_rendermcc),
+                     _mwidth(obj_rendermcc), _mheight(obj_rendermcc), 0x00000000);
+
+   if (!data->FullScreen)
+   {
+      /* Make MUI ask Render_Askminmax() again and resize the window. */
+      get(obj_rendermcc, MUIA_Parent, &parent);
+      if (parent)
+      {
+         DoMethod(parent, MUIM_Group_InitChange);
+         DoMethod(parent, MUIM_Group_ExitChange);
+      }
+   }
+
+   MorphP96_InvalidateAll();
+   if (!MorphP96_IsActive())
+      notice_screen_contents_lost();
+}
+
+/* morphos-p96.c: lines first..last of the Picasso96 frame were updated. */
+void MorphUAE_P96Present(int first_line, int last_line)
+{
+   if (!obj_rendermcc)
+      return;
+
+   tmp_first_line = first_line;
+   tmp_last_line = last_line;
+   p96_present_pending = TRUE;
+   set(obj_rendermcc, MUIA_Render_State, MUIV_FlushPicasso);
+}
+
+/* morphos-p96.c: size of the Workbench screen, used for the mode list. */
+void MorphUAE_P96GetDesktopSize(int *width, int *height)
+{
+   struct Screen *screen;
+
+   *width = 0;
+   *height = 0;
+   if (!IntuitionBase)
+      return;
+
+   if ((screen = LockPubScreen(NULL)))
+   {
+      *width = screen->Width;
+      *height = screen->Height;
+      UnlockPubScreen(NULL, screen);
+   }
+}
+#endif /* PICASSO96 */
 
 static void Render_SuspendOverlayForUI(struct RenderData *data, Object *obj)
 {
@@ -1842,6 +2312,8 @@ static ULONG Render_New(struct IClass *cl, Object *obj, struct opSet *msg)
    data->ScrWidth  = uae_get_overscan() ? uae_get_ntsc() ? OVERSCAN_NTSC_WIDTH  : OVERSCAN_GFX_WIDTH : uae_get_ntsc() ? DEFAULT_NTSC_WIDTH : DEFAULT_GFX_WIDTH;
    data->ScrHeight = uae_get_overscan() ? uae_get_ntsc() ? OVERSCAN_NTSC_HEIGHT : OVERSCAN_GFX_HEIGHT : uae_get_ntsc() ? DEFAULT_NTSC_HEIGHT : DEFAULT_GFX_HEIGHT;
    data->Depth = 24;
+   data->FSReqWidth = 0;
+   data->FSReqHeight = 0;
    data->MouseX = 0;
    data->MouseY = 0;
    data->OldX = 0;
@@ -1908,7 +2380,6 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
    int pixfmt;
    int found = TRUE;
    int dcnt;
-   ULONG serror;
    Object *mstrip = NULL;
 
    //debug_print("%s (%d)\n", __func__, __LINE__);
@@ -1932,6 +2403,14 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   Render_FlushOverlayFrame(data, obj);
                   data->render_state = 0;
                }
+#ifdef PICASSO96
+               else if (data->render_state == MUIV_FlushPicasso && Render_AccelWanted())
+               {
+                  // The overlay/TinyGL presenters always take the whole frame.
+                  p96_present_pending = FALSE;
+                  Render_FlushOverlayFrame(data, obj);
+               }
+#endif
                else
                   MUI_Redraw(obj_rendermcc, MADF_DRAWOBJECT);
                break;
@@ -1998,10 +2477,10 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
 
                         switch (poprc)
                         {
-                              case 2 : uae_set_cfgtype(UAE_CFGTYPE_OCS); break;
-                              case 3 : uae_set_cfgtype(UAE_CFGTYPE_ECS); break;
-                              case 4 : uae_set_cfgtype(UAE_CFGTYPE_AGA); break;
-                              case 5 : uae_set_cfgtype(UAE_CFGTYPE_CUS); break;
+                              case 2 : set(but_gen_machine, MUIA_Cycle_Active, UAE_CFGTYPE_OCS); break;
+                              case 3 : set(but_gen_machine, MUIA_Cycle_Active, UAE_CFGTYPE_ECS); break;
+                              case 4 : set(but_gen_machine, MUIA_Cycle_Active, UAE_CFGTYPE_AGA); break;
+                              case 5 : set(but_gen_machine, MUIA_Cycle_Active, UAE_CFGTYPE_CUS); break;
                               default : break;
                         }
 
@@ -2010,6 +2489,7 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                            kill_filesys_unit(currprefs.mountinfo, 0);
                            kill_filesys_unit(currprefs.mountinfo, 1);
                            free_mountinfo (currprefs.mountinfo);
+                           //FirstConfig = TRUE;
                            setup_generic();
                            uae_restarted = TRUE;
                            uae_restart (-1, NULL);
@@ -2100,25 +2580,16 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                }
                else
                {
-                  data->modeid = BestCModeIDTags(CYBRBIDTG_NominalWidth,  data->WinWidth, CYBRBIDTG_NominalHeight, data->WinHeight, CYBRBIDTG_Depth, data->Depth, TAG_DONE);
-
-                  if (data->modeid != INVALID_ID)
                   {
                      struct Screen *tmpscreen;
 
-                     tmpscreen = OpenScreenTags(NULL,
-                                                SA_Title,     "MorphUAE Screen",
-                                                SA_ShowTitle, FALSE,
-                                                SA_DisplayID, data->modeid,
-                                                SA_Quiet,     TRUE,
-                                                SA_ErrorCode, &serror,
-                                                TAG_DONE);
+                     // Sized for the RTG resolution while Picasso96 is
+                     // active, otherwise for the native display.
+                     tmpscreen = Render_OpenFullscreenScreen(data);
 
                      if (tmpscreen)
                      {
                         data->screen = tmpscreen;
-                        data->ScrWidth = tmpscreen->Width;
-                        data->ScrHeight = tmpscreen->Height;
                         data->FullScreen = TRUE;
                         set(obj_rendermcc, MUIA_Toolbar_Active, MUIV_Toolbar_Off);
                         SetAttrs(win_main,
@@ -2132,8 +2603,6 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                                  MUIA_Window_Title,       NULL,
                                  TAG_DONE);
                      }
-                     else
-                        debug_print("%s (%d) - ErrorCode : %lu\n", __func__, __LINE__, serror);
                   }
 
                   fscheck = TRUE;
@@ -2710,6 +3179,36 @@ static ULONG Render_Askminmax(struct IClass *cl, Object *obj, struct MUIP_AskMin
    DoSuperMethodA(cl, obj, (Msg)msg);
    data->screen = _screen(obj);
 
+#ifdef PICASSO96
+   if (!data->FullScreen && MorphP96_IsActive())
+   {
+      LONG p96_width, p96_height;
+
+      Render_P96WindowSize(data, obj, &p96_width, &p96_height);
+
+      if (changed_prefs.amiga_use_overlay && (CGXVideoBase || MorphTinyGL_IsAvailable()))
+      {
+         /* The accelerated presenters scale, so the window stays resizable. */
+         msg->MinMaxInfo->MinWidth  += 160;
+         msg->MinMaxInfo->MinHeight += 120;
+         msg->MinMaxInfo->DefWidth  += p96_width;
+         msg->MinMaxInfo->DefHeight += p96_height;
+         msg->MinMaxInfo->MaxWidth  += MUI_MAXMAX;
+         msg->MinMaxInfo->MaxHeight += MUI_MAXMAX;
+      }
+      else
+      {
+         msg->MinMaxInfo->MinWidth  += p96_width;
+         msg->MinMaxInfo->DefWidth  += p96_width;
+         msg->MinMaxInfo->MaxWidth  += p96_width;
+         msg->MinMaxInfo->MinHeight += p96_height;
+         msg->MinMaxInfo->DefHeight += p96_height;
+         msg->MinMaxInfo->MaxHeight += p96_height;
+      }
+      return(0);
+   }
+#endif
+
    if (data->FullScreen)
    {
       msg->MinMaxInfo->MinWidth  += data->ScrWidth;
@@ -2795,6 +3294,21 @@ static ULONG Render_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
 
    if (data->Active)
    {
+#ifdef PICASSO96
+      // While the Picasso96 screen is shown, every redraw except a
+      // screenshot shows the RTG frame: a partial one when requested by
+      // MorphUAE_P96Present(), the full frame when MUI asks for a redraw.
+      if ((msg->flags & MADF_DRAWOBJECT) && MorphP96_IsActive() &&
+          data->render_state != MUIV_ScreenShoot)
+      {
+         if (data->render_state == MUIV_FlushPicasso && p96_present_pending)
+            Render_DrawP96(data, obj, tmp_first_line, tmp_last_line, FALSE);
+         else
+            Render_DrawP96(data, obj, 0, MorphP96_Height() - 1, TRUE);
+         p96_present_pending = FALSE;
+         return(0);
+      }
+#endif
       if ((msg->flags & MADF_DRAWOBJECT)) // Triggered draw update from function
       {
          if (data->render_state == MUIV_FlushClearScreen)
@@ -2961,7 +3475,7 @@ static ULONG Render_ExitResize(struct IClass *cl, Object *obj, Msg msg)
       Render_ClearOverlayBacking(data, obj);
 
       /* Refresh exactly once after live resize has finished. */
-      if (data->Active && data->Buffer)
+      if (data->Active && (data->Buffer || MorphP96_IsActive()))
          Render_PresentOverlay(data, obj);
    }
 
@@ -2977,6 +3491,9 @@ static ULONG Render_Hide(struct IClass *cl, Object *obj, Msg msg)
    struct RenderData *data = (struct RenderData *)INST_DATA(cl, obj);
    ULONG result;
    ULONG app_iconified = FALSE;
+
+   mm_data = NULL;
+   mm_obj = NULL;
 
    /* Iconification must tear down the VLayer.  The persistent-windowed-layer
     * rule below is only for temporary Hide/Show pairs during resizing.  MUI
@@ -3053,6 +3570,8 @@ static ULONG Render_Show(struct IClass *cl, Object *obj, Msg msg)
    new_window = (struct Window *)_window(obj);
    twnd = data->window = new_window;
    data->Active = TRUE;
+   mm_data = data;
+   mm_obj = obj;
    data->XOffset = _mleft(obj);
    data->YOffset = _mtop(obj);
 
@@ -3086,8 +3605,198 @@ static ULONG Render_Show(struct IClass *cl, Object *obj, Msg msg)
     * attach the VLayer with the final render-area indents.
     */
    reset_drawing ();
+#ifdef PICASSO96
+   data->P96Clear = TRUE;
+   MorphP96_InvalidateAll();
+#endif
 
    return(result);
+}
+/*=*/
+
+/*=----------------------------- Magic mouse helpers -----------------------*
+ *                                                                          *
+ * Mapping between window coordinates and the native UAE framebuffer, used  *
+ * by the virtual mouse driver (absolute_mouse=mousehack) and magic mouse.  *
+ *--------------------------------------------------------------------------*/
+
+// Where the framebuffer ends up in the window (window coordinates).
+
+static BOOL Render_DisplayRect(struct RenderData *data, Object *obj, LONG *left, LONG *top, LONG *width, LONG *height)
+{
+   LONG src_width  = Render_SourceWidth();
+   LONG src_height = Render_SourceHeight();
+   struct Window *window = data->window;
+
+   if (!window || !obj)
+      return FALSE;
+
+#ifdef PICASSO96
+   if (MorphP96_IsActive() && !MorphOverlay_HasLayer() && !MorphTinyGL_IsAttached())
+   {
+      Render_P96Rect(obj, left, top, width, height);
+      return TRUE;
+   }
+#endif
+
+   if (MorphOverlay_HasLayer() || MorphTinyGL_IsAttached())
+   {
+      /* VLayer / TinyGL: aspect-preserving fit, same as their geometry code */
+      LONG area_left, area_top, area_width, area_height;
+
+      if (data->FullScreen)
+      {
+         area_left   = (LONG)window->BorderLeft;
+         area_top    = (LONG)window->BorderTop;
+         area_width  = (LONG)window->Width - (LONG)window->BorderLeft - (LONG)window->BorderRight;
+         area_height = (LONG)window->Height - (LONG)window->BorderTop - (LONG)window->BorderBottom;
+      }
+      else
+      {
+         area_left   = (LONG)_mleft(obj);
+         area_top    = (LONG)_mtop(obj);
+         area_width  = (LONG)_mwidth(obj);
+         area_height = (LONG)_mheight(obj);
+      }
+      if (area_width < 1 || area_height < 1)
+         return FALSE;
+
+      *width  = area_width;
+      *height = area_height;
+      if (((unsigned long long)area_width * (unsigned long long)src_height) >
+          ((unsigned long long)area_height * (unsigned long long)src_width))
+      {
+         *width = (LONG)(((unsigned long long)area_height * src_width) / src_height);
+         if (*width < 1) *width = 1;
+      }
+      else
+      {
+         *height = (LONG)(((unsigned long long)area_width * src_height) / src_width);
+         if (*height < 1) *height = 1;
+      }
+      *left = area_left + (area_width - *width) / 2;
+      *top  = area_top + (area_height - *height) / 2;
+   }
+   else
+   {
+      /* WritePixelArray path: 1:1, centred on the screen in fullscreen */
+      *left   = data->XOffset + (data->FullScreen ? xstart : 0);
+      *top    = data->YOffset + (data->FullScreen ? ystart : 0);
+      *width  = src_width;
+      *height = src_height;
+   }
+   return TRUE;
+}
+
+// Feed the host pointer position (window coordinates) to the mouse driver.
+static void Render_MagicMouseMove(struct RenderData *data, Object *obj, LONG wx, LONG wy)
+{
+   LONG left, top, width, height, nx, ny;
+   LONG src_width  = Render_SourceWidth();
+   LONG src_height = Render_SourceHeight();
+
+   if (currprefs.input_tablet == TABLET_OFF)
+      return;
+   if (!Render_DisplayRect(data, obj, &left, &top, &width, &height))
+      return;
+
+   /* Clamp to the display so the Amiga pointer stops at the edge. */
+   if (wx < left) wx = left;
+   if (wx >= left + width) wx = left + width - 1;
+   if (wy < top) wy = top;
+   if (wy >= top + height) wy = top + height - 1;
+
+   nx = ((wx - left) * src_width) / width;
+   ny = ((wy - top) * src_height) / height;
+   inputdevice_mousehack_position(nx, ny);
+}
+
+/* Move the host pointer with an absolute input.device event. */
+
+static void Render_WarpPointer(struct Screen *screen, LONG x, LONG y)
+{
+   struct MsgPort *port;
+   struct IOStdReq *io;
+   struct InputEvent ie;
+   struct IEPointerPixel pp;
+
+   if (!screen)
+      return;
+   port = CreateMsgPort();
+   if (!port)
+      return;
+   io = (struct IOStdReq *)CreateIORequest(port, sizeof(struct IOStdReq));
+   if (io)
+   {
+      if (OpenDevice("input.device", 0, (struct IORequest *)io, 0) == 0)
+      {
+         memset(&ie, 0, sizeof(ie));
+         pp.iepp_Screen = screen;
+         pp.iepp_Position.X = x;
+         pp.iepp_Position.Y = y;
+         ie.ie_Class = IECLASS_NEWPOINTERPOS;
+         ie.ie_SubClass = IESUBCLASS_PIXEL;
+         ie.ie_Code = IECODE_NOBUTTON;
+         ie.ie_EventAddress = (APTR)&pp;
+         io->io_Command = IND_WRITEEVENT;
+         io->io_Data = (APTR)&ie;
+         io->io_Length = sizeof(ie);
+         DoIO((struct IORequest *)io);
+         CloseDevice((struct IORequest *)io);
+      }
+      DeleteIORequest((struct IORequest *)io);
+   }
+   DeleteMsgPort(port);
+}
+
+// Called by inputdevice.c (magic mouse "mouse edge"): the Amiga pointer is
+// stuck at an edge, move the host pointer out of the window at that point.
+// x/y are native framebuffer coordinates.
+
+void setmouseactivexy (int x, int y, int dir)
+{
+   struct RenderData *data = mm_data;
+   Object *obj = mm_obj;
+   LONG left, top, width, height, wx, wy, cx, cy;
+   LONG src_width  = Render_SourceWidth();
+   LONG src_height = Render_SourceHeight();
+   const LONG diff = 8;
+
+   if (!data || !obj || !data->window || !data->screen || data->FullScreen || data->Iconified)
+      return;
+   if (!Render_DisplayRect(data, obj, &left, &top, &width, &height))
+      return;
+
+   if (x < 0) x = 0;
+   if (x >= src_width) x = src_width - 1;
+   if (y < 0) y = 0;
+   if (y >= src_height) y = src_height - 1;
+   wx = left + (x * width) / src_width;
+   wy = top + (y * height) / src_height;
+
+   if (dir & 1) wx = _mleft(obj) - diff;
+   if (dir & 2) wx = _mright(obj) + diff;
+   if (dir & 4) wy = _mtop(obj) - diff;
+   if (dir & 8) wy = _mbottom(obj) + diff;
+   if (!dir)
+   {
+      wx = _mleft(obj) + _mwidth(obj) / 2;
+      wy = _mtop(obj) + _mheight(obj) / 2;
+   }
+
+   Render_WarpPointer(data->screen, data->window->LeftEdge + wx, data->window->TopEdge + wy);
+
+   // Relative tracking continues from where the host pointer is now, using
+   // the same clamping as IDCMP_MOUSEMOVE, so the warp does not move the
+   // Amiga pointer.
+
+   cx = (wx < _mleft(obj)) ? _mleft(obj) : (wx >= _mright(obj)) ? _mright(obj) : wx;
+   cy = (wy < _mtop(obj)) ? _mtop(obj) : (wy >= _mbottom(obj)) ? _mbottom(obj) : wy;
+   data->MouseX = cx;
+   data->MouseY = cy;
+   resyncmousestate_new(cx, cy);
+   if (dir)
+      set(obj, MUIA_Pointer_State, MUIV_ShowPointer);
 }
 /*=*/
 
@@ -3142,6 +3851,7 @@ static ULONG Render_EventHandler(struct IClass *cl, Object *obj, struct MUIP_Han
          }  break;
 
          case IDCMP_MOUSEMOVE:
+            Render_MagicMouseMove(data, obj, msg->imsg->MouseX, msg->imsg->MouseY);
             data->MouseX = (msg->imsg->MouseX >= _mleft(obj)) ? (msg->imsg->MouseX < _mright(obj)) ? msg->imsg->MouseX : _mright(obj) : _mleft(obj);
             data->MouseY = (msg->imsg->MouseY >= _mtop(obj)) ? (msg->imsg->MouseY < _mbottom(obj)) ? msg->imsg->MouseY : _mbottom(obj) : _mtop(obj);
 
@@ -3153,7 +3863,13 @@ static ULONG Render_EventHandler(struct IClass *cl, Object *obj, struct MUIP_Han
 #ifdef USE_INPUTHANDLER
                data->TriggerTime = 1;
 #endif
-               set(obj_rendermcc, MUIA_Pointer_State, MUIV_HidePointer);
+               // magic_mousecursor=both/host: keep the host pointer visible
+               // while the virtual mouse driver tracks it
+
+               if (!data->FullScreen && inputdevice_magicmouse_hostcursor())
+                  set(obj_rendermcc, MUIA_Pointer_State, MUIV_ShowPointer);
+               else
+                  set(obj_rendermcc, MUIA_Pointer_State, MUIV_HidePointer);
             }
             else
             {
@@ -3335,6 +4051,10 @@ static void dummy_flush_screen (struct vidbuf_description *gfxinfo, int first_li
    /* flush_screen() is called once after all changed blocks of a frame.
     * This is the correct place to swap the double-buffered hardware overlay.
     */
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+      return;
+#endif
    if (Render_AccelWanted())
    {
       tmp_gfxinfo = gfxinfo;
@@ -3353,6 +4073,10 @@ static void flush_line_cgx (struct vidbuf_description *gfxinfo, int line_no)
     */
    if (MorphOverlay_IsActive() || MorphTinyGL_IsAttached() || Render_AccelWanted())
       return;
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+      return;
+#endif
 
    tmp_gfxinfo = gfxinfo;
    tmp_line_no = line_no;
@@ -3366,6 +4090,10 @@ static void flush_block_cgx (struct vidbuf_description *gfxinfo, int first_line,
 
    if (MorphOverlay_IsActive() || MorphTinyGL_IsAttached() || Render_AccelWanted())
       return;
+#ifdef PICASSO96
+   if (MorphP96_IsActive())
+      return;
+#endif
 
    tmp_gfxinfo = gfxinfo;
    tmp_first_line = first_line;
@@ -3645,6 +4373,18 @@ static int mui_setup_window(void)
                                                        ASLFR_TitleText, Locale_GetString(MSG_SETTINGS_SSHOTPATH),
                                                     End,
                                                  End,
+                                                 //Child, Label1(Locale_GetString(MSG_SETTINGS_IOMAGICMOUSE)), Child, but_gen_magicmouse = CycleObject, MUIA_Cycle_Entries, cyc_list_magicmouse, MUIA_ObjectID, ID_PRFS_GEN_MAGICMOUSE, MUIA_UserData, ID_PRFS_GEN_MAGICMOUSE, End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_IOMAGICMOUSE)),
+                                                 Child, HGroup,
+                                                    Child, chk_gen_magicmouse = MUICreateCheckbox(FALSE, ID_PRFS_GEN_MAGICMOUSE),
+                                                    Child, but_gen_magiccursor = CycleObject, MUIA_Cycle_Entries, cyc_list_magiccursor, MUIA_Disabled, TRUE, MUIA_ObjectID, ID_PRFS_GEN_MAGICCURSOR, MUIA_UserData, ID_PRFS_GEN_MAGICCURSOR, End,
+                                                 End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_BSDSOCKET)),
+                                                 Child, HGroup,
+                                                    Child, chk_gen_bsdsocket = MUICreateCheckbox(FALSE, ID_PRFS_GEN_BSDSOCKET),
+                                                    Child, HSpace(0),
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_BSDSOCKET),
+                                                 End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -3824,6 +4564,7 @@ static int mui_setup_window(void)
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_CHIPMEM)), Child, but_cus_chipmem = CycleObject, MUIA_Cycle_Entries, cyc_cus_chipmem, MUIA_ObjectID, ID_PRFS_CUS_CHIPMEM, MUIA_UserData, ID_PRFS_CUS_CHIPMEM, End,
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_FASTMEM)), Child, but_cus_fastmem = CycleObject, MUIA_Cycle_Entries, cyc_cus_fastmem, MUIA_ObjectID, ID_PRFS_CUS_FASTMEM, MUIA_UserData, ID_PRFS_CUS_FASTMEM, End,
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_ZORROMEM)), Child, but_cus_zorromem = CycleObject, MUIA_Cycle_Entries, cyc_cus_zorromem, MUIA_ObjectID, ID_PRFS_CUS_ZORROMEM, MUIA_UserData, ID_PRFS_CUS_ZORROMEM, End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_RTGMEM)), Child, but_cus_rtgmem = CycleObject, MUIA_Cycle_Entries, cyc_cus_rtgmem, MUIA_ObjectID, ID_PRFS_CUS_RTGMEM, MUIA_UserData, ID_PRFS_CUS_RTGMEM, MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_RTGMEM), End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -3934,6 +4675,7 @@ static int mui_setup_window(void)
    DoMethod(app, MUIM_Notify, MUIA_Application_DoubleStart, TRUE, app, 3, MUIM_Set, MUIA_Application_Iconified, FALSE);
 
    DoMethod(win_main, MUIM_Notify, MUIA_Window_CloseRequest, TRUE, app, 2, MUIM_Application_ReturnID, MUIV_Application_ReturnID_Quit);
+   DoMethod(chk_gen_magicmouse, MUIM_Notify, MUIA_Selected, MUIV_EveryTime, but_gen_magiccursor, 3, MUIM_Set, MUIA_Disabled, MUIV_NotTriggerValue);
    DoMethod(win_main, MUIM_Notify, MUIA_AppMessage, MUIV_EveryTime, win_main, 3, MUIM_CallHook, &AppMsg_hook, MUIV_TriggerValue);
    DoMethod(win_main, MUIM_Notify, MUIA_Window_InputEvent, "ctrl lalt r", obj_rendermcc, 3, MUIM_Set, MUIA_Reset_Type, MUIV_Reset_Soft);
    DoMethod(win_main, MUIM_Notify, MUIA_Window_InputEvent, "ctrl lalt h", obj_rendermcc, 3, MUIM_Set, MUIA_Reset_Type, MUIV_Reset_Hard);
@@ -4249,6 +4991,9 @@ void graphics_leave (void)
       if (tmpdata) FreeVec(tmpdata);
 
       MorphTinyGL_Shutdown();
+#ifdef PICASSO96
+      MorphP96_Shutdown();
+#endif
 
       for (int cntr=0; cntr <NUM_OF_LEDS; cntr++)
             if (LED_mcc[cntr]) Cleanup_LED(LED_mcc[cntr]);
@@ -4324,11 +5069,6 @@ int debuggable (void)
 
 /***************************************************************************/
 
-int mousehack_allowed (void)
-{
-   //debug_print("%s (%d)\n", __func__, __LINE__);
-   return 0;
-}
 
 /***************************************************************************/
 

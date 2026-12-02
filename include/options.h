@@ -26,6 +26,19 @@ struct strlist {
 #define MAX_INPUT_SUB_EVENT 4
 #define MAX_INPUT_SIMULTANEOUS_KEYS 4
 
+/* Magic mouse / absolute mouse ("mousehack"), ported from WinUAE */
+#define MOUSEUNTRAP_NONE 0
+#define MOUSEUNTRAP_MIDDLEBUTTON 1
+#define MOUSEUNTRAP_MAGIC 2
+#define MOUSEUNTRAP_BOTH 3
+
+#define TABLET_OFF 0
+#define TABLET_MOUSEHACK 1
+
+#define MAGICMOUSE_BOTH 0
+#define MAGICMOUSE_NATIVE_ONLY 1
+#define MAGICMOUSE_HOST_ONLY 2
+
 struct uae_input_device {
     char    *name;
     uae_s16  eventid[MAX_INPUT_DEVICE_EVENTS][MAX_INPUT_SUB_EVENT];
@@ -200,6 +213,9 @@ struct uae_prefs {
     int input_joymouse_speed;
     int input_autofire_framecnt;
     int input_mouse_speed;
+    int input_tablet;              // TABLET_OFF / TABLET_MOUSEHACK ("absolute_mouse")
+    int input_mouse_untrap;        // MOUSEUNTRAP_* bit mask ("magic_mouse" sets MOUSEUNTRAP_MAGIC)
+    int input_magic_mouse_cursor;  // MAGICMOUSE_BOTH / _NATIVE_ONLY / _HOST_ONLY
     struct uae_input_device joystick_settings[MAX_INPUT_SETTINGS + 1][MAX_INPUT_DEVICES];
     struct uae_input_device mouse_settings[MAX_INPUT_SETTINGS + 1][MAX_INPUT_DEVICES];
     struct uae_input_device keyboard_settings[MAX_INPUT_SETTINGS + 1][MAX_INPUT_DEVICES];

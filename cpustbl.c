@@ -84,8 +84,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_0170_0), 368 }, /* BCHG */
 { CPUFUNC(op_0178_0), 376 }, /* BCHG */
 { CPUFUNC(op_0179_0), 377 }, /* BCHG */
-{ CPUFUNC(op_017a_0), 378 }, /* BCHG */
-{ CPUFUNC(op_017b_0), 379 }, /* BCHG */
 { CPUFUNC(op_0180_0), 384 }, /* BCLR */
 { CPUFUNC(op_0188_0), 392 }, /* MVPRM */
 { CPUFUNC(op_0190_0), 400 }, /* BCLR */
@@ -95,8 +93,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_01b0_0), 432 }, /* BCLR */
 { CPUFUNC(op_01b8_0), 440 }, /* BCLR */
 { CPUFUNC(op_01b9_0), 441 }, /* BCLR */
-{ CPUFUNC(op_01ba_0), 442 }, /* BCLR */
-{ CPUFUNC(op_01bb_0), 443 }, /* BCLR */
 { CPUFUNC(op_01c0_0), 448 }, /* BSET */
 { CPUFUNC(op_01c8_0), 456 }, /* MVPRM */
 { CPUFUNC(op_01d0_0), 464 }, /* BSET */
@@ -106,8 +102,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_01f0_0), 496 }, /* BSET */
 { CPUFUNC(op_01f8_0), 504 }, /* BSET */
 { CPUFUNC(op_01f9_0), 505 }, /* BSET */
-{ CPUFUNC(op_01fa_0), 506 }, /* BSET */
-{ CPUFUNC(op_01fb_0), 507 }, /* BSET */
 { CPUFUNC(op_0200_0), 512 }, /* AND */
 { CPUFUNC(op_0210_0), 528 }, /* AND */
 { CPUFUNC(op_0218_0), 536 }, /* AND */
@@ -261,7 +255,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_0839_0), 2105 }, /* BTST */
 { CPUFUNC(op_083a_0), 2106 }, /* BTST */
 { CPUFUNC(op_083b_0), 2107 }, /* BTST */
-{ CPUFUNC(op_083c_0), 2108 }, /* BTST */
 { CPUFUNC(op_0840_0), 2112 }, /* BCHG */
 { CPUFUNC(op_0850_0), 2128 }, /* BCHG */
 { CPUFUNC(op_0858_0), 2136 }, /* BCHG */
@@ -270,8 +263,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_0870_0), 2160 }, /* BCHG */
 { CPUFUNC(op_0878_0), 2168 }, /* BCHG */
 { CPUFUNC(op_0879_0), 2169 }, /* BCHG */
-{ CPUFUNC(op_087a_0), 2170 }, /* BCHG */
-{ CPUFUNC(op_087b_0), 2171 }, /* BCHG */
 { CPUFUNC(op_0880_0), 2176 }, /* BCLR */
 { CPUFUNC(op_0890_0), 2192 }, /* BCLR */
 { CPUFUNC(op_0898_0), 2200 }, /* BCLR */
@@ -280,8 +271,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_08b0_0), 2224 }, /* BCLR */
 { CPUFUNC(op_08b8_0), 2232 }, /* BCLR */
 { CPUFUNC(op_08b9_0), 2233 }, /* BCLR */
-{ CPUFUNC(op_08ba_0), 2234 }, /* BCLR */
-{ CPUFUNC(op_08bb_0), 2235 }, /* BCLR */
 { CPUFUNC(op_08c0_0), 2240 }, /* BSET */
 { CPUFUNC(op_08d0_0), 2256 }, /* BSET */
 { CPUFUNC(op_08d8_0), 2264 }, /* BSET */
@@ -290,8 +279,6 @@ const struct cputbl CPUFUNC(op_smalltbl_0)[] = {
 { CPUFUNC(op_08f0_0), 2288 }, /* BSET */
 { CPUFUNC(op_08f8_0), 2296 }, /* BSET */
 { CPUFUNC(op_08f9_0), 2297 }, /* BSET */
-{ CPUFUNC(op_08fa_0), 2298 }, /* BSET */
-{ CPUFUNC(op_08fb_0), 2299 }, /* BSET */
 { CPUFUNC(op_0a00_0), 2560 }, /* EOR */
 { CPUFUNC(op_0a10_0), 2576 }, /* EOR */
 { CPUFUNC(op_0a18_0), 2584 }, /* EOR */
@@ -2538,8 +2525,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_0170_0), 368}, /* BCHG */
 { CPUFUNC(op_0178_0), 376}, /* BCHG */
 { CPUFUNC(op_0179_0), 377}, /* BCHG */
-{ CPUFUNC(op_017a_0), 378}, /* BCHG */
-{ CPUFUNC(op_017b_0), 379}, /* BCHG */
 { CPUFUNC(op_0180_0), 384}, /* BCLR */
 { CPUFUNC(op_0188_0), 392}, /* MVPRM */
 { CPUFUNC(op_0190_0), 400}, /* BCLR */
@@ -2549,8 +2534,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_01b0_0), 432}, /* BCLR */
 { CPUFUNC(op_01b8_0), 440}, /* BCLR */
 { CPUFUNC(op_01b9_0), 441}, /* BCLR */
-{ CPUFUNC(op_01ba_0), 442}, /* BCLR */
-{ CPUFUNC(op_01bb_0), 443}, /* BCLR */
 { CPUFUNC(op_01c0_0), 448}, /* BSET */
 { CPUFUNC(op_01c8_0), 456}, /* MVPRM */
 { CPUFUNC(op_01d0_0), 464}, /* BSET */
@@ -2560,8 +2543,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_01f0_0), 496}, /* BSET */
 { CPUFUNC(op_01f8_0), 504}, /* BSET */
 { CPUFUNC(op_01f9_0), 505}, /* BSET */
-{ CPUFUNC(op_01fa_0), 506}, /* BSET */
-{ CPUFUNC(op_01fb_0), 507}, /* BSET */
 { CPUFUNC(op_0200_0), 512}, /* AND */
 { CPUFUNC(op_0210_0), 528}, /* AND */
 { CPUFUNC(op_0218_0), 536}, /* AND */
@@ -2669,7 +2650,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_0839_0), 2105}, /* BTST */
 { CPUFUNC(op_083a_0), 2106}, /* BTST */
 { CPUFUNC(op_083b_0), 2107}, /* BTST */
-{ CPUFUNC(op_083c_0), 2108}, /* BTST */
 { CPUFUNC(op_0840_0), 2112}, /* BCHG */
 { CPUFUNC(op_0850_0), 2128}, /* BCHG */
 { CPUFUNC(op_0858_0), 2136}, /* BCHG */
@@ -2678,8 +2658,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_0870_0), 2160}, /* BCHG */
 { CPUFUNC(op_0878_0), 2168}, /* BCHG */
 { CPUFUNC(op_0879_0), 2169}, /* BCHG */
-{ CPUFUNC(op_087a_0), 2170}, /* BCHG */
-{ CPUFUNC(op_087b_0), 2171}, /* BCHG */
 { CPUFUNC(op_0880_0), 2176}, /* BCLR */
 { CPUFUNC(op_0890_0), 2192}, /* BCLR */
 { CPUFUNC(op_0898_0), 2200}, /* BCLR */
@@ -2688,8 +2666,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_08b0_0), 2224}, /* BCLR */
 { CPUFUNC(op_08b8_0), 2232}, /* BCLR */
 { CPUFUNC(op_08b9_0), 2233}, /* BCLR */
-{ CPUFUNC(op_08ba_0), 2234}, /* BCLR */
-{ CPUFUNC(op_08bb_0), 2235}, /* BCLR */
 { CPUFUNC(op_08c0_0), 2240}, /* BSET */
 { CPUFUNC(op_08d0_0), 2256}, /* BSET */
 { CPUFUNC(op_08d8_0), 2264}, /* BSET */
@@ -2698,8 +2674,6 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_08f0_0), 2288}, /* BSET */
 { CPUFUNC(op_08f8_0), 2296}, /* BSET */
 { CPUFUNC(op_08f9_0), 2297}, /* BSET */
-{ CPUFUNC(op_08fa_0), 2298}, /* BSET */
-{ CPUFUNC(op_08fb_0), 2299}, /* BSET */
 { CPUFUNC(op_0a00_0), 2560}, /* EOR */
 { CPUFUNC(op_0a10_0), 2576}, /* EOR */
 { CPUFUNC(op_0a18_0), 2584}, /* EOR */
@@ -3267,15 +3241,17 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_46fa_0), 18170}, /* MV2SR */
 { CPUFUNC(op_46fb_0), 18171}, /* MV2SR */
 { CPUFUNC(op_46fc_0), 18172}, /* MV2SR */
-{ CPUFUNC(op_4800_0), 18432}, /* NBCD */
-{ CPUFUNC(op_4808_0), 18440}, /* LINK */
-{ CPUFUNC(op_4810_0), 18448}, /* NBCD */
-{ CPUFUNC(op_4818_0), 18456}, /* NBCD */
-{ CPUFUNC(op_4820_0), 18464}, /* NBCD */
-{ CPUFUNC(op_4828_0), 18472}, /* NBCD */
-{ CPUFUNC(op_4830_0), 18480}, /* NBCD */
-{ CPUFUNC(op_4838_0), 18488}, /* NBCD */
-{ CPUFUNC(op_4839_0), 18489}, /* NBCD */
+{ CPUFUNC(op_4800_1), 18432 }, /* NBCD */
+#ifndef CPUEMU_68000_ONLY
+{ CPUFUNC(op_4808_1), 18440 }, /* LINK */
+#endif
+{ CPUFUNC(op_4810_1), 18448 }, /* NBCD */
+{ CPUFUNC(op_4818_1), 18456 }, /* NBCD */
+{ CPUFUNC(op_4820_1), 18464 }, /* NBCD */
+{ CPUFUNC(op_4828_1), 18472 }, /* NBCD */
+{ CPUFUNC(op_4830_1), 18480 }, /* NBCD */
+{ CPUFUNC(op_4838_1), 18488 }, /* NBCD */
+{ CPUFUNC(op_4839_1), 18489 }, /* NBCD */
 { CPUFUNC(op_4840_0), 18496}, /* SWAP */
 { CPUFUNC(op_4848_0), 18504}, /* BKPT */
 { CPUFUNC(op_4850_0), 18512}, /* PEA */
@@ -3382,14 +3358,14 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_4cfa_0), 19706}, /* MVMEL */
 { CPUFUNC(op_4cfb_0), 19707}, /* MVMEL */
 { CPUFUNC(op_4e40_0), 20032}, /* TRAP */
-{ CPUFUNC(op_4e50_0), 20048}, /* LINK */
+{ CPUFUNC(op_4e50_1), 20048 }, /* LINK */
 { CPUFUNC(op_4e58_0), 20056}, /* UNLK */
 { CPUFUNC(op_4e60_0), 20064}, /* MVR2USP */
 { CPUFUNC(op_4e68_0), 20072}, /* MVUSP2R */
 { CPUFUNC(op_4e70_0), 20080}, /* RESET */
 { CPUFUNC(op_4e71_0), 20081}, /* NOP */
 { CPUFUNC(op_4e72_0), 20082}, /* STOP */
-{ CPUFUNC(op_4e73_0), 20083}, /* RTE */
+{ CPUFUNC(op_4e73_1), 20083 }, /* RTE */
 { CPUFUNC(op_4e74_0), 20084}, /* RTD */
 { CPUFUNC(op_4e75_0), 20085}, /* RTS */
 { CPUFUNC(op_4e76_0), 20086}, /* TRAPV */
@@ -3747,8 +3723,8 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_80fa_0), 33018}, /* DIVU */
 { CPUFUNC(op_80fb_0), 33019}, /* DIVU */
 { CPUFUNC(op_80fc_0), 33020}, /* DIVU */
-{ CPUFUNC(op_8100_0), 33024}, /* SBCD */
-{ CPUFUNC(op_8108_0), 33032}, /* SBCD */
+{ CPUFUNC(op_8100_1), 33024 }, /* SBCD */
+{ CPUFUNC(op_8108_1), 33032 }, /* SBCD */
 { CPUFUNC(op_8110_0), 33040}, /* OR */
 { CPUFUNC(op_8118_0), 33048}, /* OR */
 { CPUFUNC(op_8120_0), 33056}, /* OR */
@@ -4001,8 +3977,8 @@ const struct cputbl CPUFUNC(op_smalltbl_1)[] = {
 { CPUFUNC(op_c0fa_0), 49402}, /* MULU */
 { CPUFUNC(op_c0fb_0), 49403}, /* MULU */
 { CPUFUNC(op_c0fc_0), 49404}, /* MULU */
-{ CPUFUNC(op_c100_0), 49408}, /* ABCD */
-{ CPUFUNC(op_c108_0), 49416}, /* ABCD */
+{ CPUFUNC(op_c100_1), 49408 }, /* ABCD */
+{ CPUFUNC(op_c108_1), 49416 }, /* ABCD */
 { CPUFUNC(op_c110_0), 49424}, /* AND */
 { CPUFUNC(op_c118_0), 49432}, /* AND */
 { CPUFUNC(op_c120_0), 49440}, /* AND */
@@ -4382,8 +4358,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_0170_0), 368}, /* BCHG */
 { CPUFUNC(op_0178_0), 376}, /* BCHG */
 { CPUFUNC(op_0179_0), 377}, /* BCHG */
-{ CPUFUNC(op_017a_0), 378}, /* BCHG */
-{ CPUFUNC(op_017b_0), 379}, /* BCHG */
 { CPUFUNC(op_0180_0), 384}, /* BCLR */
 { CPUFUNC(op_0188_0), 392}, /* MVPRM */
 { CPUFUNC(op_0190_0), 400}, /* BCLR */
@@ -4393,8 +4367,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_01b0_0), 432}, /* BCLR */
 { CPUFUNC(op_01b8_0), 440}, /* BCLR */
 { CPUFUNC(op_01b9_0), 441}, /* BCLR */
-{ CPUFUNC(op_01ba_0), 442}, /* BCLR */
-{ CPUFUNC(op_01bb_0), 443}, /* BCLR */
 { CPUFUNC(op_01c0_0), 448}, /* BSET */
 { CPUFUNC(op_01c8_0), 456}, /* MVPRM */
 { CPUFUNC(op_01d0_0), 464}, /* BSET */
@@ -4404,8 +4376,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_01f0_0), 496}, /* BSET */
 { CPUFUNC(op_01f8_0), 504}, /* BSET */
 { CPUFUNC(op_01f9_0), 505}, /* BSET */
-{ CPUFUNC(op_01fa_0), 506}, /* BSET */
-{ CPUFUNC(op_01fb_0), 507}, /* BSET */
 { CPUFUNC(op_0200_0), 512}, /* AND */
 { CPUFUNC(op_0210_0), 528}, /* AND */
 { CPUFUNC(op_0218_0), 536}, /* AND */
@@ -4513,7 +4483,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_0839_0), 2105}, /* BTST */
 { CPUFUNC(op_083a_0), 2106}, /* BTST */
 { CPUFUNC(op_083b_0), 2107}, /* BTST */
-{ CPUFUNC(op_083c_0), 2108}, /* BTST */
 { CPUFUNC(op_0840_0), 2112}, /* BCHG */
 { CPUFUNC(op_0850_0), 2128}, /* BCHG */
 { CPUFUNC(op_0858_0), 2136}, /* BCHG */
@@ -4522,8 +4491,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_0870_0), 2160}, /* BCHG */
 { CPUFUNC(op_0878_0), 2168}, /* BCHG */
 { CPUFUNC(op_0879_0), 2169}, /* BCHG */
-{ CPUFUNC(op_087a_0), 2170}, /* BCHG */
-{ CPUFUNC(op_087b_0), 2171}, /* BCHG */
 { CPUFUNC(op_0880_0), 2176}, /* BCLR */
 { CPUFUNC(op_0890_0), 2192}, /* BCLR */
 { CPUFUNC(op_0898_0), 2200}, /* BCLR */
@@ -4532,8 +4499,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_08b0_0), 2224}, /* BCLR */
 { CPUFUNC(op_08b8_0), 2232}, /* BCLR */
 { CPUFUNC(op_08b9_0), 2233}, /* BCLR */
-{ CPUFUNC(op_08ba_0), 2234}, /* BCLR */
-{ CPUFUNC(op_08bb_0), 2235}, /* BCLR */
 { CPUFUNC(op_08c0_0), 2240}, /* BSET */
 { CPUFUNC(op_08d0_0), 2256}, /* BSET */
 { CPUFUNC(op_08d8_0), 2264}, /* BSET */
@@ -4542,8 +4507,6 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_08f0_0), 2288}, /* BSET */
 { CPUFUNC(op_08f8_0), 2296}, /* BSET */
 { CPUFUNC(op_08f9_0), 2297}, /* BSET */
-{ CPUFUNC(op_08fa_0), 2298}, /* BSET */
-{ CPUFUNC(op_08fb_0), 2299}, /* BSET */
 { CPUFUNC(op_0a00_0), 2560}, /* EOR */
 { CPUFUNC(op_0a10_0), 2576}, /* EOR */
 { CPUFUNC(op_0a18_0), 2584}, /* EOR */
@@ -5111,15 +5074,15 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_46fa_0), 18170}, /* MV2SR */
 { CPUFUNC(op_46fb_0), 18171}, /* MV2SR */
 { CPUFUNC(op_46fc_0), 18172}, /* MV2SR */
-{ CPUFUNC(op_4800_0), 18432}, /* NBCD */
-{ CPUFUNC(op_4808_0), 18440}, /* LINK */
-{ CPUFUNC(op_4810_0), 18448}, /* NBCD */
-{ CPUFUNC(op_4818_0), 18456}, /* NBCD */
-{ CPUFUNC(op_4820_0), 18464}, /* NBCD */
-{ CPUFUNC(op_4828_0), 18472}, /* NBCD */
-{ CPUFUNC(op_4830_0), 18480}, /* NBCD */
-{ CPUFUNC(op_4838_0), 18488}, /* NBCD */
-{ CPUFUNC(op_4839_0), 18489}, /* NBCD */
+{ CPUFUNC(op_4800_1), 18432}, /* NBCD */
+{ CPUFUNC(op_4808_1), 18440}, /* LINK */
+{ CPUFUNC(op_4810_1), 18448}, /* NBCD */
+{ CPUFUNC(op_4818_1), 18456}, /* NBCD */
+{ CPUFUNC(op_4820_1), 18464}, /* NBCD */
+{ CPUFUNC(op_4828_1), 18472}, /* NBCD */
+{ CPUFUNC(op_4830_1), 18480}, /* NBCD */
+{ CPUFUNC(op_4838_1), 18488}, /* NBCD */
+{ CPUFUNC(op_4839_1), 18489}, /* NBCD */
 { CPUFUNC(op_4840_0), 18496}, /* SWAP */
 { CPUFUNC(op_4848_0), 18504}, /* BKPT */
 { CPUFUNC(op_4850_0), 18512}, /* PEA */
@@ -5226,14 +5189,14 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_4cfa_0), 19706}, /* MVMEL */
 { CPUFUNC(op_4cfb_0), 19707}, /* MVMEL */
 { CPUFUNC(op_4e40_0), 20032}, /* TRAP */
-{ CPUFUNC(op_4e50_0), 20048}, /* LINK */
+{ CPUFUNC(op_4e50_1), 20048}, /* LINK */
 { CPUFUNC(op_4e58_0), 20056}, /* UNLK */
 { CPUFUNC(op_4e60_0), 20064}, /* MVR2USP */
 { CPUFUNC(op_4e68_0), 20072}, /* MVUSP2R */
 { CPUFUNC(op_4e70_0), 20080}, /* RESET */
 { CPUFUNC(op_4e71_0), 20081}, /* NOP */
 { CPUFUNC(op_4e72_0), 20082}, /* STOP */
-{ CPUFUNC(op_4e73_0), 20083}, /* RTE */
+{ CPUFUNC(op_4e73_2), 20083 }, /* RTE */
 { CPUFUNC(op_4e74_0), 20084}, /* RTD */
 { CPUFUNC(op_4e75_0), 20085}, /* RTS */
 { CPUFUNC(op_4e76_0), 20086}, /* TRAPV */
@@ -5591,8 +5554,8 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_80fa_0), 33018}, /* DIVU */
 { CPUFUNC(op_80fb_0), 33019}, /* DIVU */
 { CPUFUNC(op_80fc_0), 33020}, /* DIVU */
-{ CPUFUNC(op_8100_0), 33024}, /* SBCD */
-{ CPUFUNC(op_8108_0), 33032}, /* SBCD */
+{ CPUFUNC(op_8100_1), 33024}, /* SBCD */
+{ CPUFUNC(op_8108_1), 33032}, /* SBCD */
 { CPUFUNC(op_8110_0), 33040}, /* OR */
 { CPUFUNC(op_8118_0), 33048}, /* OR */
 { CPUFUNC(op_8120_0), 33056}, /* OR */
@@ -5845,8 +5808,8 @@ const struct cputbl CPUFUNC(op_smalltbl_2)[] = {
 { CPUFUNC(op_c0fa_0), 49402}, /* MULU */
 { CPUFUNC(op_c0fb_0), 49403}, /* MULU */
 { CPUFUNC(op_c0fc_0), 49404}, /* MULU */
-{ CPUFUNC(op_c100_0), 49408}, /* ABCD */
-{ CPUFUNC(op_c108_0), 49416}, /* ABCD */
+{ CPUFUNC(op_c100_1), 49408}, /* ABCD */
+{ CPUFUNC(op_c108_1), 49416}, /* ABCD */
 { CPUFUNC(op_c110_0), 49424}, /* AND */
 { CPUFUNC(op_c118_0), 49432}, /* AND */
 { CPUFUNC(op_c120_0), 49440}, /* AND */
@@ -6179,8 +6142,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_0170_3), 368 }, /* BCHG */
 { CPUFUNC(op_0178_0), 376}, /* BCHG */
 { CPUFUNC(op_0179_0), 377}, /* BCHG */
-{ CPUFUNC(op_017a_0), 378}, /* BCHG */
-{ CPUFUNC(op_017b_3), 379 }, /* BCHG */
 { CPUFUNC(op_0180_0), 384}, /* BCLR */
 { CPUFUNC(op_0188_0), 392}, /* MVPRM */
 { CPUFUNC(op_0190_0), 400}, /* BCLR */
@@ -6190,8 +6151,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_01b0_3), 432 }, /* BCLR */
 { CPUFUNC(op_01b8_0), 440}, /* BCLR */
 { CPUFUNC(op_01b9_0), 441}, /* BCLR */
-{ CPUFUNC(op_01ba_0), 442}, /* BCLR */
-{ CPUFUNC(op_01bb_3), 443 }, /* BCLR */
 { CPUFUNC(op_01c0_0), 448}, /* BSET */
 { CPUFUNC(op_01c8_0), 456}, /* MVPRM */
 { CPUFUNC(op_01d0_0), 464}, /* BSET */
@@ -6201,8 +6160,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_01f0_3), 496 }, /* BSET */
 { CPUFUNC(op_01f8_0), 504}, /* BSET */
 { CPUFUNC(op_01f9_0), 505}, /* BSET */
-{ CPUFUNC(op_01fa_0), 506}, /* BSET */
-{ CPUFUNC(op_01fb_3), 507 }, /* BSET */
 { CPUFUNC(op_0200_0), 512}, /* AND */
 { CPUFUNC(op_0210_0), 528}, /* AND */
 { CPUFUNC(op_0218_0), 536}, /* AND */
@@ -6287,7 +6244,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_0839_0), 2105}, /* BTST */
 { CPUFUNC(op_083a_0), 2106}, /* BTST */
 { CPUFUNC(op_083b_3), 2107 }, /* BTST */
-{ CPUFUNC(op_083c_0), 2108}, /* BTST */
 { CPUFUNC(op_0840_0), 2112}, /* BCHG */
 { CPUFUNC(op_0850_0), 2128}, /* BCHG */
 { CPUFUNC(op_0858_0), 2136}, /* BCHG */
@@ -6296,8 +6252,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_0870_3), 2160 }, /* BCHG */
 { CPUFUNC(op_0878_0), 2168}, /* BCHG */
 { CPUFUNC(op_0879_0), 2169}, /* BCHG */
-{ CPUFUNC(op_087a_0), 2170}, /* BCHG */
-{ CPUFUNC(op_087b_3), 2171 }, /* BCHG */
 { CPUFUNC(op_0880_0), 2176}, /* BCLR */
 { CPUFUNC(op_0890_0), 2192}, /* BCLR */
 { CPUFUNC(op_0898_0), 2200}, /* BCLR */
@@ -6306,8 +6260,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_08b0_3), 2224 }, /* BCLR */
 { CPUFUNC(op_08b8_0), 2232}, /* BCLR */
 { CPUFUNC(op_08b9_0), 2233}, /* BCLR */
-{ CPUFUNC(op_08ba_0), 2234}, /* BCLR */
-{ CPUFUNC(op_08bb_3), 2235 }, /* BCLR */
 { CPUFUNC(op_08c0_0), 2240}, /* BSET */
 { CPUFUNC(op_08d0_0), 2256}, /* BSET */
 { CPUFUNC(op_08d8_0), 2264}, /* BSET */
@@ -6316,8 +6268,6 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_08f0_3), 2288 }, /* BSET */
 { CPUFUNC(op_08f8_0), 2296}, /* BSET */
 { CPUFUNC(op_08f9_0), 2297}, /* BSET */
-{ CPUFUNC(op_08fa_0), 2298}, /* BSET */
-{ CPUFUNC(op_08fb_3), 2299 }, /* BSET */
 { CPUFUNC(op_0a00_0), 2560}, /* EOR */
 { CPUFUNC(op_0a10_0), 2576}, /* EOR */
 { CPUFUNC(op_0a18_0), 2584}, /* EOR */
@@ -6837,14 +6787,14 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_46fa_0), 18170}, /* MV2SR */
 { CPUFUNC(op_46fb_3), 18171 }, /* MV2SR */
 { CPUFUNC(op_46fc_0), 18172}, /* MV2SR */
-{ CPUFUNC(op_4800_0), 18432}, /* NBCD */
-{ CPUFUNC(op_4810_0), 18448}, /* NBCD */
-{ CPUFUNC(op_4818_0), 18456}, /* NBCD */
-{ CPUFUNC(op_4820_0), 18464}, /* NBCD */
-{ CPUFUNC(op_4828_0), 18472}, /* NBCD */
+{ CPUFUNC(op_4800_3), 18432 }, /* NBCD */
+{ CPUFUNC(op_4810_3), 18448 }, /* NBCD */
+{ CPUFUNC(op_4818_3), 18456 }, /* NBCD */
+{ CPUFUNC(op_4820_3), 18464 }, /* NBCD */
+{ CPUFUNC(op_4828_3), 18472 }, /* NBCD */
 { CPUFUNC(op_4830_3), 18480 }, /* NBCD */
-{ CPUFUNC(op_4838_0), 18488}, /* NBCD */
-{ CPUFUNC(op_4839_0), 18489}, /* NBCD */
+{ CPUFUNC(op_4838_3), 18488 }, /* NBCD */
+{ CPUFUNC(op_4839_3), 18489 }, /* NBCD */
 { CPUFUNC(op_4840_0), 18496}, /* SWAP */
 { CPUFUNC(op_4850_0), 18512}, /* PEA */
 { CPUFUNC(op_4868_0), 18536}, /* PEA */
@@ -6855,14 +6805,14 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_487b_3), 18555 }, /* PEA */
 { CPUFUNC(op_4880_0), 18560}, /* EXT */
 { CPUFUNC(op_4890_0), 18576}, /* MVMLE */
-{ CPUFUNC(op_48a0_0), 18592}, /* MVMLE */
+{ CPUFUNC(op_48a0_3), 18592 }, /* MVMLE */
 { CPUFUNC(op_48a8_0), 18600}, /* MVMLE */
 { CPUFUNC(op_48b0_3), 18608 }, /* MVMLE */
 { CPUFUNC(op_48b8_0), 18616}, /* MVMLE */
 { CPUFUNC(op_48b9_0), 18617}, /* MVMLE */
 { CPUFUNC(op_48c0_0), 18624}, /* EXT */
 { CPUFUNC(op_48d0_0), 18640}, /* MVMLE */
-{ CPUFUNC(op_48e0_0), 18656}, /* MVMLE */
+{ CPUFUNC(op_48e0_3), 18656 }, /* MVMLE */
 { CPUFUNC(op_48e8_0), 18664}, /* MVMLE */
 { CPUFUNC(op_48f0_3), 18672 }, /* MVMLE */
 { CPUFUNC(op_48f8_0), 18680}, /* MVMLE */
@@ -6917,14 +6867,14 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_4cfa_0), 19706}, /* MVMEL */
 { CPUFUNC(op_4cfb_3), 19707 }, /* MVMEL */
 { CPUFUNC(op_4e40_0), 20032}, /* TRAP */
-{ CPUFUNC(op_4e50_0), 20048}, /* LINK */
+{ CPUFUNC(op_4e50_1), 20048}, /* LINK */
 { CPUFUNC(op_4e58_0), 20056}, /* UNLK */
 { CPUFUNC(op_4e60_0), 20064}, /* MVR2USP */
 { CPUFUNC(op_4e68_0), 20072}, /* MVUSP2R */
 { CPUFUNC(op_4e70_0), 20080}, /* RESET */
 { CPUFUNC(op_4e71_0), 20081}, /* NOP */
 { CPUFUNC(op_4e72_0), 20082}, /* STOP */
-{ CPUFUNC(op_4e73_0), 20083}, /* RTE */
+{ CPUFUNC(op_4e73_3), 20083 }, /* RTE */
 { CPUFUNC(op_4e74_0), 20084}, /* RTD */
 { CPUFUNC(op_4e75_0), 20085}, /* RTS */
 { CPUFUNC(op_4e76_0), 20086}, /* TRAPV */
@@ -7234,8 +7184,8 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_80fa_0), 33018}, /* DIVU */
 { CPUFUNC(op_80fb_3), 33019 }, /* DIVU */
 { CPUFUNC(op_80fc_0), 33020}, /* DIVU */
-{ CPUFUNC(op_8100_0), 33024}, /* SBCD */
-{ CPUFUNC(op_8108_0), 33032}, /* SBCD */
+{ CPUFUNC(op_8100_3), 33024 }, /* SBCD */
+{ CPUFUNC(op_8108_3), 33032 }, /* SBCD */
 { CPUFUNC(op_8110_0), 33040}, /* OR */
 { CPUFUNC(op_8118_0), 33048}, /* OR */
 { CPUFUNC(op_8120_0), 33056}, /* OR */
@@ -7484,8 +7434,8 @@ const struct cputbl CPUFUNC(op_smalltbl_3)[] = {
 { CPUFUNC(op_c0fa_0), 49402}, /* MULU */
 { CPUFUNC(op_c0fb_3), 49403 }, /* MULU */
 { CPUFUNC(op_c0fc_0), 49404}, /* MULU */
-{ CPUFUNC(op_c100_0), 49408}, /* ABCD */
-{ CPUFUNC(op_c108_0), 49416}, /* ABCD */
+{ CPUFUNC(op_c100_3), 49408 }, /* ABCD */
+{ CPUFUNC(op_c108_3), 49416 }, /* ABCD */
 { CPUFUNC(op_c110_0), 49424}, /* AND */
 { CPUFUNC(op_c118_0), 49432}, /* AND */
 { CPUFUNC(op_c120_0), 49440}, /* AND */
@@ -7761,8 +7711,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_0170_3), 368}, /* BCHG */
 { CPUFUNC(op_0178_0), 376}, /* BCHG */
 { CPUFUNC(op_0179_0), 377}, /* BCHG */
-{ CPUFUNC(op_017a_0), 378}, /* BCHG */
-{ CPUFUNC(op_017b_3), 379}, /* BCHG */
 { CPUFUNC(op_0180_0), 384}, /* BCLR */
 { CPUFUNC(op_0188_0), 392}, /* MVPRM */
 { CPUFUNC(op_0190_0), 400}, /* BCLR */
@@ -7772,8 +7720,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_01b0_3), 432}, /* BCLR */
 { CPUFUNC(op_01b8_0), 440}, /* BCLR */
 { CPUFUNC(op_01b9_0), 441}, /* BCLR */
-{ CPUFUNC(op_01ba_0), 442}, /* BCLR */
-{ CPUFUNC(op_01bb_3), 443}, /* BCLR */
 { CPUFUNC(op_01c0_0), 448}, /* BSET */
 { CPUFUNC(op_01c8_0), 456}, /* MVPRM */
 { CPUFUNC(op_01d0_0), 464}, /* BSET */
@@ -7783,8 +7729,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_01f0_3), 496}, /* BSET */
 { CPUFUNC(op_01f8_0), 504}, /* BSET */
 { CPUFUNC(op_01f9_0), 505}, /* BSET */
-{ CPUFUNC(op_01fa_0), 506}, /* BSET */
-{ CPUFUNC(op_01fb_3), 507}, /* BSET */
 { CPUFUNC(op_0200_0), 512}, /* AND */
 { CPUFUNC(op_0210_0), 528}, /* AND */
 { CPUFUNC(op_0218_0), 536}, /* AND */
@@ -7869,7 +7813,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_0839_0), 2105}, /* BTST */
 { CPUFUNC(op_083a_0), 2106}, /* BTST */
 { CPUFUNC(op_083b_3), 2107}, /* BTST */
-{ CPUFUNC(op_083c_0), 2108}, /* BTST */
 { CPUFUNC(op_0840_0), 2112}, /* BCHG */
 { CPUFUNC(op_0850_0), 2128}, /* BCHG */
 { CPUFUNC(op_0858_0), 2136}, /* BCHG */
@@ -7878,8 +7821,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_0870_3), 2160}, /* BCHG */
 { CPUFUNC(op_0878_0), 2168}, /* BCHG */
 { CPUFUNC(op_0879_0), 2169}, /* BCHG */
-{ CPUFUNC(op_087a_0), 2170}, /* BCHG */
-{ CPUFUNC(op_087b_3), 2171}, /* BCHG */
 { CPUFUNC(op_0880_0), 2176}, /* BCLR */
 { CPUFUNC(op_0890_0), 2192}, /* BCLR */
 { CPUFUNC(op_0898_0), 2200}, /* BCLR */
@@ -7888,8 +7829,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_08b0_3), 2224}, /* BCLR */
 { CPUFUNC(op_08b8_0), 2232}, /* BCLR */
 { CPUFUNC(op_08b9_0), 2233}, /* BCLR */
-{ CPUFUNC(op_08ba_0), 2234}, /* BCLR */
-{ CPUFUNC(op_08bb_3), 2235}, /* BCLR */
 { CPUFUNC(op_08c0_0), 2240}, /* BSET */
 { CPUFUNC(op_08d0_0), 2256}, /* BSET */
 { CPUFUNC(op_08d8_0), 2264}, /* BSET */
@@ -7898,8 +7837,6 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_08f0_3), 2288}, /* BSET */
 { CPUFUNC(op_08f8_0), 2296}, /* BSET */
 { CPUFUNC(op_08f9_0), 2297}, /* BSET */
-{ CPUFUNC(op_08fa_0), 2298}, /* BSET */
-{ CPUFUNC(op_08fb_3), 2299}, /* BSET */
 { CPUFUNC(op_0a00_0), 2560}, /* EOR */
 { CPUFUNC(op_0a10_0), 2576}, /* EOR */
 { CPUFUNC(op_0a18_0), 2584}, /* EOR */
@@ -8409,14 +8346,14 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_46fa_0), 18170}, /* MV2SR */
 { CPUFUNC(op_46fb_3), 18171}, /* MV2SR */
 { CPUFUNC(op_46fc_0), 18172}, /* MV2SR */
-{ CPUFUNC(op_4800_0), 18432}, /* NBCD */
-{ CPUFUNC(op_4810_0), 18448}, /* NBCD */
-{ CPUFUNC(op_4818_0), 18456}, /* NBCD */
-{ CPUFUNC(op_4820_0), 18464}, /* NBCD */
-{ CPUFUNC(op_4828_0), 18472}, /* NBCD */
+{ CPUFUNC(op_4800_3), 18432}, /* NBCD */
+{ CPUFUNC(op_4810_3), 18448}, /* NBCD */
+{ CPUFUNC(op_4818_3), 18456}, /* NBCD */
+{ CPUFUNC(op_4820_3), 18464}, /* NBCD */
+{ CPUFUNC(op_4828_3), 18472}, /* NBCD */
 { CPUFUNC(op_4830_3), 18480}, /* NBCD */
-{ CPUFUNC(op_4838_0), 18488}, /* NBCD */
-{ CPUFUNC(op_4839_0), 18489}, /* NBCD */
+{ CPUFUNC(op_4838_3), 18488}, /* NBCD */
+{ CPUFUNC(op_4839_3), 18489}, /* NBCD */
 { CPUFUNC(op_4840_0), 18496}, /* SWAP */
 { CPUFUNC(op_4850_0), 18512}, /* PEA */
 { CPUFUNC(op_4868_0), 18536}, /* PEA */
@@ -8427,14 +8364,14 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_487b_3), 18555}, /* PEA */
 { CPUFUNC(op_4880_0), 18560}, /* EXT */
 { CPUFUNC(op_4890_0), 18576}, /* MVMLE */
-{ CPUFUNC(op_48a0_0), 18592}, /* MVMLE */
+{ CPUFUNC(op_48a0_3), 18592}, /* MVMLE */
 { CPUFUNC(op_48a8_0), 18600}, /* MVMLE */
 { CPUFUNC(op_48b0_3), 18608}, /* MVMLE */
 { CPUFUNC(op_48b8_0), 18616}, /* MVMLE */
 { CPUFUNC(op_48b9_0), 18617}, /* MVMLE */
 { CPUFUNC(op_48c0_0), 18624}, /* EXT */
 { CPUFUNC(op_48d0_0), 18640}, /* MVMLE */
-{ CPUFUNC(op_48e0_0), 18656}, /* MVMLE */
+{ CPUFUNC(op_48e0_3), 18656}, /* MVMLE */
 { CPUFUNC(op_48e8_0), 18664}, /* MVMLE */
 { CPUFUNC(op_48f0_3), 18672}, /* MVMLE */
 { CPUFUNC(op_48f8_0), 18680}, /* MVMLE */
@@ -8489,7 +8426,7 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_4cfa_0), 19706}, /* MVMEL */
 { CPUFUNC(op_4cfb_3), 19707}, /* MVMEL */
 { CPUFUNC(op_4e40_0), 20032}, /* TRAP */
-{ CPUFUNC(op_4e50_0), 20048}, /* LINK */
+{ CPUFUNC(op_4e50_1), 20048}, /* LINK */
 { CPUFUNC(op_4e58_0), 20056}, /* UNLK */
 { CPUFUNC(op_4e60_0), 20064}, /* MVR2USP */
 { CPUFUNC(op_4e68_0), 20072}, /* MVUSP2R */
@@ -8804,8 +8741,8 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_80fa_0), 33018}, /* DIVU */
 { CPUFUNC(op_80fb_3), 33019}, /* DIVU */
 { CPUFUNC(op_80fc_0), 33020}, /* DIVU */
-{ CPUFUNC(op_8100_0), 33024}, /* SBCD */
-{ CPUFUNC(op_8108_0), 33032}, /* SBCD */
+{ CPUFUNC(op_8100_3), 33024}, /* SBCD */
+{ CPUFUNC(op_8108_3), 33032}, /* SBCD */
 { CPUFUNC(op_8110_0), 33040}, /* OR */
 { CPUFUNC(op_8118_0), 33048}, /* OR */
 { CPUFUNC(op_8120_0), 33056}, /* OR */
@@ -9054,8 +8991,8 @@ const struct cputbl CPUFUNC(op_smalltbl_4)[] = {
 { CPUFUNC(op_c0fa_0), 49402}, /* MULU */
 { CPUFUNC(op_c0fb_3), 49403}, /* MULU */
 { CPUFUNC(op_c0fc_0), 49404}, /* MULU */
-{ CPUFUNC(op_c100_0), 49408}, /* ABCD */
-{ CPUFUNC(op_c108_0), 49416}, /* ABCD */
+{ CPUFUNC(op_c100_3), 49408}, /* ABCD */
+{ CPUFUNC(op_c108_3), 49416}, /* ABCD */
 { CPUFUNC(op_c110_0), 49424}, /* AND */
 { CPUFUNC(op_c118_0), 49432}, /* AND */
 { CPUFUNC(op_c120_0), 49440}, /* AND */
@@ -9331,8 +9268,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_0170_5), 368 }, /* BCHG */
 { CPUFUNC(op_0178_5), 376 }, /* BCHG */
 { CPUFUNC(op_0179_5), 377 }, /* BCHG */
-{ CPUFUNC(op_017a_5), 378 }, /* BCHG */
-{ CPUFUNC(op_017b_5), 379 }, /* BCHG */
 { CPUFUNC(op_0180_5), 384 }, /* BCLR */
 { CPUFUNC(op_0188_5), 392 }, /* MVPRM */
 { CPUFUNC(op_0190_5), 400 }, /* BCLR */
@@ -9342,8 +9277,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_01b0_5), 432 }, /* BCLR */
 { CPUFUNC(op_01b8_5), 440 }, /* BCLR */
 { CPUFUNC(op_01b9_5), 441 }, /* BCLR */
-{ CPUFUNC(op_01ba_5), 442 }, /* BCLR */
-{ CPUFUNC(op_01bb_5), 443 }, /* BCLR */
 { CPUFUNC(op_01c0_5), 448 }, /* BSET */
 { CPUFUNC(op_01c8_5), 456 }, /* MVPRM */
 { CPUFUNC(op_01d0_5), 464 }, /* BSET */
@@ -9353,8 +9286,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_01f0_5), 496 }, /* BSET */
 { CPUFUNC(op_01f8_5), 504 }, /* BSET */
 { CPUFUNC(op_01f9_5), 505 }, /* BSET */
-{ CPUFUNC(op_01fa_5), 506 }, /* BSET */
-{ CPUFUNC(op_01fb_5), 507 }, /* BSET */
 { CPUFUNC(op_0200_5), 512 }, /* AND */
 { CPUFUNC(op_0210_5), 528 }, /* AND */
 { CPUFUNC(op_0218_5), 536 }, /* AND */
@@ -9439,7 +9370,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_0839_5), 2105 }, /* BTST */
 { CPUFUNC(op_083a_5), 2106 }, /* BTST */
 { CPUFUNC(op_083b_5), 2107 }, /* BTST */
-{ CPUFUNC(op_083c_5), 2108 }, /* BTST */
 { CPUFUNC(op_0840_5), 2112 }, /* BCHG */
 { CPUFUNC(op_0850_5), 2128 }, /* BCHG */
 { CPUFUNC(op_0858_5), 2136 }, /* BCHG */
@@ -9448,8 +9378,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_0870_5), 2160 }, /* BCHG */
 { CPUFUNC(op_0878_5), 2168 }, /* BCHG */
 { CPUFUNC(op_0879_5), 2169 }, /* BCHG */
-{ CPUFUNC(op_087a_5), 2170 }, /* BCHG */
-{ CPUFUNC(op_087b_5), 2171 }, /* BCHG */
 { CPUFUNC(op_0880_5), 2176 }, /* BCLR */
 { CPUFUNC(op_0890_5), 2192 }, /* BCLR */
 { CPUFUNC(op_0898_5), 2200 }, /* BCLR */
@@ -9458,8 +9386,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_08b0_5), 2224 }, /* BCLR */
 { CPUFUNC(op_08b8_5), 2232 }, /* BCLR */
 { CPUFUNC(op_08b9_5), 2233 }, /* BCLR */
-{ CPUFUNC(op_08ba_5), 2234 }, /* BCLR */
-{ CPUFUNC(op_08bb_5), 2235 }, /* BCLR */
 { CPUFUNC(op_08c0_5), 2240 }, /* BSET */
 { CPUFUNC(op_08d0_5), 2256 }, /* BSET */
 { CPUFUNC(op_08d8_5), 2264 }, /* BSET */
@@ -9468,8 +9394,6 @@ const struct cputbl CPUFUNC(op_smalltbl_5)[] = {
 { CPUFUNC(op_08f0_5), 2288 }, /* BSET */
 { CPUFUNC(op_08f8_5), 2296 }, /* BSET */
 { CPUFUNC(op_08f9_5), 2297 }, /* BSET */
-{ CPUFUNC(op_08fa_5), 2298 }, /* BSET */
-{ CPUFUNC(op_08fb_5), 2299 }, /* BSET */
 { CPUFUNC(op_0a00_5), 2560 }, /* EOR */
 { CPUFUNC(op_0a10_5), 2576 }, /* EOR */
 { CPUFUNC(op_0a18_5), 2584 }, /* EOR */
@@ -10901,8 +10825,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_0170_6), 368 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0178_6), 376 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0179_6), 377 }, /* BCHG */
-{ (cpuop_func*)CPUFUNC(op_017a_6), 378 }, /* BCHG */
-{ (cpuop_func*)CPUFUNC(op_017b_6), 379 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0180_6), 384 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_0188_6), 392 }, /* MVPRM */
 { (cpuop_func*)CPUFUNC(op_0190_6), 400 }, /* BCLR */
@@ -10912,8 +10834,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_01b0_6), 432 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_01b8_6), 440 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_01b9_6), 441 }, /* BCLR */
-{ (cpuop_func*)CPUFUNC(op_01ba_6), 442 }, /* BCLR */
-{ (cpuop_func*)CPUFUNC(op_01bb_6), 443 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_01c0_6), 448 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_01c8_6), 456 }, /* MVPRM */
 { (cpuop_func*)CPUFUNC(op_01d0_6), 464 }, /* BSET */
@@ -10923,8 +10843,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_01f0_6), 496 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_01f8_6), 504 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_01f9_6), 505 }, /* BSET */
-{ (cpuop_func*)CPUFUNC(op_01fa_6), 506 }, /* BSET */
-{ (cpuop_func*)CPUFUNC(op_01fb_6), 507 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_0200_6), 512 }, /* AND */
 { (cpuop_func*)CPUFUNC(op_0210_6), 528 }, /* AND */
 { (cpuop_func*)CPUFUNC(op_0218_6), 536 }, /* AND */
@@ -11009,7 +10927,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_0839_6), 2105 }, /* BTST */
 { (cpuop_func*)CPUFUNC(op_083a_6), 2106 }, /* BTST */
 { (cpuop_func*)CPUFUNC(op_083b_6), 2107 }, /* BTST */
-{ (cpuop_func*)CPUFUNC(op_083c_6), 2108 }, /* BTST */
 { (cpuop_func*)CPUFUNC(op_0840_6), 2112 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0850_6), 2128 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0858_6), 2136 }, /* BCHG */
@@ -11018,8 +10935,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_0870_6), 2160 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0878_6), 2168 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0879_6), 2169 }, /* BCHG */
-{ (cpuop_func*)CPUFUNC(op_087a_6), 2170 }, /* BCHG */
-{ (cpuop_func*)CPUFUNC(op_087b_6), 2171 }, /* BCHG */
 { (cpuop_func*)CPUFUNC(op_0880_6), 2176 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_0890_6), 2192 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_0898_6), 2200 }, /* BCLR */
@@ -11028,8 +10943,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_08b0_6), 2224 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_08b8_6), 2232 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_08b9_6), 2233 }, /* BCLR */
-{ (cpuop_func*)CPUFUNC(op_08ba_6), 2234 }, /* BCLR */
-{ (cpuop_func*)CPUFUNC(op_08bb_6), 2235 }, /* BCLR */
 { (cpuop_func*)CPUFUNC(op_08c0_6), 2240 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_08d0_6), 2256 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_08d8_6), 2264 }, /* BSET */
@@ -11038,8 +10951,6 @@ const struct cputbl CPUFUNC(op_smalltbl_6)[] = {
 { (cpuop_func*)CPUFUNC(op_08f0_6), 2288 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_08f8_6), 2296 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_08f9_6), 2297 }, /* BSET */
-{ (cpuop_func*)CPUFUNC(op_08fa_6), 2298 }, /* BSET */
-{ (cpuop_func*)CPUFUNC(op_08fb_6), 2299 }, /* BSET */
 { (cpuop_func*)CPUFUNC(op_0a00_6), 2560 }, /* EOR */
 { (cpuop_func*)CPUFUNC(op_0a10_6), 2576 }, /* EOR */
 { (cpuop_func*)CPUFUNC(op_0a18_6), 2584 }, /* EOR */

@@ -37,8 +37,11 @@ static Object *but_gen_resolution = NULL;
 static Object *but_gen_blitter = NULL;
 static Object *but_gen_sprite = NULL;
 static Object *but_gen_framerate = NULL;
-static Object *but_gen_renderer = NULL;  //*chk_gen_overlay = NULL;
+static Object *but_gen_renderer = NULL;
 static Object *but_gen_resetmode = NULL;
+static Object *but_gen_mousedrv = NULL;     // absolute_mouse
+static Object *but_gen_magicmouse = NULL;   // magic_mouse
+static Object *but_gen_magiccursor = NULL;  // magic_mousecursor
 
 static Object *but_tmp_joy0 = NULL;
 static Object *but_tmp_joy1 = NULL;
@@ -59,6 +62,7 @@ static Object *but_cus_chipset = NULL;
 static Object *but_cus_chipmem = NULL;
 static Object *but_cus_fastmem = NULL;
 static Object *but_cus_zorromem = NULL;
+static Object *but_cus_rtgmem = NULL;
 
 static const char *Pages[]   = { "General", "OCS", "ECS", "AGA", "Custom", NULL };
 
@@ -121,7 +125,11 @@ enum
    ID_PRFS_GEN_RESOLUTION,
    ID_PRFS_GEN_RENDERER,
    ID_PRFS_GEN_LATENCY,
-   ID_PRFS_GEN_SSHOTDIR
+   ID_PRFS_GEN_SSHOTDIR,
+   ID_PRFS_GEN_MAGICMOUSE,
+   ID_PRFS_GEN_MAGICCURSOR,
+   ID_PRFS_CUS_RTGMEM,
+   ID_PRFS_GEN_BSDSOCKET
 };
 
 
@@ -130,7 +138,9 @@ static char *cyc_gen_frequency[]  = { "11025 Hz", "22050 Hz", "44100 Hz", "48000
 static char *cyc_gen_latency[]    = { "50ms","60ms","70ms","80ms","90ms","100ms","110ms","120ms","130ms","140ms","150ms", NULL};
 static char *cyc_list_renderer[]  = { "WritePixelArray", "Overlay", "TinyGL", NULL};
 static char *cyc_list_floppynum[] = { "1", "2", "3", "4", NULL};
-static Object *gen_sshotdir_str = NULL; // (Path string)
+static Object *gen_sshotdir_str = NULL;   // (Path string)
+static Object *chk_gen_bsdsocket = NULL;  // bsdsocket.library emulation
+static Object *chk_gen_magicmouse = NULL; // Magic mouse
 APTR gen_sshotdir;
 
 APTR cyc_ocs_kickstart, cyc_ocs_kickstartkey;
@@ -165,10 +175,11 @@ static Object *cus_volname1_str = NULL;
 static Object *cus_devname2_str = NULL;
 static Object *cus_volname2_str = NULL;
 
-static char *cyc_cus_cpu[]  = { "68020", "68040", "68060", NULL };
+static char *cyc_cus_cpu[]  = { "68020", "68020+FPU", "68040", "68060", NULL };
 static char *cyc_cus_chipset[]  = { "OCS", "ECS", "AGA",  NULL };
 static char *cyc_cus_chipmem[]  = { "0.5 Mb", "1 Mb", "2 Mb", NULL };
 static char *cyc_cus_fastmem[]  = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", NULL };
 static char *cyc_cus_zorromem[]  = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "16 Mb", "32 Mb", "64 Mb", "128 Mb", "256 Mb", NULL };
+static char *cyc_cus_rtgmem[]    = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "16 Mb", "32 Mb", NULL };
 
 #endif /* MORPHOSGUI_H_ */

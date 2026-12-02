@@ -113,6 +113,7 @@ STATIC_INLINE int end_block(uae_u16 opcode)
 #define COMP_REGS_ALLOCATED_SLOTS 4
 
 extern unsigned long op_illg (uae_u32, struct regstruct *regs) REGPARAM;
+extern int m68k_fpu_disabled (void);
 
 typedef char flagtype;
 
@@ -153,7 +154,6 @@ extern struct regstruct
 
     uae_u32 vbr;
 
-    fptype fp_result;
 
     fptype fp[8];
 
@@ -292,6 +292,12 @@ extern int m68k_move2c (int, uae_u32 *);
 extern int m68k_movec2 (int, uae_u32 *);
 extern void m68k_divl (uae_u32, uae_u32, uae_u16, uaecptr);
 extern void m68k_mull (uae_u32, uae_u32, uae_u16);
+extern void branch_trace (struct regstruct *regs);
+extern void setchkundefinedflags (struct regstruct *regs, uae_s32 src, uae_s32 dst, int is_word);
+extern void divbyzero_special (struct regstruct *regs, int issigned, uae_s32 dst);
+extern void setdivuflags (struct regstruct *regs, uae_u32 dividend, uae_u16 divisor);
+extern void setdivsflags (struct regstruct *regs, uae_s32 dividend, uae_s16 divisor);
+extern void setchk2undefinedflags (struct regstruct *regs, uae_s32 lower, uae_s32 upper, uae_s32 val);
 extern void init_m68k (void);
 extern void init_m68k_full (void);
 extern void m68k_go (int);
