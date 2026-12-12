@@ -544,6 +544,9 @@ extern int DX_BitsPerCannon (void);
 extern void DX_Invalidate (int first, int last);
 extern void picasso_enablescreen (int on);
 extern void picasso_refresh (int call_setpalette);
+/* Native code (uaenative.library) wrote size bytes of Amiga memory at
+ * addr: the visible RTG lines among them are redrawn. */
+extern void picasso_invalidate_memory (uaecptr addr, uae_u32 size);
 extern void picasso_handle_vsync (void);
 extern void init_hz_p96 (void);
 extern void picasso_handle_hsync (void);

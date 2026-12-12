@@ -37,6 +37,8 @@
 #include "bsdsocket.h"
 #include "uaeexe.h"
 #include "native2amiga.h"
+#include "uaenative.h"
+#include "ppcboard.h"
 #include "scsidev.h"
 #include "akiko.h"
 #include "savestate.h"
@@ -449,8 +451,12 @@ debug_print("%s (%d)\n", __func__, __LINE__);
 
 	    free_mountinfo (currprefs.mountinfo);
 
-	    if (cfgfile_load (&currprefs, argv[i] + 8, 0))
+	    if (cfgfile_load (&currprefs, argv[i] + 8, 0)) {
 		strcpy (optionsfile, argv[i] + 8);
+		/* A config file given on the command line decides the machine,
+		 * as with -oldconf: the settings window does not replace it. */
+		uae_set_oldconfig(UAE_OLDCONFIG_ON);
+	    }
 	}
 	/* Check for new-style "-f xxx" argument, where xxx is config-file */
 	else if (strcmp (argv[i], "-f") == 0) {
@@ -460,8 +466,12 @@ debug_print("%s (%d)\n", __func__, __LINE__);
 
 		free_mountinfo (currprefs.mountinfo);
 
-		if (cfgfile_load (&currprefs, argv[++i], 0))
+		if (cfgfile_load (&currprefs, argv[++i], 0)) {
 		    strcpy (optionsfile, argv[i]);
+		    /* As with -oldconf (see -config= above). */
+		    uae_set_oldconfig(UAE_OLDCONFIG_ON);
+		} else
+		    write_log ("Could not load the config file '%s': starting with the settings window's machine.\n", argv[i]);
 	    }
 	} else if (strcmp (argv[i], "-s") == 0) {
 	    if (i + 1 == argc)
@@ -750,6 +760,12 @@ static int do_init_machine (void)
    emulib_install ();
    uaeexe_install ();
    native2amiga_install ();
+#ifdef WITH_UAENATIVE
+   uaenative_install ();
+#endif
+#ifdef WITH_PPCBOARD
+   ppcboard_install ();
+#endif
 
    if (custom_init ())
    { /* Must come after memory_init */
@@ -790,6 +806,11 @@ static void reset_all_systems (void)
    debug_print("%s (%d)\n", __func__, __LINE__);
    init_eventtab ();
    uae_set_kick_status(1);
+#ifdef WITH_UAENATIVE
+   /* First: native libraries may have tasks working in Amiga memory (the
+    * PPC card's stacks, ppcnative.library), which they end on the close */
+   uaenative_reset ();
+#endif
    memory_reset ();
 #ifdef BSDSOCKET
    bsdlib_reset ();
@@ -880,6 +901,11 @@ static void do_exit_machine (void)
 #endif
    gui_exit ();
 
+#ifdef WITH_UAENATIVE
+   /* Before the memory goes (expansion_cleanup frees the PPC card's): the
+    * close ends ppcnative.library's PPC tasks, which run on it */
+   uaenative_reset ();
+#endif
    expansion_cleanup ();
 
    filesys_cleanup ();

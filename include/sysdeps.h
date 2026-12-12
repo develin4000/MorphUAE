@@ -120,7 +120,12 @@ struct utimbuf
     exit (0); \
 } while (0)
 #else
-#define abort() exit(0)
+/* Same as above: log where it happened, otherwise MorphUAE just vanishes */
+#define abort() \
+  do { \
+    write_log ("Internal error; file %s, line %d\n", __FILE__, __LINE__); \
+    exit (0); \
+} while (0)
 #endif
 #endif
 

@@ -474,6 +474,21 @@ static void bfe001_change (void)
     }
 }
 
+/* CIA-A port A as a read of $BFE001 would give it (mouse buttons, fire,
+ * disk lines), without the side effects of a real read: for the copy
+ * that native PPC code reads (uaenative_vsync). */
+uae_u8 cia_peek_pra (void)
+{
+    unsigned int tmp = DISK_status () & 0x3c;
+    tmp |= handle_joystick_buttons (ciaadra);
+    tmp |= (ciaapra | (ciaadra ^ 3)) & 0x03;
+    if (ciaadra & 0x40)
+	tmp = (tmp & ~0x40) | (ciaapra & 0x40);
+    if (ciaadra & 0x80)
+	tmp = (tmp & ~0x80) | (ciaapra & 0x80);
+    return tmp;
+}
+
 static uae_u8 ReadCIAA (unsigned int addr)
 {
     unsigned int tmp;

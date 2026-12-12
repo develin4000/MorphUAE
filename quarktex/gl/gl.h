@@ -1,0 +1,179 @@
+#ifndef UAE_GL
+#define UAE_GL
+
+typedef unsigned int GLenum;
+typedef unsigned char GLboolean;
+typedef unsigned int GLbitfield;
+typedef signed char GLbyte;
+typedef short GLshort;
+typedef int GLint;
+typedef int GLsizei;
+typedef unsigned char GLubyte;
+typedef unsigned short GLushort;
+typedef unsigned int GLuint;
+typedef float GLfloat;
+typedef float GLclampf;
+typedef double GLdouble;
+typedef double GLclampd;
+typedef void GLvoid;
+typedef char GLchar; /* GLES2 shader/program names and text (ogles2.library) */
+
+#include <exec/libraries.h>
+
+void glInit(void);
+void glExit(void);
+/* Host contexts. createContext returns the new context's id (0 on failure)
+ * and selects it. flags: QT_CONTEXT_CORE for an OpenGL 3.3 core profile
+ * context (Warp3D, drawn by the host's emulation), 0 for a compatibility
+ * one (agl, which passes OpenGL 1.1 calls on). Commands go to the selected
+ * context, as do moveWindow, swapBuffers and freeContext (which leaves none
+ * selected); selectContext flushes the buffer when it switches. */
+ULONG createContext(int left, int top, int width, int height, int flags);
+/* The same, for a QT_CONTEXT_CORE context that shares the objects (textures,
+ * buffers, shaders, programs, renderbuffers) of the core context share
+ * (ogles2.library's OGLES2_CCT_SHARE_WITH). A host library older than
+ * that makes the context without sharing. */
+ULONG createSharedContext(int left, int top, int width, int height, int flags, ULONG share);
+#define QT_CONTEXT_CORE 1
+/* An OpenGL compatibility context as OpenGL makes it: no QuarkTex 0.53 model
+ * view matrix, and a 24-bit depth buffer (minigl.library). */
+#define QT_CONTEXT_PLAIN 2
+/* The context draws into a picture of its own (width x height) that
+ * swapBuffersTo writes into Amiga display memory, where the emulator shows it
+ * like any other graphics, in a window or fullscreen; the host window stays
+ * hidden. moveWindow gives the picture a new size. */
+#define QT_CONTEXT_OFFSCREEN 4
+/* The library sends pixel data and other arrays in Amiga byte order, as the
+ * host reads them (qt_host_swaps 0). createContext adds it by itself; the
+ * MorphOS host refuses OpenGL contexts of a library without it. */
+#define QT_CONTEXT_HOST_ORDER 8
+/* An OpenGL ES 3.x context (ogles3.library). The Windows host draws it as
+ * any core context; the MorphOS host refuses it (TinyGL has no OpenGL 3). */
+#define QT_CONTEXT_ES3 16
+void selectContext(ULONG id);
+/* selectContext for a call that names its context (ogles2.library's dispatch
+ * table): a compare when it is the calling task's selected one already. */
+void useContext(ULONG id);
+void moveWindow(int left, int top, int width, int height);
+void freeContext(void);
+void swapBuffers(void);
+/* Where swapBuffersTo writes the picture: a bitmap of a Picasso96 RGBFormat
+ * (RGBFB_R8G8B8 to RGBFB_B5G5R5PC) at address, and the rectangle in it. */
+typedef struct {
+	ULONG address, bytesPerRow, format, bitmapWidth, bitmapHeight;
+	LONG left, top, width, height;
+} QtTarget;
+void swapBuffersTo(const QtTarget *target);
+/* The host writes an offscreen picture as soon as the GPU has finished it,
+ * between the next frame's commands; finishFrame has it written now (before
+ * waiting for input, when no commands would follow). */
+void finishFrame(void);
+/* Whether the host can write frames into the bitmap: Picasso96's, of a format
+ * RGBFB_R8G8B8 to RGBFB_B5G5R5PC (host/present.h). */
+struct BitMap;
+struct Layer;
+int presentable(struct BitMap *bitmap);
+/* The bitmap's size in pixels (graphics.library's BMA_WIDTH/BMA_HEIGHT). */
+void bitmapSize(struct BitMap *bitmap, LONG *width, LONG *height);
+/* Has the host write the frame into the rectangle of the bitmap, which it
+ * locks, and the layer (if any) drawing there. wait: it is written before
+ * presentInto returns (else as soon as the GPU has it, see finishFrame), for
+ * applications that may stop drawing after any frame (agl, Warp3D). */
+void presentInto(struct BitMap *bitmap, struct Layer *layer, LONG left, LONG top, LONG width, LONG height, int wait);
+/* Locks the layer (if any) and the bitmap as presentInto does and calls
+ * write with the target for the rectangle while they are locked (NULL if
+ * the bitmap could not be locked); returns what write returns. */
+ULONG withTarget(struct BitMap *bitmap, struct Layer *layer, LONG left, LONG top, LONG width, LONG height,
+	ULONG (*write)(const QtTarget *target, void *data), void *data);
+void logString(char* c);
+/* 0 if the FPU does not compute with 80-bit extended precision (an emulator
+ * set to 64 bits): glInit logs a warning. */
+extern int qt_fpu_extended;
+
+/* Command buffer (gl/gl.c). qt_reserve returns room for words 32-bit words;
+ * qt_flush executes the buffer on the host and returns the last result. */
+ULONG *qt_reserve(ULONG words);
+ULONG qt_flush(void);
+/* Two pointers kept per task, for the library's own use (several programs
+ * may use a library at once; docs/multitasking.md). Freed with FreeVec when
+ * the task frees its last context: [1] must be AllocVec'd or NULL. */
+APTR *qt_taskData(void);
+/* Whether the task still runs (is ready or waiting). */
+struct Task;
+int qt_alive(struct Task *task);
+
+#include "gldefines.h"
+#include "gldeclarations.auto.h"
+
+extern long memoffset;
+extern char *bp, b;
+extern int i;
+
+#define LOG /*												\
+	logString((char*) (memoffset + (int)(__FILE__)));	\
+	logString((char*) (memoffset + (int)(": ")));		\
+	logString((char*) (memoffset + (int)(__FUNC__)));	\
+	logString((char*) (memoffset + (int)("\n")))*/
+
+/* 1 if the host is little-endian (WinUAE on a PC): data the host reads or
+ * writes in Amiga memory is turned around in place around the call (SWAP*),
+ * and the host's pixel store swap bytes settings are the inverse of the
+ * application's (agl.library). 0 if the host is big-endian like the 68k
+ * (MorphUAE on MorphOS, which says so with qt_host_big_endian): nothing is
+ * turned around. Set by glInit. */
+extern int qt_host_swaps;
+
+/* Byte order of count 16-, 32- or 64-bit elements, in place, if the host
+ * needs it (qt_host_swaps). The element size comes from the macro, not from
+ * the pointer type, so void pointers work too (0.53 stepped through those
+ * one byte at a time). */
+#define SWAP16(array, count)		\
+	do { if (qt_host_swaps)	\
+		for (i = 0; i < (count); ++i) {	\
+			bp = (char*) (array) + 2 * i;	\
+			b = bp[0];					\
+			bp[0] = bp[1];				\
+			bp[1] = b;					\
+		}	\
+	} while (0)
+
+#define SWAP32(array, count)		\
+	do { if (qt_host_swaps)	\
+		for (i = 0; i < (count); ++i) {	\
+			bp = (char*) (array) + 4 * i;	\
+			b = bp[0];					\
+			bp[0] = bp[3];				\
+			bp[3] = b;					\
+			b = bp[1];					\
+			bp[1] = bp[2];				\
+			bp[2] = b;					\
+		}	\
+	} while (0)
+
+#define SWAP64(array, count)		\
+	do { if (qt_host_swaps)	\
+		for (i = 0; i < (count); ++i) {	\
+			bp = (char*) (array) + 8 * i;	\
+			b = bp[0];					\
+			bp[0] = bp[7];				\
+			bp[7] = b;					\
+			b = bp[1];					\
+			bp[1] = bp[6];				\
+			bp[6] = b;					\
+			b = bp[2];					\
+			bp[2] = bp[5];				\
+			bp[5] = b;					\
+			b = bp[3];					\
+			bp[3] = bp[4];				\
+			bp[4] = b;					\
+		}	\
+	} while (0)
+
+//#define PUSHREGS
+//#define POPREGS
+//#define PUSHREGS __asm("movem.l a2-a6/d2-d7,-(a7)"); __asm("fmovem.x fp0-fp7,-(a7)")
+//#define POPREGS __asm("fmovem.x (a7)+,fp0-fp7"); __asm("movem.l (a7)+,a2-a6/d2-d7")
+//#define PUSHREGS __asm("movem.l a2-a6/d2-d7,-(a7)")
+//#define POPREGS __asm("movem.l (a7)+,a2-a6/d2-d7")
+
+#endif

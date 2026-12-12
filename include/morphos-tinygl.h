@@ -38,4 +38,22 @@ BOOL MorphTinyGL_Present(Object *obj, struct Window *window,
                          int width, int height, int pitch, int pixbytes,
                          BOOL vsync);
 
+/* Pictures drawn over the frame (MorphUAE's 3D pictures, uni_rtg_overlay):
+ * wanted() says whether there are any.  draw() is called twice, the frame
+ * being at left, top, width x height of the render area: with rp NULL
+ * while GL draws (MorphTinyGL_PictureCopy/Rect draw a bitmap's part with
+ * GL, scaled on the GPU), then with rp on the render bitmap once the GPU
+ * has finished, for blits. */
+void MorphTinyGL_SetCompose(BOOL (*wanted)(void),
+                            void (*draw)(struct RastPort *rp, LONG left, LONG top,
+                                         LONG width, LONG height));
+/* Copies width x height at x, y (from the top) of bitmap into the picture
+ * texture (glCopyTexSubImage2D from it as an external read buffer: in video
+ * memory).  FALSE if TinyGL could not. */
+BOOL MorphTinyGL_PictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, LONG height);
+/* Draws the part s0, t0 - s1, t1 (0..1, from the picture's top left) of the
+ * copied picture at x0, y0 - x1, y1 of the render area (pixels). */
+void MorphTinyGL_PictureRect(float s0, float t0, float s1, float t1,
+                             float x0, float y0, float x1, float y1);
+
 #endif /* MORPHOS_TINYGL_H */

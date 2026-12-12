@@ -1898,7 +1898,6 @@ static void scanevents (struct uae_prefs *p)
     }
 }
 
-#ifdef CD32
 static void setcd32 (int joy, int n)
 {
     joysticks[joy].eventid[ID_BUTTON_OFFSET + 0][0] = n ? INPUTEVENT_JOY2_CD32_RED : INPUTEVENT_JOY1_CD32_RED;
@@ -1909,7 +1908,6 @@ static void setcd32 (int joy, int n)
     joysticks[joy].eventid[ID_BUTTON_OFFSET + 5][0] = n ? INPUTEVENT_JOY2_CD32_RWD : INPUTEVENT_JOY1_CD32_RWD;
     joysticks[joy].eventid[ID_BUTTON_OFFSET + 6][0] = n ? INPUTEVENT_JOY2_CD32_PLAY :  INPUTEVENT_JOY1_CD32_PLAY;
 }
-#endif
 
 int compatibility_device[2];
 
@@ -1959,6 +1957,8 @@ static void compatibility_mode (struct uae_prefs *prefs)
 	if (cd32_enabled)
 	    setcd32 (joy, 1);
 #endif
+	if (prefs->jport1_cd32pad)
+	    setcd32 (joy, 1);
 	joysticks[joy].enabled = 1;
     }
 
@@ -1970,6 +1970,8 @@ static void compatibility_mode (struct uae_prefs *prefs)
 	joysticks[joy].eventid[ID_BUTTON_OFFSET + 0][0] = INPUTEVENT_JOY1_FIRE_BUTTON;
 	joysticks[joy].eventid[ID_BUTTON_OFFSET + 1][0] = INPUTEVENT_JOY1_2ND_BUTTON;
 	joysticks[joy].eventid[ID_BUTTON_OFFSET + 2][0] = INPUTEVENT_JOY1_3RD_BUTTON;
+	if (prefs->jport0_cd32pad)
+	    setcd32 (joy, 0);
 	joysticks[joy].enabled = 1;
     }
 
@@ -2010,6 +2012,8 @@ void inputdevice_updateconfig (struct uae_prefs *prefs)
 	currprefs.jport0 = changed_prefs.jport0;
 	currprefs.jport1 = changed_prefs.jport1;
     }
+    currprefs.jport0_cd32pad = changed_prefs.jport0_cd32pad;
+    currprefs.jport1_cd32pad = changed_prefs.jport1_cd32pad;
     joybutton[0] = joybutton[1] = 0;
     joydir[0] = joydir[1] = 0;
     oldmx[0] = oldmx[1] = -1;
@@ -2486,6 +2490,8 @@ void inputdevice_copyconfig (const struct uae_prefs *src, struct uae_prefs *dst)
     dst->input_magic_mouse_cursor = src->input_magic_mouse_cursor;
     dst->jport0 = src->jport0;
     dst->jport1 = src->jport1;
+    dst->jport0_cd32pad = src->jport0_cd32pad;
+    dst->jport1_cd32pad = src->jport1_cd32pad;
 
     for (i = 0; i < MAX_INPUT_SETTINGS + 1; i++) {
 	for (j = 0; j < MAX_INPUT_DEVICES; j++) {

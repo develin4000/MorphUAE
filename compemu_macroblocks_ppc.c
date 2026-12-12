@@ -8620,7 +8620,7 @@ STATIC_INLINE void helper_MOVIMMREG2MEM(const cpu_history* history, uae_u8 size,
 		tmpregaddr = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
+		comp_macroblock_push_map_physical_mem_write(
 				dest_mem_addrreg == NULL ? output_dep : dest_mem_addrreg->reg_usage_mapping,
 				tmpregaddr->reg_usage_mapping,
 				tmpregaddr->mapped_reg_num,
@@ -8654,6 +8654,9 @@ STATIC_INLINE void helper_MOVIMMREG2MEM(const cpu_history* history, uae_u8 size,
 					0);
 			break;
 		}
+
+		//Write through the memory handlers if the page was not directly writable
+		comp_macroblock_push_commit_memory_write(1, size, 0, 0);
 
 		comp_free_temp_register(tmpregaddr);
 
@@ -8826,11 +8829,12 @@ STATIC_INLINE void helper_MOVMEM2REG(const cpu_history* history, struct comptbl*
 		tmpregaddr = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
+		comp_macroblock_push_map_physical_mem_read(
 				src_mem_addrreg == NULL ? input_dep : src_mem_addrreg->reg_usage_mapping,
 				tmpregaddr->reg_usage_mapping,
 				tmpregaddr->mapped_reg_num,
-				src_mem_addrreg->mapped_reg_num);
+				src_mem_addrreg->mapped_reg_num,
+				1, size);
 
 		//Save long to memory, prevent from optimizing away
 		switch (size)
@@ -9040,8 +9044,9 @@ STATIC_INLINE void helper_MOVEM2MEM(const cpu_history* history, struct comptbl* 
 		tempaddr_reg = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
-				output_dep,
+		//(depends on the 68k address register that holds the address)
+		comp_macroblock_push_map_physical_mem_write(
+				output_dep | (update ? dest_reg->reg_usage_mapping : dest_mem_addrreg->reg_usage_mapping),
 				tempaddr_reg->reg_usage_mapping,
 				tempaddr_reg->mapped_reg_num,
 				update ? dest_reg->mapped_reg_num : dest_mem_addrreg->mapped_reg_num);
@@ -9093,30 +9098,50 @@ STATIC_INLINE void helper_MOVEM2MEM(const cpu_history* history, struct comptbl* 
 					selected_reg_mapped = selected_reg->mapped_reg_num;
 				}
 
-				//Save data to memory, prevent from optimizing away
-				switch (size)
+				//Save data to memory, prevent from optimizing away.
+				//The store reads the physical address register and the source
+				//register: both must be declared as inputs, otherwise the
+				//optimizer removes the macroblocks that calculate them.
 				{
-				case 4:
-					comp_macroblock_push_save_memory_long(
-							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
-							COMP_COMPILER_MACROBLOCK_REG_NONE,
-							selected_reg_mapped,
-							tempaddr_reg->mapped_reg_num,
-							offset);
-					break;
-				case 2:
-					comp_macroblock_push_save_memory_word(
-							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
-							COMP_COMPILER_MACROBLOCK_REG_NONE,
-							selected_reg_mapped,
-							tempaddr_reg->mapped_reg_num,
-							offset);
-					break;
+					uae_u64 store_deps = COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM |
+							tempaddr_reg->reg_usage_mapping |
+							(selected_reg_mapped.r == PPCR_SPECTMP ?
+									COMP_COMPILER_MACROBLOCK_TMP_REG_SPEC :
+									selected_reg->reg_usage_mapping);
+					switch (size)
+					{
+					case 4:
+						comp_macroblock_push_save_memory_long(
+								store_deps,
+								COMP_COMPILER_MACROBLOCK_REG_NONE,
+								selected_reg_mapped,
+								tempaddr_reg->mapped_reg_num,
+								offset);
+						break;
+					case 2:
+						comp_macroblock_push_save_memory_word(
+								store_deps,
+								COMP_COMPILER_MACROBLOCK_REG_NONE,
+								selected_reg_mapped,
+								tempaddr_reg->mapped_reg_num,
+								offset);
+						break;
+					}
 				}
 
 				//Step to the next address after the operation if not update
 				if (!update) offset += size;
 			}
+		}
+
+		//Write through the memory handlers if the page was not directly writable
+		//(before the address register update: the commit uses the original address)
+		{
+			int regcount = 0;
+			for (i = 0; i < 16; i++) if ((extword & (1 << i)) != 0) regcount++;
+			if (regcount)
+				comp_macroblock_push_commit_memory_write(regcount, size,
+						update ? -size : 0, update ? -size : size);
 		}
 
 		if (update)
@@ -9256,11 +9281,17 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 		tempaddr_reg = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
-				input_dep,
-				tempaddr_reg->reg_usage_mapping,
-				tempaddr_reg->mapped_reg_num,
-				update ? src_reg->mapped_reg_num : src_mem_addrreg->mapped_reg_num);
+		//(depends on the 68k address register that holds the address)
+		{
+			int regcount = 0;
+			for (i = 0; i < 16; i++) if ((extword & (1 << i)) != 0) regcount++;
+			comp_macroblock_push_map_physical_mem_read(
+					input_dep | (update ? src_reg->reg_usage_mapping : src_mem_addrreg->reg_usage_mapping),
+					tempaddr_reg->reg_usage_mapping,
+					tempaddr_reg->mapped_reg_num,
+					update ? src_reg->mapped_reg_num : src_mem_addrreg->mapped_reg_num,
+					regcount ? regcount : 1, size);
+		}
 
 		//Check specified registers in the extension word
 		offset = 0;
@@ -9268,6 +9299,14 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 		{
 			if ((extword & (1 << i)) != 0)
 			{
+				if (update && i == 8 + props->srcreg)
+				{
+					//(An)+ with An in the list: An gets the incremented
+					//address, the value read from memory is discarded
+					offset += size;
+					continue;
+				}
+
 				//Get the temp register if it was mapped already
 				//For this MOVEM instruction the registers are stored in normal order in the extension word
 				//i is the register number: 0-7 = D0-D7, 8-15 = A0-A7
@@ -9289,12 +9328,14 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 							FALSE, TRUE);
 				}
 
-				//Load data from memory, prevent from optimizing away
+				//Load data from memory, prevent from optimizing away.
+				//The load reads the physical address register: it must be declared
+				//as input, otherwise the optimizer removes the address mapping.
 				switch (size)
 				{
 				case 4:
 					comp_macroblock_push_load_memory_long(
-							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM | tempaddr_reg->reg_usage_mapping,
 							COMP_COMPILER_MACROBLOCK_REG_NONE,
 							selected_reg_mapped,
 							tempaddr_reg->mapped_reg_num,
@@ -9303,7 +9344,7 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 				case 2:
 					//If the operation size is word then the registers are sign-extended to longword
 					comp_macroblock_push_load_memory_word_extended(
-							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+							COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM | tempaddr_reg->reg_usage_mapping,
 							COMP_COMPILER_MACROBLOCK_REG_NONE,
 							selected_reg_mapped,
 							tempaddr_reg->mapped_reg_num,
@@ -9330,10 +9371,17 @@ STATIC_INLINE void helper_MOVEM2REG(const cpu_history* history, struct comptbl* 
 
 		if (update)
 		{
+			//The address register was mapped read-only by the addressing
+			//mode: remap it as modified, otherwise the updated value is
+			//never written back (lost at the end of the block or when the
+			//register is unmapped), which corrupts the stack on
+			//MOVEM.L (SP)+,regs
+			src_reg = comp_map_temp_register(COMP_COMPILER_REGS_ADDRREG(props->srcreg), TRUE, TRUE);
+
 			//Update register by the calculated offset
 			comp_macroblock_push_add_register_imm(
-					input_dep,
-					input_dep,
+					input_dep | COMP_COMPILER_MACROBLOCK_REG_AX(props->srcreg),
+					COMP_COMPILER_MACROBLOCK_REG_AX(props->srcreg),
 					src_reg->mapped_reg_num,
 					src_reg->mapped_reg_num,
 					offset);
@@ -10193,11 +10241,21 @@ STATIC_INLINE void helper_complete_complex_addressing(uae_u64 regsin, uae_u64 re
 					4);
 		} else {
 			//Get memory address into the target temp register
-			comp_macroblock_push_map_physical_mem(
+			comp_macroblock_push_map_physical_mem_read(
 					regsout,
 					regsout,
 					output_mem_reg->mapped_reg_num,
-					output_mem_reg->mapped_reg_num);
+					output_mem_reg->mapped_reg_num,
+					1, 4);
+
+			//Load the indirect address from memory
+			//(this load was missing: the host address was used as 68k address)
+			comp_macroblock_push_load_memory_long(
+					regsout | COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+					regsout,
+					output_mem_reg->mapped_reg_num,
+					output_mem_reg->mapped_reg_num,
+					0);
 		}
 	}
 
@@ -10432,11 +10490,12 @@ STATIC_INLINE comp_tmp_reg* helper_read_memory_mapped(uae_u64 regsin, const cpu_
 		comp_tmp_reg* tmpregaddr = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
-				src_mem_addrreg == NULL ? input_dep : src_mem_addrreg->reg_usage_mapping,
+		comp_macroblock_push_map_physical_mem_read(
+				regsin | input_dep | (src_mem_addrreg == NULL ? 0 : src_mem_addrreg->reg_usage_mapping),
 				tmpregaddr->reg_usage_mapping,
 				tmpregaddr->mapped_reg_num,
-				target_reg_mapped);
+				target_reg_mapped,
+				1, size);
 
 		//Save long to memory, prevent from optimizing away
 		switch (size)
@@ -10563,7 +10622,7 @@ STATIC_INLINE BOOL helper_write_memory_mapped_no_free(uae_u64 regsin, const cpu_
 		tmpregaddr = helper_allocate_tmp_reg();
 
 		//Get memory address into the temp register
-		comp_macroblock_push_map_physical_mem(
+		comp_macroblock_push_map_physical_mem_write(
 				regsin,
 				tmpregaddr->reg_usage_mapping,
 				tmpregaddr->mapped_reg_num,
@@ -10597,6 +10656,10 @@ STATIC_INLINE BOOL helper_write_memory_mapped_no_free(uae_u64 regsin, const cpu_
 					0);
 			break;
 		}
+
+		//Write through the memory handlers if the page was not directly writable
+		comp_macroblock_push_commit_memory_write(1, size, 0, 0);
+
 		comp_free_temp_register(tmpregaddr);
 	}
 
@@ -11457,11 +11520,12 @@ STATIC_INLINE void helper_mov16(const cpu_history* history, uae_u64 local_src_de
 				0, 0, 27, FALSE);
 
 		//Get physical source memory address into temp register
-		comp_macroblock_push_map_physical_mem(
+		comp_macroblock_push_map_physical_mem_read(
 				srcregaddr->reg_usage_mapping,
 				srcregaddr->reg_usage_mapping,
 				srcregaddr->mapped_reg_num,
-				srcregaddr->mapped_reg_num);
+				srcregaddr->mapped_reg_num,
+				4, 4);
 
 		//Copy destination address register into local temp register and align it to 16 byte boundary
 		comp_macroblock_push_rotate_and_mask_bits(
@@ -11472,7 +11536,7 @@ STATIC_INLINE void helper_mov16(const cpu_history* history, uae_u64 local_src_de
 				0, 0, 27, FALSE);
 
 		//Get physical destination memory address into temp register
-		comp_macroblock_push_map_physical_mem(
+		comp_macroblock_push_map_physical_mem_write(
 				destregaddr->reg_usage_mapping,
 				destregaddr->reg_usage_mapping,
 				destregaddr->mapped_reg_num,
@@ -11574,6 +11638,9 @@ STATIC_INLINE void helper_mov16(const cpu_history* history, uae_u64 local_src_de
 					destregaddr->mapped_reg_num,
 					i);
 		}
+
+		//Write through the memory handlers if the destination was not directly writable
+		comp_macroblock_push_commit_memory_write(4, 4, 0, 4);
 
 		//Release temp registers
 		helper_free_tmp_reg(srcregaddr);

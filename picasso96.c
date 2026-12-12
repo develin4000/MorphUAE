@@ -824,6 +824,31 @@ STATIC_INLINE int renderinfo_is_current_screen (struct RenderInfo *ri)
  */
 extern unsigned int new_beamcon0;
 
+/* Native code (a UNI library through uaenative.library) wrote into Amiga
+ * memory without the gfxmem handlers, which report changed lines through
+ * flush_write: report the visible lines of the RTG screen in the range. */
+void picasso_invalidate_memory (uaecptr addr, uae_u32 size)
+{
+    uae_u32 bpr = picasso96_state.BytesPerRow;
+    uaecptr start = picasso96_state.Address;
+    long first, last;
+
+    if (!picasso_on || !bpr || !size || addr + size <= start)
+	return;
+    first = addr < start ? 0 : (long) ((addr - start) / bpr);
+    last = (long) ((addr + size - 1 - start) / bpr);
+    first -= picasso96_state.YOffset;
+    last -= picasso96_state.YOffset;
+    if (last < 0 || first >= picasso96_state.Height)
+	return;
+    if (first < 0)
+	first = 0;
+    if (last >= picasso96_state.Height)
+	last = picasso96_state.Height - 1;
+    /* A pending line of the gfxmem handlers stays pending. */
+    DX_Invalidate ((int) first, (int) last);
+}
+
 void picasso_refresh (int call_setpalette)
 {
     struct RenderInfo ri;

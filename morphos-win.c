@@ -119,6 +119,7 @@
 #include "version.h"
 #include "savestate.h"
 #include "filesys.h"
+#include "ppcboard.h"
 
 #include <gfx-icons.h>
 #include <gfx-logo.h>
@@ -138,8 +139,8 @@
 #include <LEDmcc.h>
 
 #define STRNAME     "MorphUAE"
-#define STRVERSION  "1"
-#define STRREVISION "3"
+#define STRVERSION  "2"
+#define STRREVISION "0"
 
 #define DATE        __AMIGADATE__
 #define VSTRING     STRVERSION"."STRREVISION " ("DATE") "
@@ -190,7 +191,7 @@ STRPTR sshotval;
 char sshotstr[1024];
 int sshotcntr = 1;
 
-#define ISETTINGSNUM 15
+#define ISETTINGSNUM 23
 #define SSETTINGSNUM 14
 
 long set_ints[ISETTINGSNUM];
@@ -303,6 +304,7 @@ struct Object *btn_ioport0     = NULL;
 struct Object *btn_ioport1     = NULL;
 struct Object *btn_eject       = NULL;
 struct Object *btn_fullscreen  = NULL;
+struct Object *btn_renderer    = NULL;
 struct Object *btn_pauseresume = NULL;
 struct Object *btn_about       = NULL;
 struct Object *grp_toolbar     = NULL;
@@ -320,7 +322,7 @@ struct Window *twnd = NULL;
 static struct RenderData *mm_data = NULL;
 static Object *mm_obj = NULL;
 
-static STRPTR cyc_list_jport[7];
+static STRPTR cyc_list_jport[8];
 static STRPTR cyc_list_sndout[5];
 static STRPTR cyc_list_sndchan[4];
 static STRPTR cyc_list_floppy[4];
@@ -330,15 +332,17 @@ static STRPTR cyc_list_sprites[5];
 static STRPTR cyc_list_frames[4];
 static STRPTR cyc_list_reset[3];
 static STRPTR cyc_list_jit[5];
+static STRPTR cyc_list_jitmem[4];
+static STRPTR cyc_list_speed[3];
 static STRPTR cyc_list_keys[8];
 //static STRPTR cyc_list_magicmouse[3];
 static STRPTR cyc_list_magiccursor[4];
 
 static STRPTR SubPagesGen[5];
-static STRPTR SubPagesOCS[3];
-static STRPTR SubPagesECS[4];
-static STRPTR SubPagesAGA[3];
-static STRPTR SubPagesCUS[6];
+static STRPTR SubPagesOCS[4];
+static STRPTR SubPagesECS[5];
+static STRPTR SubPagesAGA[4];
+static STRPTR SubPagesCUS[7];
 
 #define DEFAULT_GFX_WIDTH    640
 #define DEFAULT_GFX_HEIGHT   512
@@ -386,6 +390,20 @@ struct RenderData
    int    Depth;
    WORD   LeftEdge;
    WORD   TopEdge;
+   /* The window's size when switching to fullscreen, and the display's
+    * (source) size then: the window gets it back when switching back, if the
+    * display has the same size (the overlay and TinyGL renderers let the
+    * window have any size, and MUI's default is not the one it had). */
+   WORD   SavedWidth, SavedHeight;      /* the render area's */
+   LONG   SavedSourceWidth, SavedSourceHeight;
+   /* The window is reopened after fullscreen: Render_Askminmax gives the
+    * saved size as the area's default, so that MUI opens the window at it
+    * with the toolbar laid out (resizing the window after it opened left an
+    * empty band under the toolbar, 2026-12-10).  Until Render_Show. */
+   BOOL   RestorePending;
+   /* Then the area's limits are lifted again (a relayout at the next
+    * Render_Set, outside MUI's own layout), the window keeping its size. */
+   BOOL   RelaxPending;
    unsigned int MouseX;
    unsigned int MouseY;
    unsigned int OldX;
@@ -497,6 +515,10 @@ static LONG Render_SourceHeight(void)
 #define MUIV_Reset_UserSelect   2
 #define MUIV_Reset_Menu         3
 
+/* The toolbar's renderer button: 0-2 = RENDER_MODE_*, or the menu. */
+#define MUIA_Renderer_Type      (TAGBASE_DEVELIN | 0x0043)
+#define MUIV_Renderer_Menu      3
+
 #define MUIA_Display_Type       (TAGBASE_DEVELIN | 0x001e)
 #define MUIV_Display_Window     0
 #define MUIV_Display_Screen     1
@@ -544,6 +566,7 @@ static LONG Render_SourceHeight(void)
 #define MUIV_IOPorts_Key1      4
 #define MUIV_IOPorts_Key2      5
 #define MUIV_IOPorts_Key3      6
+#define MUIV_IOPorts_CD32      7
 
 #define ASL_LOAD_IMAGEFILE     0
 #define ASL_SAVE_SAVESTATE     1
@@ -778,6 +801,8 @@ void fetch_current_settings(void)
    set_ints[scntr++] = ival;
    get(chk_gen_bsdsocket, MUIA_Selected, &ival);
    set_ints[scntr++] = ival;
+   get(chk_gen_nativecode, MUIA_Selected, &ival);
+   set_ints[scntr++] = ival;
 
    // OCS Tab
    GetAttr(MUIA_String_Contents, ocs_kickstart_str, (ULONG *)&sval);
@@ -787,6 +812,8 @@ void fetch_current_settings(void)
    get(but_ocs_chipmem, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
    get(but_ocs_fastmem, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   get(but_ocs_speed, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
 
    // ECS Tab
@@ -798,6 +825,8 @@ void fetch_current_settings(void)
    set_ints[scntr++] = ival;
    get(but_ecs_fastmem, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
+   get(but_ecs_speed, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
 
    // AGA Tab
    GetAttr(MUIA_String_Contents, aga_kickstart_str, (ULONG *)&sval);
@@ -805,6 +834,8 @@ void fetch_current_settings(void)
    GetAttr(MUIA_String_Contents, aga_kickstartkey_str, (ULONG *)&sval);
    strcpy (set_strs[strcntr++], sval);
    get(but_aga_fastmem, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   get(but_aga_speed, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
 
    // Custom Tab
@@ -820,9 +851,17 @@ void fetch_current_settings(void)
    set_ints[scntr++] = ival;
    get(but_cus_rtgmem, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
+   get(but_cus_ppccard, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   get(but_cus_ppcmem, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
    get(but_cus_cpu, MUIA_Cycle_Active, &ival);
    set_ints[scntr++] = ival;
    get(but_cus_jit, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   get(but_cus_jitmem, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   get(chk_cus_jitfpu, MUIA_Selected, &ival);
    set_ints[scntr++] = ival;
    get(chk_harddisk1, MUIA_Selected, &ival);
    set_ints[scntr++] = ival;
@@ -857,6 +896,8 @@ BOOL compare_settings(void)
    if (set_ints[scntr++] != ival) return TRUE;
    get(chk_gen_bsdsocket, MUIA_Selected, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(chk_gen_nativecode, MUIA_Selected, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
 
    // OCS Tab
    GetAttr(MUIA_String_Contents, ocs_kickstart_str, (ULONG *)&sval);
@@ -868,6 +909,8 @@ BOOL compare_settings(void)
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_ocs_fastmem, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(but_ocs_speed, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
 
    // ECS Tab
    GetAttr(MUIA_String_Contents, ecs_kickstart_str, (ULONG *)&sval);
@@ -878,6 +921,8 @@ BOOL compare_settings(void)
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_ecs_fastmem, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(but_ecs_speed, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
 
    // AGA Tab
    GetAttr(MUIA_String_Contents, aga_kickstart_str, (ULONG *)&sval);
@@ -885,6 +930,8 @@ BOOL compare_settings(void)
    GetAttr(MUIA_String_Contents, aga_kickstartkey_str, (ULONG *)&sval);
    if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
    get(but_aga_fastmem, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
+   get(but_aga_speed, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
 
    // Custom Tab
@@ -900,9 +947,17 @@ BOOL compare_settings(void)
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_rtgmem, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
+   get(but_cus_ppccard, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
+   get(but_cus_ppcmem, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_cpu, MUIA_Cycle_Active, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
    get(but_cus_jit, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
+   get(but_cus_jitmem, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
+   get(chk_cus_jitfpu, MUIA_Selected, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
    get(chk_harddisk1, MUIA_Selected, &ival);
    if (set_ints[scntr++] != ival) return TRUE;
@@ -1014,6 +1069,84 @@ void set_window_title(void)
 }
 
 
+/*=----------------------------- IOPort helpers ------------------------------*
+ *                                                                            *
+ * Port selection index, shared by the settings cycle gadget and the toolbar  *
+ * popup menu (MUIA_Runtime_Port0/1):                                         *
+ *   0 = Mouse, 1 = Joystick 0, 2 = Joystick 1,                               *
+ *   3 = Keyboard 1, 4 = Keyboard 2, 5 = Keyboard 3,                          *
+ *   6 = CD32 Joypad (host joystick 1 with CD32 pad emulation)                *
+ *----------------------------------------------------------------------------*/
+static const unsigned char *ioport_image(LONG sel)
+{
+   switch (sel)
+   {
+      case 0  : return gfx_mouse;
+      case 1  : return gfx_joystick0;
+      case 2  : return gfx_joystick1;
+      case 3  : return gfx_keyboard1;
+      case 4  : return gfx_keyboard2;
+      case 5  : return gfx_keyboard3;
+      case 6  : return gfx_joypad;
+      default : return gfx_mouse;
+   }
+}
+
+static int ioport_jsem(LONG sel)
+{
+   switch (sel)
+   {
+      case 0  : return JSEM_MICE;
+      case 1  : return JSEM_JOYS;
+      case 2  : return JSEM_JOYS+1;
+      case 3  : return JSEM_KBDLAYOUT;
+      case 4  : return JSEM_KBDLAYOUT+1;
+      case 5  : return JSEM_KBDLAYOUT+2;
+      case 6  : return JSEM_JOYS+1;
+      default : return JSEM_NONE;
+   }
+}
+
+static int ioport_is_cd32pad(LONG sel)
+{
+   return sel == 6;
+}
+
+/* The selection (0-6 as above) a port's settings stand for, -1 if none. */
+static LONG ioport_selection(int jport, int cd32pad)
+{
+   LONG sel;
+
+   if (cd32pad)
+      return 6;
+   for (sel = 0; sel <= 5; ++sel)
+      if (ioport_jsem(sel) == jport)
+         return sel;
+   return -1;
+}
+
+/* The toolbar's port menu, the port's current choice ticked (item n is
+ * selection n - 1). */
+static Object *ioport_menu(LONG current)
+{
+   static const ULONG titles[7] = { MSG_CYC_JPORT_0, MSG_CYC_JPORT_1, MSG_CYC_JPORT_2,
+                                    MSG_CYC_KEYB_1, MSG_CYC_KEYB_2, MSG_CYC_KEYB_3, MSG_CYC_CD32PAD };
+   Object *item[7];
+   LONG i;
+
+   for (i = 0; i < 7; ++i)
+      item[i] = MenuitemObject, MUIA_UserData, i + 1, MUIA_Menuitem_Title, Locale_GetString(titles[i]),
+                   MUIA_Menuitem_Checkit, TRUE, MUIA_Menuitem_Checked, current == i,
+                   MUIA_Menuitem_Exclude, 0x7F & ~(1 << i), End;
+   return MenustripObject,
+      Child, MenuObject,
+         Child, item[0], Child, item[1], Child, item[2], Child, item[3],
+         Child, item[4], Child, item[5], Child, item[6],
+      End,
+   End;
+}
+
+
 /*=----------------------------- Populate_Strings() --------------------------*
  *                                                                            *
  *----------------------------------------------------------------------------*/
@@ -1025,6 +1158,7 @@ void Populate_Strings(void)
       cyc_list_jport[3] = Locale_GetString(MSG_CYC_KEYB_1);
       cyc_list_jport[4] = Locale_GetString(MSG_CYC_KEYB_2);
       cyc_list_jport[5] = Locale_GetString(MSG_CYC_KEYB_3);
+      cyc_list_jport[6] = Locale_GetString(MSG_CYC_CD32PAD);
 
       cyc_list_sndout[0] = Locale_GetString(MSG_CYC_SOUNDOUT_0);
       cyc_list_sndout[1] = Locale_GetString(MSG_CYC_SOUNDOUT_1);
@@ -1062,6 +1196,13 @@ void Populate_Strings(void)
       cyc_list_jit[2] = Locale_GetString(MSG_CYC_JIT_2);
       cyc_list_jit[3] = Locale_GetString(MSG_CYC_JIT_3);
 
+      cyc_list_jitmem[0] = Locale_GetString(MSG_CYC_JITMEM_0);
+      cyc_list_jitmem[1] = Locale_GetString(MSG_CYC_JITMEM_1);
+      cyc_list_jitmem[2] = Locale_GetString(MSG_CYC_JITMEM_2);
+
+      cyc_list_speed[0] = Locale_GetString(MSG_CYC_SPEED_0);   // Real
+      cyc_list_speed[1] = Locale_GetString(MSG_CYC_SPEED_1);   // Max
+
       cyc_list_keys[0] = Locale_GetString(MSG_CYC_KEYS_0);
       cyc_list_keys[1] = Locale_GetString(MSG_CYC_KEYS_1);
       cyc_list_keys[2] = Locale_GetString(MSG_CYC_KEYS_2);
@@ -1069,6 +1210,8 @@ void Populate_Strings(void)
       cyc_list_keys[4] = Locale_GetString(MSG_CYC_KEYS_4);
       cyc_list_keys[5] = Locale_GetString(MSG_CYC_KEYS_5);
       cyc_list_keys[6] = Locale_GetString(MSG_CYC_KEYS_6);
+
+      cyc_cus_ppccard[0] = Locale_GetString(MSG_CYC_SOUNDOUT_0); // "None"
 
       //cyc_list_magicmouse[0] = Locale_GetString(MSG_CYC_MAGICMOUSE_0);
       //cyc_list_magicmouse[1] = Locale_GetString(MSG_CYC_MAGICMOUSE_1);
@@ -1084,19 +1227,23 @@ void Populate_Strings(void)
 
       SubPagesOCS[0] = Locale_GetString(MSG_SETTINGS_KICKSTART_TITLE);
       SubPagesOCS[1] = Locale_GetString(MSG_SETTINGS_MEMTITLE);
+      SubPagesOCS[2] = Locale_GetString(MSG_SETTINGS_CPU_TITLE);
 
       SubPagesECS[0] = Locale_GetString(MSG_SETTINGS_KICKSTART_TITLE);
       SubPagesECS[1] = Locale_GetString(MSG_SETTINGS_MEMTITLE);
       SubPagesECS[2] = Locale_GetString(MSG_SETTINGS_CHIPSET_TITLE);
+      SubPagesECS[3] = Locale_GetString(MSG_SETTINGS_CPU_TITLE);
 
       SubPagesAGA[0] = Locale_GetString(MSG_SETTINGS_KICKSTART_TITLE);
       SubPagesAGA[1] = Locale_GetString(MSG_SETTINGS_MEMTITLE);
+      SubPagesAGA[2] = Locale_GetString(MSG_SETTINGS_CPU_TITLE);
 
       SubPagesCUS[0] = Locale_GetString(MSG_SETTINGS_KICKSTART_TITLE);
       SubPagesCUS[1] = Locale_GetString(MSG_SETTINGS_MEMTITLE);
       SubPagesCUS[2] = Locale_GetString(MSG_SETTINGS_CHIPSET_TITLE);
       SubPagesCUS[3] = Locale_GetString(MSG_SETTINGS_CPU_TITLE);
       SubPagesCUS[4] = Locale_GetString(MSG_SETTINGS_HARDDISK_TITLE);
+      SubPagesCUS[5] = Locale_GetString(MSG_SETTINGS_MISC);
 }
 /*=*/
 
@@ -1131,7 +1278,6 @@ void reset_tab(unsigned int tab)
          set(but_gen_renderer, MUIA_Cycle_Active, 0);         // 0 = WPA, 1 = Overlay, 2 = TinyGL
          set(but_gen_resetmode, MUIA_Cycle_Active, 0);        // Soft!
          set(chk_gen_magicmouse, MUIA_Selected, TRUE);        // Magic Mouse enabled
-         set(chk_gen_bsdsocket, MUIA_Selected, FALSE);        // No bsdsocket.library emulation
          set(gen_sshotdir_str, MUIA_String_Contents, "Ram:"); // Default Screenshot folder - Ram:
       }  break;
 
@@ -1141,6 +1287,7 @@ void reset_tab(unsigned int tab)
          set(ocs_kickstartkey_str, MUIA_String_Contents, "PROGDIR:Kickstarts/rom.key");
          set(but_ocs_chipmem, MUIA_Cycle_Active, 0);   // 0,5Mb
          set(but_ocs_fastmem, MUIA_Cycle_Active, 0);   // 0 Mb
+         set(but_ocs_speed, MUIA_Cycle_Active, 0);     // Real
       }  break;
 
       case ID_BUT_ECS_RESET :
@@ -1150,6 +1297,7 @@ void reset_tab(unsigned int tab)
          set(but_ecs_mode, MUIA_Cycle_Active, 0);      // ECS Agnus
          set(but_ecs_chipmem, MUIA_Cycle_Active, 1);   // 2 Mb
          set(but_ecs_fastmem, MUIA_Cycle_Active, 0);   // 0 Mb
+         set(but_ecs_speed, MUIA_Cycle_Active, 0);     // Real
       }  break;
 
       case ID_BUT_AGA_RESET :
@@ -1157,6 +1305,7 @@ void reset_tab(unsigned int tab)
          set(aga_kickstart_str, MUIA_String_Contents, "PROGDIR:Kickstarts/Kick3.rom");
          set(aga_kickstartkey_str, MUIA_String_Contents, "PROGDIR:Kickstarts/rom.key");
          set(but_aga_fastmem, MUIA_Cycle_Active, 4);   // 8 Mb
+         set(but_aga_speed, MUIA_Cycle_Active, 0);     // Real
       }  break;
 
       case ID_BUT_CUS_RESET :
@@ -1173,11 +1322,17 @@ void reset_tab(unsigned int tab)
          set(cus_volname2_str, MUIA_String_Contents, "Work");
          set(but_cus_cpu, MUIA_Cycle_Active, 1);      // 68020+FPU
          set(but_cus_jit, MUIA_Cycle_Active, 0);      // Off
+         set(but_cus_jitmem, MUIA_Cycle_Active, 0);   // Safe
+         set(chk_cus_jitfpu, MUIA_Selected, TRUE);    // FPU instructions compiled
          set(but_cus_chipset, MUIA_Cycle_Active, 2);  // AGA
          set(but_cus_chipmem, MUIA_Cycle_Active, 2);  // 2 Mb
          set(but_cus_fastmem, MUIA_Cycle_Active, 4);  // 8 Mb
          set(but_cus_zorromem, MUIA_Cycle_Active, 5); // 16 Mb
          set(but_cus_rtgmem, MUIA_Cycle_Active, 0);   // No RTG board
+         set(but_cus_ppccard, MUIA_Cycle_Active, 0);  // No PPC card
+         set(but_cus_ppcmem, MUIA_Cycle_Active, 1);   // 64 Mb
+         set(chk_gen_bsdsocket, MUIA_Selected, FALSE);  // No bsdsocket.library emulation (Misc page)
+         set(chk_gen_nativecode, MUIA_Selected, FALSE); // No uaenative.library (Misc page)
       }  break;
    } 
 }
@@ -1209,8 +1364,16 @@ void setup_specific(int conf)
 
    debug_print("%s (%d) - Setup_specific - Value = %d\n", __func__, __LINE__, conf);
 
-   // Only the Custom configuration has a Picasso96 board.
+   // Only the Custom configuration has a Picasso96 board and a PPC card.
    changed_prefs.gfxmem_size = 0;
+   changed_prefs.ppc_card = PPC_CARD_NONE;
+
+   // Only the Custom configuration with JIT enabled uses the JIT. A restart
+   // via "Use" keeps the previous prefs, so clear what the JIT setup below
+   // changes, or it would carry over to OCS/ECS/AGA (or Custom with JIT off).
+   // Values match default_prefs() in cfgfile.c.
+   changed_prefs.cachesize = 0;           // JIT off
+   changed_prefs.cpu_compatible = 1;      // Default; the JIT setup sets it to 0
 
    free_mountinfo(currprefs.mountinfo);
 
@@ -1231,7 +1394,8 @@ void setup_specific(int conf)
 
       changed_prefs.cpu_level = 0;   // 68000
       changed_prefs.address_space_24 = 1;
-      changed_prefs.m68k_speed = 0;  // Real
+      get(but_ocs_speed, MUIA_Cycle_Active, &val);
+      changed_prefs.m68k_speed = (val == 0 ? 0 : -1);  // 0 = Real, -1 = Max
    }
    else if (conf == UAE_CFGTYPE_ECS) // ECS
    {
@@ -1251,7 +1415,8 @@ void setup_specific(int conf)
 
       changed_prefs.cpu_level = 0;   // 68000
       changed_prefs.address_space_24 = 1;
-      changed_prefs.m68k_speed = -1;  // Max
+      get(but_ecs_speed, MUIA_Cycle_Active, &val);
+      changed_prefs.m68k_speed = (val == 0 ? 0 : -1);  // 0 = Real, -1 = Max
    }
    else if (conf == UAE_CFGTYPE_AGA) // AGA
    {
@@ -1269,7 +1434,8 @@ void setup_specific(int conf)
 
       changed_prefs.cpu_level = 2;  // 68EC020 without FPU, like an A1200
       changed_prefs.address_space_24 = 1;
-      changed_prefs.m68k_speed = -1; // Max
+      get(but_aga_speed, MUIA_Cycle_Active, &val);
+      changed_prefs.m68k_speed = (val == 0 ? 0 : -1);  // 0 = Real, -1 = Max
    }
    else // Custom
    {
@@ -1321,14 +1487,28 @@ void setup_specific(int conf)
          changed_prefs.cpu_compatible = 0;
          changed_prefs.cpu_cycle_exact = 0;
          changed_prefs.blitter_cycle_exact = 0;
-         changed_prefs.cachesize = (val == 1 ? 8192 : 16384);
-         changed_prefs.comp_hardflush = 1;
+         // Cycle entries: 1 = 4 Mb, 2 = 8 Mb, 3 = 16 Mb (value is in KB)
+         changed_prefs.cachesize = (val == 1 ? 4096 :
+                                    val == 2 ? 8192 : 16384);
+         changed_prefs.comp_hardflush = 0;        // Soft flush: keep translated blocks that did not change on a 68k cache clear
          changed_prefs.comp_constjump = 1;
-         changed_prefs.comptrustbyte = 1;
-         changed_prefs.comptrustword = 1;
-         changed_prefs.comptrustlong = 1;
+         // JIT memory access: 0 = Safe (indirect: every access through the memory bank handlers),
+         // 1 = Fast (indirectKS: direct RAM access, Kickstart ROM code stays indirect),
+         // 2 = Fastest (direct: all code accesses RAM directly).
+         // Direct access is only compiled for instructions that touched plain RAM while the
+         // block was recorded; a wrong guess lands in a scratch buffer (see memory.c).
+         get(but_cus_jitmem, MUIA_Cycle_Active, &val);
+         {
+            int trust = (val == 2 ? 0 : val == 1 ? 2 : 1);
+            changed_prefs.comptrustbyte = trust;
+            changed_prefs.comptrustword = trust;
+            changed_prefs.comptrustlong = trust;
+         }
          changed_prefs.compoptim = 1;
       }
+      // JIT FPU: compile FPU instructions (only used with the JIT and a 68020+FPU/68040 CPU)
+      get(chk_cus_jitfpu, MUIA_Selected, &val);
+      changed_prefs.comp_fpu = val ? 1 : 0;
 
       get(but_cus_chipmem, MUIA_Cycle_Active, &val);
       changed_prefs.chipmem_size = (val == 0 ? 0x80000 :
@@ -1353,6 +1533,12 @@ void setup_specific(int conf)
 
       get(but_cus_rtgmem, MUIA_Cycle_Active, &val);
       changed_prefs.gfxmem_size = (val == 0 ? 0 : (0x100000 << (val - 1)));  // 1-32 Mb
+
+      // PPC card: the cycle is in PPC_CARD_* order; 32-256 Mb of memory.
+      get(but_cus_ppccard, MUIA_Cycle_Active, &val);
+      changed_prefs.ppc_card = (int)val;
+      get(but_cus_ppcmem, MUIA_Cycle_Active, &val);
+      changed_prefs.ppc_mem_size = 0x2000000 << val;
 
       // Zorro III RAM and the Picasso96 (uaegfx) board live above 16 Mb, so
       // they need a full 32-bit 68020+ address space.
@@ -1404,7 +1590,16 @@ void setup_generic(void)
             setup_specific(mpos);
          }
          else
+         {
+            /* -ocs/-ecs/-aga/-custom (or the OCS/ECS/AGA/CUSTOM tooltypes):
+             * show it in the machine gadget too, because every later
+             * setup_generic() (graphics_init() right after this, each
+             * restart, Use) takes the machine from that gadget. Without
+             * this the command line choice was replaced at once. The
+             * cycle entries are in UAE_CFGTYPE_* order. */
+            nnset(but_gen_machine, MUIA_Cycle_Active, clicfg);
             setup_specific(clicfg);
+         }
 
          FirstConfig = FALSE;
       }
@@ -1432,21 +1627,14 @@ void setup_generic(void)
                                      spos == 9 ? 140 : 150);
       // IO Devices...
       get(but_gen_joy0, MUIA_Cycle_Active, &jpos);
-      set(btn_ioport0, MUIA_Rawimage_Data, (jpos == 0 ? gfx_mouse :
-                                            jpos == 1 ? gfx_joystick0 :
-                                            jpos == 2 ? gfx_joystick1 :
-                                            jpos == 3 ? gfx_keyboard1 :
-                                            jpos == 4 ? gfx_keyboard2 : gfx_keyboard3));
+      set(btn_ioport0, MUIA_Rawimage_Data, ioport_image(jpos));
+      changed_prefs.jport0 = ioport_jsem(jpos);
+      changed_prefs.jport0_cd32pad = ioport_is_cd32pad(jpos);
 
-      changed_prefs.jport0 = (jpos == 0 ? 200 : jpos == 1 ? 100 : 101);
       get(but_gen_joy1, MUIA_Cycle_Active, &jpos);
-      set(btn_ioport1, MUIA_Rawimage_Data, (jpos == 0 ? gfx_mouse :
-                                            jpos == 1 ? gfx_joystick0 :
-                                            jpos == 2 ? gfx_joystick1 :
-                                            jpos == 3 ? gfx_keyboard1 :
-                                            jpos == 4 ? gfx_keyboard2 : gfx_keyboard3));
-
-      changed_prefs.jport1 = (jpos == 0 ? 200 : jpos == 1 ? 100 : 101);
+      set(btn_ioport1, MUIA_Rawimage_Data, ioport_image(jpos));
+      changed_prefs.jport1 = ioport_jsem(jpos);
+      changed_prefs.jport1_cd32pad = ioport_is_cd32pad(jpos);
       get(but_gen_floppynum, MUIA_Cycle_Active, &jpos);
       changed_prefs.nr_floppies = jpos+1;
 
@@ -1474,6 +1662,8 @@ void setup_generic(void)
       // Misc...
       get(chk_gen_bsdsocket, MUIA_Selected, &val);
       changed_prefs.socket_emu = val ? 1 : 0;
+      get(chk_gen_nativecode, MUIA_Selected, &val);
+      changed_prefs.native_code = val ? 1 : 0;
 
       changed_prefs.input_tablet = TABLET_MOUSEHACK;
       get(chk_gen_magicmouse, MUIA_Selected, &val);
@@ -1877,7 +2067,17 @@ static void Render_P96Rect(Object *obj, LONG *left, LONG *top, LONG *width, LONG
    *width  = src_width;
    *height = src_height;
 
-   if (src_width > area_width || src_height > area_height)
+   /* Small modes (320x240) are shown 2x, 3x ... as far as the area allows. */
+   if (src_width > 0 && src_height > 0 &&
+       src_width * 2 <= area_width && src_height * 2 <= area_height)
+   {
+      LONG zoom = area_width / src_width;
+      if (area_height / src_height < zoom)
+         zoom = area_height / src_height;
+      *width  = src_width * zoom;
+      *height = src_height * zoom;
+   }
+   else if (src_width > area_width || src_height > area_height)
    {
       *width  = area_width;
       *height = area_height;
@@ -1892,6 +2092,413 @@ static void Render_P96Rect(Object *obj, LONG *left, LONG *top, LONG *width, LONG
 
    *left = _mleft(obj) + (area_width - *width) / 2;
    *top  = _mtop(obj) + (area_height - *height) / 2;
+}
+
+/*=-------------------------------------------------------------------------------------------------*
+ * RTG overlays: host BitMaps shown over parts of the Picasso96 screen (uni_morphos.h,              *
+ * uni_rtg_overlay).  QuarkTex NG's 3D pictures are drawn by TinyGL into BitMaps in video memory;    *
+ * reading them back for Amiga memory costs ~48 ms a frame (CPU reads of video memory), so they     *
+ * are blitted onto the window instead (video memory to video memory), after every frame and after   *
+ * every redraw of the RTG screen (surface renderer, scaled with BitMapScale when the display is), *
+ * or into the TinyGL renderer's render bitmap at each present, before it goes to the window.  Not  *
+ * with the CGXVideo overlay: its video layer is written by the CPU only.                            *
+ *---------------------------------------------------------------------------------------------------*/
+#include "uni_morphos.h"
+
+/* One entry per picture and Amiga bitmap: a fullscreen program that double
+ * buffers (ChangeScreenBuffer) gives its frames for the bitmap about to be
+ * shown, so each of its buffers has a picture of its own, shown while that
+ * buffer is displayed (The Vague #1, 2026-12-09). */
+#define RTG_OVERLAYS 16
+
+static struct RtgOverlay
+{
+   ULONG id;                    /* 0: free                                          */
+   struct BitMap *bitmap;
+   LONG src_x, src_y, width, height;
+   ULONG address;               /* the Amiga bitmap (picasso96_state.Address) it is on */
+   LONG left, top;              /* where, in Amiga bitmap coordinates               */
+   LONG rects;
+   LONG rect[UNI_RTG_OVERLAY_MAX_RECTS][4];
+   /* A scaled display: the picture scaled to it (BitMapScale), remade when
+    * a new frame was given (fresh FALSE) or the display size changed. */
+   struct BitMap *scaled;
+   LONG scaled_w, scaled_h;
+   BOOL fresh;
+} rtg_overlays[RTG_OVERLAYS];
+
+/* PowerPC time base ticks the last scaling took (UniRtgOverlay.scale_ticks). */
+static ULONG rtg_scale_ticks;
+
+static ULONG rtg_timebase(void)
+{
+   ULONG t;
+   __asm__ volatile ("mftb %0" : "=r" (t));
+   return t;
+}
+
+/* What the display showed when pictures were last drawn: a flip or scroll
+ * (ChangeScreenBuffer, ScrollVPort) shows other pictures. */
+static ULONG rtg_shown_address;
+static LONG rtg_shown_x, rtg_shown_y;
+
+static int rtg_overlay_count;   /* entries in use */
+
+/* The TinyGL renderer draws the pictures itself, into its render bitmap
+ * before that goes to the window (MorphTinyGL_SetCompose): at its presents,
+ * so a new picture or a flip asks for one (MorphUAE_RtgOverlayVsync). */
+static BOOL rtg_tinygl_present;
+
+static BOOL Render_RtgTinyGL(void)
+{
+   return currprefs.amiga_use_overlay == RENDER_MODE_TINYGL && !MorphOverlay_IsSuspended() &&
+          MorphTinyGL_IsAvailable() && !MorphTinyGL_IsFailed();
+}
+
+/* Pictures stay until their program removes them, the RTG mode changes or
+ * the RTG display goes off (an Amiga reset): no time limit, as a program may
+ * draw nothing new for a long time (The Vague #1 on a still page; a 3 s
+ * limit showed the Amiga copy there, 2026-12-09).  A program that crashes
+ * leaves its picture until then. */
+
+/* Whether pictures can be shown over the RTG screen now: 0 if so, else a
+ * UNI_RTG_OVERLAY_NO_* reason. */
+static ULONG Render_RtgOverlayRefusal(struct RenderData *data, Object *obj)
+{
+   LONG left, top, width, height;
+
+   if (!data->Active || data->Iconified || !MorphP96_IsActive() || !_rp(obj))
+      return UNI_RTG_OVERLAY_NO_DISPLAY;
+   /* The CGXVideo overlay: its picture is a video layer that only the CPU
+    * writes, so there is no blitting pictures into it. */
+   if (Render_AccelWanted() && !Render_RtgTinyGL())
+      return UNI_RTG_OVERLAY_NO_RENDERER;
+   Render_P96Rect(obj, &left, &top, &width, &height);
+   if (width < 1 || height < 1)
+      return UNI_RTG_OVERLAY_NO_DISPLAY;
+   return 0;
+}
+
+static BOOL Render_RtgOverlayPossible(struct RenderData *data, Object *obj)
+{
+   return Render_RtgOverlayRefusal(data, obj) == 0;
+}
+
+/* The picture scaled to the display (width x height for the RTG frame's
+ * frame_w x frame_h), made if missing, of another size or older than the
+ * picture.  FALSE if it cannot be. */
+static BOOL RtgOverlay_Scale(struct RtgOverlay *o, struct RastPort *rp, LONG width, LONG height,
+                             LONG frame_w, LONG frame_h)
+{
+   struct BitScaleArgs bsa;
+   LONG w = o->width * width / frame_w, h = o->height * height / frame_h;
+   ULONG t0;
+
+   if (w < 1 || h < 1 || o->width > 16383 || o->height > 16383 || w > 16383 || h > 16383)
+      return FALSE;
+   if (o->scaled && (o->scaled_w != w || o->scaled_h != h))
+   {
+      FreeBitMap(o->scaled);
+      o->scaled = NULL;
+   }
+   if (!o->scaled)
+   {
+      o->scaled = AllocBitMap(w, h, GetBitMapAttr(rp->BitMap, BMA_DEPTH), BMF_MINPLANES | BMF_DISPLAYABLE, rp->BitMap);
+      if (!o->scaled)
+         return FALSE;
+      o->scaled_w = w;
+      o->scaled_h = h;
+      o->fresh = FALSE;
+   }
+   if (o->fresh)
+      return TRUE;
+   memset(&bsa, 0, sizeof(bsa));
+   bsa.bsa_SrcX = o->src_x;
+   bsa.bsa_SrcY = o->src_y;
+   bsa.bsa_SrcWidth = o->width;
+   bsa.bsa_SrcHeight = o->height;
+   bsa.bsa_XSrcFactor = o->width;
+   bsa.bsa_YSrcFactor = o->height;
+   bsa.bsa_XDestFactor = w;
+   bsa.bsa_YDestFactor = h;
+   bsa.bsa_SrcBitMap = o->bitmap;
+   bsa.bsa_DestBitMap = o->scaled;
+   t0 = rtg_timebase();
+   BitMapScale(&bsa);
+   rtg_scale_ticks += rtg_timebase() - t0;
+   o->fresh = TRUE;
+   return TRUE;
+}
+
+static void RtgOverlay_FreeScaled(struct RtgOverlay *o)
+{
+   if (o->scaled)
+      FreeBitMap(o->scaled);
+   o->scaled = NULL;
+}
+
+/* Frame x (or y) to the RastPort's, for a frame of size n shown as size m
+ * starting at origin. */
+static LONG rtg_map(LONG v, LONG n, LONG m, LONG origin)
+{
+   return origin + v * m / n;
+}
+
+/* Blits one picture's visible parts onto the window: the RTG frame is shown
+ * at left, top, width x height in the RastPort (scaled if that is not its
+ * size). */
+static void Render_DrawRtgOverlay(struct RastPort *rp, LONG left, LONG top, LONG width, LONG height,
+                                  struct RtgOverlay *o)
+{
+   struct picasso96_state_struct *st = &picasso96_state;
+   LONG frame_w = MorphP96_Width(), frame_h = MorphP96_Height();
+   LONG n = o->rects ? o->rects : 1, i;
+   BOOL scaled = width != frame_w || height != frame_h;
+
+   if (!o->bitmap || o->address != (ULONG)st->Address)
+      return;
+   if (scaled && !RtgOverlay_Scale(o, rp, width, height, frame_w, frame_h))
+      return;
+   for (i = 0; i < n; i++)
+   {
+      /* In Amiga bitmap coordinates, inclusive, clipped to the picture. */
+      LONG x0 = o->left, y0 = o->top, x1 = o->left + o->width - 1, y1 = o->top + o->height - 1;
+
+      if (o->rects)
+      {
+         if (o->rect[i][0] > x0) x0 = o->rect[i][0];
+         if (o->rect[i][1] > y0) y0 = o->rect[i][1];
+         if (o->rect[i][2] < x1) x1 = o->rect[i][2];
+         if (o->rect[i][3] < y1) y1 = o->rect[i][3];
+      }
+      /* To the shown part of the RTG bitmap (the display's scroll offset). */
+      if (x0 < st->XOffset) x0 = st->XOffset;
+      if (y0 < st->YOffset) y0 = st->YOffset;
+      if (x1 > st->XOffset + frame_w - 1) x1 = st->XOffset + frame_w - 1;
+      if (y1 > st->YOffset + frame_h - 1) y1 = st->YOffset + frame_h - 1;
+      if (x0 > x1 || y0 > y1)
+         continue;
+      if (!scaled)
+         BltBitMapRastPort(o->bitmap, o->src_x + (x0 - o->left), o->src_y + (y0 - o->top),
+                           rp, left + x0 - st->XOffset, top + y0 - st->YOffset,
+                           x1 - x0 + 1, y1 - y0 + 1, 0xC0);
+      else
+      {
+         /* The part's place on the window, and the picture's own (the
+          * scaled bitmap's top left), in frame coordinates mapped. */
+         LONG px = rtg_map(o->left - st->XOffset, frame_w, width, left);
+         LONG py = rtg_map(o->top - st->YOffset, frame_h, height, top);
+         LONG dx0 = rtg_map(x0 - st->XOffset, frame_w, width, left);
+         LONG dy0 = rtg_map(y0 - st->YOffset, frame_h, height, top);
+         LONG dx1 = rtg_map(x1 + 1 - st->XOffset, frame_w, width, left);
+         LONG dy1 = rtg_map(y1 + 1 - st->YOffset, frame_h, height, top);
+         LONG sx = dx0 - px, sy = dy0 - py;
+
+         if (sx < 0) { dx0 -= sx; sx = 0; }
+         if (sy < 0) { dy0 -= sy; sy = 0; }
+         if (dx1 - dx0 > o->scaled_w - sx) dx1 = dx0 + o->scaled_w - sx;
+         if (dy1 - dy0 > o->scaled_h - sy) dy1 = dy0 + o->scaled_h - sy;
+         if (dx1 > dx0 && dy1 > dy0)
+            BltBitMapRastPort(o->scaled, sx, sy, rp, dx0, dy0, dx1 - dx0, dy1 - dy0, 0xC0);
+      }
+   }
+}
+
+/* The visible parts of all pictures in RTG frame (display) coordinates,
+ * inclusive; returns how many (at most max). */
+static int Render_RtgOverlayAreas(LONG (*area)[4], int max)
+{
+   struct picasso96_state_struct *st = &picasso96_state;
+   int i, n = 0;
+   LONG r;
+
+   for (i = 0; i < RTG_OVERLAYS; i++)
+   {
+      const struct RtgOverlay *o = &rtg_overlays[i];
+      LONG count;
+
+      if (!o->id || !o->bitmap || o->address != (ULONG)st->Address)
+         continue;
+      count = o->rects ? o->rects : 1;
+      for (r = 0; r < count && n < max; r++)
+      {
+         LONG x0 = o->left, y0 = o->top, x1 = o->left + o->width - 1, y1 = o->top + o->height - 1;
+
+         if (o->rects)
+         {
+            if (o->rect[r][0] > x0) x0 = o->rect[r][0];
+            if (o->rect[r][1] > y0) y0 = o->rect[r][1];
+            if (o->rect[r][2] < x1) x1 = o->rect[r][2];
+            if (o->rect[r][3] < y1) y1 = o->rect[r][3];
+         }
+         if (x0 > x1 || y0 > y1)
+            continue;
+         area[n][0] = x0 - st->XOffset;
+         area[n][1] = y0 - st->YOffset;
+         area[n][2] = x1 - st->XOffset;
+         area[n][3] = y1 - st->YOffset;
+         n++;
+      }
+   }
+   return n;
+}
+
+/* Lines first..last of the (unscaled) RTG frame, except where pictures are
+ * shown: Amiga memory there holds an older frame (written every 25th), and
+ * drawing it before the picture is blitted again flickers (the gears demo's
+ * Shell output changing lines next to it, 2026-12-09).  Split into bands of
+ * lines whose covered parts are the same, and the gaps of each band. */
+static void Render_WriteP96Lines(struct RastPort *rp, const UBYTE *buffer, LONG pitch,
+                                 LONG left, LONG top, LONG width, LONG first, LONG last)
+{
+   static LONG area[RTG_OVERLAYS * UNI_RTG_OVERLAY_MAX_RECTS][4];
+   int n = rtg_overlay_count ? Render_RtgOverlayAreas(area, RTG_OVERLAYS * UNI_RTG_OVERLAY_MAX_RECTS) : 0;
+   LONG y = first;
+
+   if (!n)
+   {
+      WritePixelArray((APTR)buffer, 0, first, pitch, rp, left, top + first, width, last - first + 1, RECTFMT_ARGB);
+      return;
+   }
+   while (y <= last)
+   {
+      /* The band: from y to just before the next area edge. */
+      LONG end = last, x = 0;
+      int i;
+
+      for (i = 0; i < n; i++)
+      {
+         if (area[i][1] > y && area[i][1] - 1 < end) end = area[i][1] - 1;
+         if (area[i][1] <= y && area[i][3] >= y && area[i][3] < end) end = area[i][3];
+      }
+      /* Its gaps, left to right. */
+      while (x < width)
+      {
+         LONG next = width, skip_to = x;
+
+         for (i = 0; i < n; i++)
+         {
+            if (area[i][1] > y || area[i][3] < y || area[i][2] < x)
+               continue;
+            if (area[i][0] <= x)
+            {
+               if (area[i][2] + 1 > skip_to) skip_to = area[i][2] + 1;
+            }
+            else if (area[i][0] < next)
+               next = area[i][0];
+         }
+         if (skip_to > x)
+         {
+            x = skip_to;
+            continue;
+         }
+         WritePixelArray((APTR)buffer, x, y, pitch, rp, left + x, top + y, next - x, end - y + 1, RECTFMT_ARGB);
+         x = next;
+      }
+      y = end + 1;
+   }
+}
+
+/* The TinyGL renderer's compose hooks: whether there are pictures, and
+ * drawing them into its render bitmap, where the RTG frame is at left, top,
+ * width x height (scaled to fit the area). */
+static BOOL Render_ComposeWanted(void)
+{
+   return rtg_overlay_count > 0 && MorphP96_IsActive();
+}
+
+/* Scaled pictures are drawn with GL (copied into a texture in video memory
+ * and drawn scaled by the GPU): BitMapScale took 213 ms for 640x480 from
+ * QuarkTex NG's bitmaps (fullscreen The Vague #1 at 4 fps, 2026-12-10).
+ * If TinyGL cannot copy from them, BitMapScale it is. */
+static BOOL rtg_gl_failed;
+
+static void Render_GLRtgOverlay(LONG left, LONG top, LONG width, LONG height, struct RtgOverlay *o)
+{
+   struct picasso96_state_struct *st = &picasso96_state;
+   LONG frame_w = MorphP96_Width(), frame_h = MorphP96_Height();
+   LONG n = o->rects ? o->rects : 1, i;
+   float fx = (float)width / (float)frame_w, fy = (float)height / (float)frame_h;
+   ULONG t0;
+
+   if (!o->bitmap || o->address != (ULONG)st->Address || o->width < 1 || o->height < 1)
+      return;
+   t0 = rtg_timebase();
+   if (!MorphTinyGL_PictureCopy(o->bitmap, o->src_x, o->src_y, o->width, o->height))
+   {
+      write_log("MUIGFX: 3D pictures are scaled with BitMapScale.\n");
+      rtg_gl_failed = TRUE;
+      return;
+   }
+   for (i = 0; i < n; i++)
+   {
+      LONG x0 = o->left, y0 = o->top, x1 = o->left + o->width - 1, y1 = o->top + o->height - 1;
+
+      if (o->rects)
+      {
+         if (o->rect[i][0] > x0) x0 = o->rect[i][0];
+         if (o->rect[i][1] > y0) y0 = o->rect[i][1];
+         if (o->rect[i][2] < x1) x1 = o->rect[i][2];
+         if (o->rect[i][3] < y1) y1 = o->rect[i][3];
+      }
+      if (x0 < st->XOffset) x0 = st->XOffset;
+      if (y0 < st->YOffset) y0 = st->YOffset;
+      if (x1 > st->XOffset + frame_w - 1) x1 = st->XOffset + frame_w - 1;
+      if (y1 > st->YOffset + frame_h - 1) y1 = st->YOffset + frame_h - 1;
+      if (x0 > x1 || y0 > y1)
+         continue;
+      MorphTinyGL_PictureRect((float)(x0 - o->left) / o->width, (float)(y0 - o->top) / o->height,
+                              (float)(x1 + 1 - o->left) / o->width, (float)(y1 + 1 - o->top) / o->height,
+                              left + (x0 - st->XOffset) * fx, top + (y0 - st->YOffset) * fy,
+                              left + (x1 + 1 - st->XOffset) * fx, top + (y1 + 1 - st->YOffset) * fy);
+   }
+   rtg_scale_ticks += rtg_timebase() - t0;
+}
+
+/* rp NULL: the pictures drawn with GL (scaled ones); else the ones blitted
+ * into the render bitmap. */
+static void Render_ComposeRtgOverlays(struct RastPort *rp, LONG left, LONG top, LONG width, LONG height)
+{
+   BOOL scaled = width != MorphP96_Width() || height != MorphP96_Height();
+   int i;
+
+   rtg_shown_address = (ULONG)picasso96_state.Address;
+   rtg_shown_x = picasso96_state.XOffset;
+   rtg_shown_y = picasso96_state.YOffset;
+   if (!MorphP96_IsActive() || width < 1 || height < 1)
+      return;
+   for (i = 0; i < RTG_OVERLAYS; i++)
+   {
+      if (!rtg_overlays[i].id)
+         continue;
+      if (!rp)
+      {
+         if (scaled && !rtg_gl_failed)
+            Render_GLRtgOverlay(left, top, width, height, &rtg_overlays[i]);
+      }
+      else if (!scaled || rtg_gl_failed)
+         Render_DrawRtgOverlay(rp, left, top, width, height, &rtg_overlays[i]);
+   }
+}
+
+/* All pictures, after the RTG frame was drawn (Render_DrawP96). */
+static void Render_DrawRtgOverlays(struct RenderData *data, Object *obj)
+{
+   LONG left, top, width, height;
+   int i;
+
+   /* The TinyGL renderer draws them at its presents. */
+   if (Render_RtgTinyGL())
+      return;
+   rtg_shown_address = (ULONG)picasso96_state.Address;
+   rtg_shown_x = picasso96_state.XOffset;
+   rtg_shown_y = picasso96_state.YOffset;
+   if (!rtg_overlay_count || !Render_RtgOverlayPossible(data, obj))
+      return;
+   Render_P96Rect(obj, &left, &top, &width, &height);
+   for (i = 0; i < RTG_OVERLAYS; i++)
+      if (rtg_overlays[i].id)
+         Render_DrawRtgOverlay(_rp(obj), left, top, width, height, &rtg_overlays[i]);
 }
 
 /* Draw lines first..last of the Picasso96 frame with WritePixelArray (or
@@ -1935,11 +2542,65 @@ static void Render_DrawP96(struct RenderData *data, Object *obj, int first, int 
       return;
 
    if (width == src_width && height == src_height)
-      WritePixelArray((APTR)buffer, 0, first, pitch, rp, left, top + first,
-                      src_width, last - first + 1, RECTFMT_ARGB);
+      Render_WriteP96Lines(rp, buffer, pitch, left, top, src_width, first, last);
    else
+   {
+      /* Scaled: the whole frame, but not where 3D pictures are shown (a
+       * clip region on the window's layer without their areas). */
+      static LONG area[RTG_OVERLAYS * UNI_RTG_OVERLAY_MAX_RECTS][4];
+      int n = rtg_overlay_count ? Render_RtgOverlayAreas(area, RTG_OVERLAYS * UNI_RTG_OVERLAY_MAX_RECTS) : 0;
+      struct Layer *layer = rp->Layer;
+      struct Region *clip = NULL, *old = NULL;
+
+      if (n && layer && (clip = NewRegion()))
+      {
+         struct Rectangle r;
+         int i;
+
+         r.MinX = left; r.MinY = top; r.MaxX = left + width - 1; r.MaxY = top + height - 1;
+         OrRectRegion(clip, &r);
+         for (i = 0; i < n; i++)
+         {
+            r.MinX = rtg_map(area[i][0], src_width, width, left);
+            r.MinY = rtg_map(area[i][1], src_height, height, top);
+            r.MaxX = rtg_map(area[i][2] + 1, src_width, width, left) - 1;
+            r.MaxY = rtg_map(area[i][3] + 1, src_height, height, top) - 1;
+            if (r.MaxX >= r.MinX && r.MaxY >= r.MinY)
+               ClearRectRegion(clip, &r);
+         }
+         LockLayer(0, layer);
+         old = InstallClipRegion(layer, NULL);
+         if (old)
+            AndRegionRegion(old, clip);
+         InstallClipRegion(layer, clip);
+      }
       ScalePixelArray((APTR)buffer, src_width, src_height, pitch, rp,
                       left, top, width, height, RECTFMT_ARGB);
+      if (clip)
+      {
+         InstallClipRegion(layer, old);
+         UnlockLayer(layer);
+         DisposeRegion(clip);
+      }
+   }
+
+   /* The 3D pictures again when MUI asked for everything (the window was
+    * uncovered or resized); line updates leave their areas alone
+    * (Render_WriteP96Lines), and each new picture is drawn when given. */
+   if (full)
+      Render_DrawRtgOverlays(data, obj);
+}
+
+/* Small RTG modes (up to 400x300, e.g. 320x240 for CyberGraphX demos)
+ * get a window or fullscreen screen of twice their size; Render_P96Rect
+ * then shows them 2x. */
+static void Render_P96Zoom(LONG *width, LONG *height)
+{
+   if (*width > 0 && *height > 0 && *width <= 400 && *height <= 300)
+   {
+      *width  *= 2;
+      *height *= 2;
+   }
 }
 
 /* Size of the render area for the Picasso96 screen in windowed mode.  It
@@ -1955,6 +2616,7 @@ static void Render_P96WindowSize(struct RenderData *data, Object *obj, LONG *wid
    (void)data;
    *width  = Render_SourceWidth();
    *height = Render_SourceHeight();
+   Render_P96Zoom(width, height);
 
    if (!screen)
       return;
@@ -2000,6 +2662,7 @@ static void Render_FullscreenWantedSize(struct RenderData *data, LONG *width, LO
    {
       *width  = MorphP96_Width();
       *height = MorphP96_Height();
+      Render_P96Zoom(width, height);
       return;
    }
 #endif
@@ -2095,6 +2758,81 @@ static BOOL Render_ResizeFullscreen(struct RenderData *data)
 
 /* morphos-p96.c: the Picasso96 display was switched on/off or got a new
  * size.  Rebuild the presenters and let MUI resize the window. */
+/* The window (with the overlay or TinyGL renderer, which let it have any
+ * size) given the size of its render area for the RTG screen, as the
+ * surface renderer's fixed size does; kept on its screen. */
+static void Render_SetWindowBox(struct Window *win, LONG left, LONG top, LONG nw, LONG nh)
+{
+   struct Screen *scr = win ? win->WScreen : NULL;
+
+   if (!scr || nw < 1 || nh < 1)
+      return;
+   if (left + nw > scr->Width)
+      left = scr->Width - nw;
+   if (top + nh > scr->Height)
+      top = scr->Height - nh;
+   if (left < 0)
+      left = 0;
+   if (top < 0)
+      top = 0;
+   if (left != win->LeftEdge || top != win->TopEdge || nw != win->Width || nh != win->Height)
+      ChangeWindowBox(win, left, top, nw, nh);
+}
+
+static void Render_FitWindowToP96(struct RenderData *data)
+{
+   struct Window *win;
+   LONG w, h;
+
+   if (!obj_rendermcc || !MorphP96_IsActive() || !changed_prefs.amiga_use_overlay ||
+       !(CGXVideoBase || MorphTinyGL_IsAvailable()))
+      return;
+   win = _window(obj_rendermcc);
+   Render_P96WindowSize(data, obj_rendermcc, &w, &h);
+   if (win && _mwidth(obj_rendermcc) > 0 && _mheight(obj_rendermcc) > 0 &&
+       (w != _mwidth(obj_rendermcc) || h != _mheight(obj_rendermcc)))
+      Render_SetWindowBox(win, win->LeftEdge, win->TopEdge,
+                          (LONG)win->Width + w - _mwidth(obj_rendermcc),
+                          (LONG)win->Height + h - _mheight(obj_rendermcc));
+}
+
+/* The area's limits (Render_Askminmax) with the overlay and TinyGL
+ * renderers: any size from 160x120, def by default; while the window is
+ * reopened after fullscreen only the saved size: MUI kept an older window
+ * size (not the default) when the area could have any (2026-12-10), as
+ * the surface renderer's fixed size never lets it. */
+static void Render_ScalingLimits(struct RenderData *data, struct MUI_MinMax *mm,
+                                 LONG min_w, LONG min_h, LONG def_w, LONG def_h)
+{
+   if (data->RestorePending)
+   {
+      /* The saved size if the display still has the size it had then
+       * (native: overscan, NTSC; RTG: its mode), else the display's own. */
+      LONG w = def_w, h = def_h;
+
+      if (data->SavedWidth > 0 && data->SavedHeight > 0 &&
+          data->SavedSourceWidth == Render_SourceWidth() &&
+          data->SavedSourceHeight == Render_SourceHeight())
+      {
+         w = data->SavedWidth;
+         h = data->SavedHeight;
+      }
+      mm->MinWidth  += w;
+      mm->DefWidth  += w;
+      mm->MaxWidth  += w;
+      mm->MinHeight += h;
+      mm->DefHeight += h;
+      mm->MaxHeight += h;
+      return;
+   }
+   mm->MinWidth  += min_w;
+   mm->MinHeight += min_h;
+   mm->DefWidth  += def_w;
+   mm->DefHeight += def_h;
+   mm->MaxWidth  += MUI_MAXMAX;
+   mm->MaxHeight += MUI_MAXMAX;
+}
+
 void MorphUAE_P96StateChanged(void)
 {
    struct RenderData *data;
@@ -2133,6 +2871,12 @@ void MorphUAE_P96StateChanged(void)
          DoMethod(parent, MUIM_Group_InitChange);
          DoMethod(parent, MUIM_Group_ExitChange);
       }
+
+      /* The overlay and TinyGL renderers scale, so the window may have any
+       * size and MUI keeps the one it has: size it to the new RTG screen
+       * (as the surface renderer's fixed size does), and the user may
+       * resize it afterwards. */
+      Render_FitWindowToP96(data);
    }
 
    MorphP96_InvalidateAll();
@@ -2150,6 +2894,163 @@ void MorphUAE_P96Present(int first_line, int last_line)
    tmp_last_line = last_line;
    p96_present_pending = TRUE;
    set(obj_rendermcc, MUIA_Render_State, MUIV_FlushPicasso);
+}
+
+static void RtgOverlay_Remove(int i)
+{
+   if (!rtg_overlays[i].id)
+      return;
+   rtg_overlays[i].id = 0;
+   rtg_overlays[i].bitmap = NULL;
+   RtgOverlay_FreeScaled(&rtg_overlays[i]);
+   rtg_overlay_count--;
+   /* What was under it comes back from Amiga memory. */
+   MorphP96_InvalidateAll();
+}
+
+/* morphos-p96.c: the RTG mode changed or the RTG display went on or off. */
+void MorphUAE_RtgOverlayClear(void)
+{
+   int i;
+
+   for (i = 0; i < RTG_OVERLAYS; i++)
+      RtgOverlay_Remove(i);
+}
+
+/* morphos-p96.c, every vertical blank.  Non-zero: the TinyGL renderer
+ * has to present (a new picture, or a flip to other ones). */
+int MorphUAE_RtgOverlayVsync(void)
+{
+   int present = rtg_tinygl_present;
+
+   rtg_tinygl_present = FALSE;
+   if (!rtg_overlay_count)
+      return present;
+   /* The program flipped or scrolled its screen: the pictures for what is
+    * shown now (before this vertical blank's lines, which leave their
+    * areas alone). */
+   if (obj_rendermcc && rtg_overlay_count &&
+       (rtg_shown_address != (ULONG)picasso96_state.Address ||
+        rtg_shown_x != picasso96_state.XOffset || rtg_shown_y != picasso96_state.YOffset))
+   {
+      if (Render_RtgTinyGL())
+      {
+         rtg_shown_address = (ULONG)picasso96_state.Address;
+         rtg_shown_x = picasso96_state.XOffset;
+         rtg_shown_y = picasso96_state.YOffset;
+         present = TRUE;
+      }
+      else
+         Render_DrawRtgOverlays((struct RenderData *)INST_DATA(render_mcc->mcc_Class, obj_rendermcc), obj_rendermcc);
+   }
+   return present;
+}
+
+/* uaenative.c's uni_rtg_overlay (uni_morphos.h): show, move or remove a
+ * picture over the RTG screen.  UNI_RTG_OVERLAY_SHOWN: shown (drawn now if
+ * its bitmap is the one displayed, else when the program shows that one);
+ * else UNI_RTG_OVERLAY_NO_* (0 for a removal). */
+unsigned long MorphUAE_RtgOverlay(struct UniRtgOverlay *in)
+{
+   struct RenderData *data;
+   struct RtgOverlay *o = NULL;
+   LONG left, top, width, height, n;
+   ULONG refusal;
+   int i, free_slot = -1;
+   BOOL moved;
+
+   if (!in || !in->id)
+      return 0;
+   in->shown_address = (ULONG)picasso96_state.Address;
+   in->shown_x = picasso96_state.XOffset;
+   in->shown_y = picasso96_state.YOffset;
+   in->drawn = 0;
+   in->scale_ticks = 0;
+   if (!in->bitmap)
+   {
+      /* address 0: all of the id's pictures */
+      for (i = 0; i < RTG_OVERLAYS; i++)
+         if (rtg_overlays[i].id == in->id && (!in->address || rtg_overlays[i].address == in->address))
+            RtgOverlay_Remove(i);
+      return 0;
+   }
+   for (i = 0; i < RTG_OVERLAYS; i++)
+   {
+      if (rtg_overlays[i].id == in->id && rtg_overlays[i].address == in->address)
+         o = &rtg_overlays[i];
+      else if (!rtg_overlays[i].id && free_slot < 0)
+         free_slot = i;
+   }
+   refusal = obj_rendermcc ? 0 : UNI_RTG_OVERLAY_NO_DISPLAY;
+   if (!refusal)
+   {
+      data = (struct RenderData *)INST_DATA(render_mcc->mcc_Class, obj_rendermcc);
+      refusal = Render_RtgOverlayRefusal(data, obj_rendermcc);
+   }
+   if (!refusal && (in->width <= 0 || in->height <= 0))
+      refusal = UNI_RTG_OVERLAY_NO_DISPLAY;
+   if (!refusal && !o && free_slot < 0)
+      refusal = UNI_RTG_OVERLAY_NO_ROOM;
+   if (refusal)
+   {
+      /* None of the id's pictures stays: the program writes them all into
+       * Amiga memory again. */
+      for (i = 0; i < RTG_OVERLAYS; i++)
+         if (rtg_overlays[i].id == in->id)
+            RtgOverlay_Remove(i);
+      return refusal;
+   }
+   if (!o)
+   {
+      o = &rtg_overlays[free_slot];
+      memset(o, 0, sizeof(*o));
+      o->id = in->id;
+      o->address = in->address;
+      rtg_overlay_count++;
+      moved = FALSE;
+   }
+   else
+   {
+      moved = o->left != in->left || o->top != in->top || o->width != in->width ||
+              o->height != in->height || o->rects != in->rects ||
+              (in->rects > 0 && memcmp(o->rect, in->rect, sizeof(o->rect[0]) * in->rects) != 0);
+   }
+   n = in->rects;
+   if (n < 0) n = 0;
+   if (n > UNI_RTG_OVERLAY_MAX_RECTS) n = UNI_RTG_OVERLAY_MAX_RECTS;
+   o->bitmap = in->bitmap;
+   o->src_x = in->src_x;
+   o->src_y = in->src_y;
+   o->width = in->width;
+   o->height = in->height;
+   o->left = in->left;
+   o->top = in->top;
+   o->rects = n;
+   if (n)
+      memcpy(o->rect, in->rect, sizeof(o->rect[0]) * n);
+   /* Moved, resized or uncovered differently: the RTG frame is redrawn
+    * whole at the next vertical blank (what was under the old place), the
+    * pictures over it. */
+   if (moved)
+      MorphP96_InvalidateAll();
+   o->fresh = FALSE;
+   if (Render_RtgTinyGL())
+   {
+      /* Drawn at the renderer's next present (asked for at the next
+       * vertical blank). */
+      MorphTinyGL_SetCompose(Render_ComposeWanted, Render_ComposeRtgOverlays);
+      rtg_tinygl_present = TRUE;
+   }
+   else
+   {
+      Render_P96Rect(obj_rendermcc, &left, &top, &width, &height);
+      Render_DrawRtgOverlay(_rp(obj_rendermcc), left, top, width, height, o);
+   }
+   /* All scaling since the last frame given (flips included). */
+   in->scale_ticks = rtg_scale_ticks;
+   rtg_scale_ticks = 0;
+   in->drawn = o->address == (ULONG)picasso96_state.Address;
+   return UNI_RTG_OVERLAY_SHOWN;
 }
 
 /* morphos-p96.c: size of the Workbench screen, used for the mode list. */
@@ -2319,6 +3220,12 @@ static ULONG Render_New(struct IClass *cl, Object *obj, struct opSet *msg)
    data->OldX = 0;
    data->OldY = 0;
    data->LeftEdge = 0;
+   /* The first window opens with the area at the display's own size (no
+    * saved size yet: Render_ScalingLimits), as with the surface renderer;
+    * MUI would otherwise give the overlay and TinyGL renderers the window
+    * size of the last run (2026-12-10). */
+   data->SavedWidth = data->SavedHeight = 0;
+   data->RestorePending = TRUE;
    data->TopEdge = 0;
 #ifdef USE_INPUTHANDLER
    data->TriggerTime = 100;
@@ -2384,6 +3291,21 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
 
    //debug_print("%s (%d)\n", __func__, __LINE__);
 
+   /* The window reopened at the area's old size: make it resizable again
+    * (Render_ScalingLimits); MUI keeps the size it has. */
+   if (data->RelaxPending && data->Active && !data->FullScreen && !data->RestorePending)
+   {
+      Object *parent = NULL;
+
+      data->RelaxPending = FALSE;
+      get(obj, MUIA_Parent, &parent);
+      if (parent)
+      {
+         DoMethod(parent, MUIM_Group_InitChange);
+         DoMethod(parent, MUIM_Group_ExitChange);
+      }
+   }
+
    if(msg -> ops_AttrList)
    {
       for(TagList = msg -> ops_AttrList; tag = NextTagItem(&TagList);)
@@ -2410,6 +3332,12 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   p96_present_pending = FALSE;
                   Render_FlushOverlayFrame(data, obj);
                }
+               /* Changed RTG lines: an update, not a whole redraw, which
+                * MUI starts by filling the object with its background:
+                * the lines drawn over it hid that, but not where they leave
+                * a 3D picture's area alone (grey bands, The Vague #1). */
+               else if (data->render_state == MUIV_FlushPicasso && MorphP96_IsActive())
+                  MUI_Redraw(obj_rendermcc, MADF_DRAWUPDATE);
 #endif
                else
                   MUI_Redraw(obj_rendermcc, MADF_DRAWOBJECT);
@@ -2510,6 +3438,50 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   set_window_title();
                break;
 
+            case MUIA_Renderer_Type :
+            {
+               /* The toolbar's renderer button: a menu of the three renderers
+                * (the current one ticked, those this machine lacks disabled);
+                * the choice is applied at once as the settings' "Use" does,
+                * and shown in the settings' cycle gadget. */
+               LONG mode = (LONG)tag->ti_Data;
+               LONG current = currprefs.amiga_use_overlay;
+
+               if (current < RENDER_MODE_SURFACE || current > RENDER_MODE_TINYGL)
+                  current = RENDER_MODE_SURFACE;
+               if (mode == MUIV_Renderer_Menu)
+               {
+                  mode = -1;
+                  if ((mstrip = MenustripObject,
+                     Child, MenuObject,
+                        Child, MenuitemObject, MUIA_UserData, 1, MUIA_Menuitem_Title, cyc_list_renderer[RENDER_MODE_SURFACE],
+                           MUIA_Menuitem_Checkit, TRUE, MUIA_Menuitem_Checked, current == RENDER_MODE_SURFACE,
+                           MUIA_Menuitem_Exclude, 6, End,
+                        Child, MenuitemObject, MUIA_UserData, 2, MUIA_Menuitem_Title, cyc_list_renderer[RENDER_MODE_OVERLAY],
+                           MUIA_Menuitem_Checkit, TRUE, MUIA_Menuitem_Checked, current == RENDER_MODE_OVERLAY,
+                           MUIA_Menuitem_Exclude, 5, MUIA_Menuitem_Enabled, CGXVideoBase != NULL, End,
+                        Child, MenuitemObject, MUIA_UserData, 3, MUIA_Menuitem_Title, cyc_list_renderer[RENDER_MODE_TINYGL],
+                           MUIA_Menuitem_Checkit, TRUE, MUIA_Menuitem_Checked, current == RENDER_MODE_TINYGL,
+                           MUIA_Menuitem_Exclude, 3, MUIA_Menuitem_Enabled, MorphTinyGL_IsAvailable(), End,
+                     End,
+                  End))
+                  {
+                     Render_SuspendOverlayForUI(data, obj);
+                     poprc = DoMethod(mstrip, MUIM_Menustrip_Popup, btn_renderer, 0, _left(btn_renderer), _bottom(btn_renderer)+1);
+                     Render_ResumeOverlayAfterUI();
+                     MUI_DisposeObject(mstrip);
+                     if (poprc >= 1 && poprc <= 3)
+                        mode = (LONG)poprc - 1;
+                  }
+               }
+               if (mode >= RENDER_MODE_SURFACE && mode <= RENDER_MODE_TINYGL && mode != current)
+               {
+                  nnset(but_gen_renderer, MUIA_Cycle_Active, mode);
+                  Render_ApplyOverlayPreference(data, obj, mode);
+               }
+               break;
+            }
+
             case MUIA_Display_Type :
             {
                struct Screen *old_fullscreen_screen = NULL;
@@ -2542,6 +3514,10 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                {
                   data->LeftEdge = data->window->LeftEdge;
                   data->TopEdge = data->window->TopEdge;
+                  data->SavedWidth = _mwidth(obj_rendermcc);
+                  data->SavedHeight = _mheight(obj_rendermcc);
+                  data->SavedSourceWidth = Render_SourceWidth();
+                  data->SavedSourceHeight = Render_SourceHeight();
                   data->ogscreen = data->screen;
                }
 
@@ -2556,6 +3532,11 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   old_fullscreen_screen = data->screen;
                   data->screen = data->ogscreen;
                   data->FullScreen = FALSE;
+                  /* The area's size from before, if the display still has
+                   * the size it had then (overlay and TinyGL renderers: the
+                   * surface one has the display's size). */
+                  data->RestorePending = changed_prefs.amiga_use_overlay &&
+                                         (CGXVideoBase || MorphTinyGL_IsAvailable());
 
                   SetAttrs(win_main,
                            MUIA_Window_Screen,      data->ogscreen,
@@ -2619,7 +3600,10 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   SetWindowPointer(data->window, WA_PointerType, (data->FullScreen) ? POINTERTYPE_INVISIBLE : POINTERTYPE_NORMAL, WM_ObtainEvents, TRUE, TAG_DONE);
 
                if (!data->FullScreen)
+               {
+                  /* Its size: Render_ScalingLimits (RestorePending). */
                   SetAttrs(win_main, MUIA_Window_LeftEdge, data->LeftEdge, MUIA_Window_TopEdge, data->TopEdge, TAG_DONE);
+               }
 
                set_window_title();
             }  break;
@@ -2652,16 +3636,7 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                if (tag->ti_Data == MUIV_IOPorts_Menu)
                {
-                  if ((mstrip = MenustripObject,
-                     Child, MenuObject,
-                        Child, MenuitemObject, MUIA_UserData, 1, MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_0), End,
-                        Child, MenuitemObject, MUIA_UserData, 2,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_1), End,
-                        Child, MenuitemObject, MUIA_UserData, 3,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_2), End,
-                        Child, MenuitemObject, MUIA_UserData, 4,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_1), End,
-                        Child, MenuitemObject, MUIA_UserData, 5,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_2), End,
-                        Child, MenuitemObject, MUIA_UserData, 6,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_3), End,
-                     End,
-                  End))
+                  if ((mstrip = ioport_menu(ioport_selection(changed_prefs.jport0, changed_prefs.jport0_cd32pad))))
                   {
                      poprc = DoMethod(mstrip, MUIM_Menustrip_Popup,btn_ioport0,0,_left(btn_ioport0),_bottom(btn_ioport0)+1);
                      MUI_DisposeObject(mstrip);
@@ -2693,6 +3668,11 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   set(obj_rendermcc, MUIA_Runtime_Port0, 4);
                   set(btn_ioport0, MUIA_Rawimage_Data, gfx_keyboard2);
                }
+               else if (tag->ti_Data == MUIV_IOPorts_CD32)
+               {
+                  set(obj_rendermcc, MUIA_Runtime_Port0, 6);
+                  set(btn_ioport0, MUIA_Rawimage_Data, gfx_joypad);
+               }
                else //(tag->ti_Data == MUIV_IOPorts_Key3)
                {
                   set(obj_rendermcc, MUIA_Runtime_Port0, 5);
@@ -2704,16 +3684,7 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
             {
                if (tag->ti_Data == MUIV_IOPorts_Menu)
                {
-                  if ((mstrip = MenustripObject,
-                     Child, MenuObject,
-                        Child, MenuitemObject, MUIA_UserData, 1, MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_0), End,
-                        Child, MenuitemObject, MUIA_UserData, 2,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_1), End,
-                        Child, MenuitemObject, MUIA_UserData, 3,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_JPORT_2), End,
-                        Child, MenuitemObject, MUIA_UserData, 4,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_1), End,
-                        Child, MenuitemObject, MUIA_UserData, 5,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_2), End,
-                        Child, MenuitemObject, MUIA_UserData, 6,  MUIA_Menuitem_Title, Locale_GetString(MSG_CYC_KEYB_3), End,
-                     End,
-                  End))
+                  if ((mstrip = ioport_menu(ioport_selection(changed_prefs.jport1, changed_prefs.jport1_cd32pad))))
                   {
                      poprc = DoMethod(mstrip, MUIM_Menustrip_Popup,btn_ioport1,0,_left(btn_ioport1),_bottom(btn_ioport1)+1);
                      MUI_DisposeObject(mstrip);
@@ -2744,6 +3715,11 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                {
                   set(obj_rendermcc, MUIA_Runtime_Port1, 4);
                   set(btn_ioport1, MUIA_Rawimage_Data, gfx_keyboard2);
+               }
+               else if (tag->ti_Data == MUIV_IOPorts_CD32)
+               {
+                  set(obj_rendermcc, MUIA_Runtime_Port1, 6);
+                  set(btn_ioport1, MUIA_Rawimage_Data, gfx_joypad);
                }
                else // (tag->ti_Data == MUIV_IOPorts_Key2)
                {
@@ -3031,12 +4007,12 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
             case MUIA_Runtime_Port0 :
             {
                LONG tmpp = tag->ti_Data;
-               changed_prefs.jport0 = (tmpp == 0 ? JSEM_MICE :
-                                       tmpp == 1 ? JSEM_JOYS :
-                                       tmpp == 2 ? JSEM_JOYS+1 :
-                                       tmpp == 3 ? JSEM_KBDLAYOUT :
-                                       tmpp == 4 ? JSEM_KBDLAYOUT+1 :
-                                       tmpp == 5 ? JSEM_KBDLAYOUT+2 : JSEM_NONE);
+               changed_prefs.jport0 = ioport_jsem(tmpp);
+               changed_prefs.jport0_cd32pad = ioport_is_cd32pad(tmpp);
+               /* The settings' cycle gadget shows the choice too (its entries
+                * are in the same order as the selections). */
+               if (tmpp >= 0 && tmpp <= 6)
+                  nnset(but_gen_joy0, MUIA_Cycle_Active, tmpp);
 
                inputdevice_updateconfig (&changed_prefs);
             } break;
@@ -3044,12 +4020,12 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
             case MUIA_Runtime_Port1 :
             {
                LONG tmpp = tag->ti_Data;
-               changed_prefs.jport1 = (tmpp == 0 ? JSEM_MICE :
-                                       tmpp == 1 ? JSEM_JOYS :
-                                       tmpp == 2 ? JSEM_JOYS+1 :
-                                       tmpp == 3 ? JSEM_KBDLAYOUT :
-                                       tmpp == 4 ? JSEM_KBDLAYOUT+1 :
-                                       tmpp == 5 ? JSEM_KBDLAYOUT+2 : JSEM_NONE);
+               changed_prefs.jport1 = ioport_jsem(tmpp);
+               changed_prefs.jport1_cd32pad = ioport_is_cd32pad(tmpp);
+               /* The settings' cycle gadget shows the choice too (its entries
+                * are in the same order as the selections). */
+               if (tmpp >= 0 && tmpp <= 6)
+                  nnset(but_gen_joy1, MUIA_Cycle_Active, tmpp);
 
                inputdevice_updateconfig (&changed_prefs);
             } break;
@@ -3189,12 +4165,7 @@ static ULONG Render_Askminmax(struct IClass *cl, Object *obj, struct MUIP_AskMin
       if (changed_prefs.amiga_use_overlay && (CGXVideoBase || MorphTinyGL_IsAvailable()))
       {
          /* The accelerated presenters scale, so the window stays resizable. */
-         msg->MinMaxInfo->MinWidth  += 160;
-         msg->MinMaxInfo->MinHeight += 120;
-         msg->MinMaxInfo->DefWidth  += p96_width;
-         msg->MinMaxInfo->DefHeight += p96_height;
-         msg->MinMaxInfo->MaxWidth  += MUI_MAXMAX;
-         msg->MinMaxInfo->MaxHeight += MUI_MAXMAX;
+         Render_ScalingLimits(data, msg->MinMaxInfo, 160, 120, p96_width, p96_height);
       }
       else
       {
@@ -3230,12 +4201,10 @@ static ULONG Render_Askminmax(struct IClass *cl, Object *obj, struct MUIP_AskMin
           * construction time; these Min/Max values decide whether MUI actually
           * permits resizing. Non-overlay mode below remains fixed-size.
           */
-         msg->MinMaxInfo->MinWidth  += (native_width  < 160) ? native_width  : 160;
-         msg->MinMaxInfo->MinHeight += (native_height < 120) ? native_height : 120;
-         msg->MinMaxInfo->DefWidth  += native_width;
-         msg->MinMaxInfo->DefHeight += native_height;
-         msg->MinMaxInfo->MaxWidth  += MUI_MAXMAX;
-         msg->MinMaxInfo->MaxHeight += MUI_MAXMAX;
+         Render_ScalingLimits(data, msg->MinMaxInfo,
+                              (native_width  < 160) ? native_width  : 160,
+                              (native_height < 120) ? native_height : 120,
+                              native_width, native_height);
       }
       else
       {
@@ -3298,8 +4267,9 @@ static ULONG Render_Draw(struct IClass *cl, Object *obj, struct MUIP_Draw *msg)
       // While the Picasso96 screen is shown, every redraw except a
       // screenshot shows the RTG frame: a partial one when requested by
       // MorphUAE_P96Present(), the full frame when MUI asks for a redraw.
-      if ((msg->flags & MADF_DRAWOBJECT) && MorphP96_IsActive() &&
-          data->render_state != MUIV_ScreenShoot)
+      if (((msg->flags & MADF_DRAWOBJECT) ||
+           ((msg->flags & MADF_DRAWUPDATE) && data->render_state == MUIV_FlushPicasso)) &&
+          MorphP96_IsActive() && data->render_state != MUIV_ScreenShoot)
       {
          if (data->render_state == MUIV_FlushPicasso && p96_present_pending)
             Render_DrawP96(data, obj, tmp_first_line, tmp_last_line, FALSE);
@@ -3579,6 +4549,14 @@ static ULONG Render_Show(struct IClass *cl, Object *obj, Msg msg)
    {
       data->ScrWidth = data->screen->Width;
       data->ScrHeight = data->screen->Height;
+   }
+
+   /* Back from fullscreen: opened at the area's old size; its limits are
+    * lifted at the next Render_Set. */
+   if (data->RestorePending)
+   {
+      data->RestorePending = FALSE;
+      data->RelaxPending = TRUE;
    }
 
    Render_ResetAccelState();
@@ -4185,6 +5163,15 @@ static int mui_setup_window(void)
                                        MUIA_Rawimage_Data, gfx_fullscreen,
                                     End,
 
+                                    Child, btn_renderer = RawimageObject,
+                                       MUIA_DoubleBuffer, 0,
+                                       MUIA_InnerLeft, 0, MUIA_InnerRight, 0, MUIA_InnerTop, 0, MUIA_InnerBottom, 0,
+                                       MUIA_Frame, MUIV_Frame_Button,
+                                       MUIA_InputMode, MUIV_InputMode_RelVerify,
+                                       MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_RENDERER),
+                                       MUIA_Rawimage_Data, gfx_renderer,
+                                    End,
+
                                     Child, btn_camera = RawimageObject,
                                        MUIA_DoubleBuffer, 0,
                                        MUIA_InnerLeft, 0, MUIA_InnerRight, 0, MUIA_InnerTop, 0, MUIA_InnerBottom, 0,
@@ -4379,12 +5366,12 @@ static int mui_setup_window(void)
                                                     Child, chk_gen_magicmouse = MUICreateCheckbox(FALSE, ID_PRFS_GEN_MAGICMOUSE),
                                                     Child, but_gen_magiccursor = CycleObject, MUIA_Cycle_Entries, cyc_list_magiccursor, MUIA_Disabled, TRUE, MUIA_ObjectID, ID_PRFS_GEN_MAGICCURSOR, MUIA_UserData, ID_PRFS_GEN_MAGICCURSOR, End,
                                                  End,
-                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_BSDSOCKET)),
-                                                 Child, HGroup,
-                                                    Child, chk_gen_bsdsocket = MUICreateCheckbox(FALSE, ID_PRFS_GEN_BSDSOCKET),
-                                                    Child, HSpace(0),
-                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_BSDSOCKET),
-                                                 End,
+//                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_BSDSOCKET)),
+//                                                 Child, HGroup,
+//                                                    Child, chk_gen_bsdsocket = MUICreateCheckbox(FALSE, ID_PRFS_GEN_BSDSOCKET),
+//                                                    Child, HSpace(0),
+//                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_BSDSOCKET),
+//                                                 End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -4428,6 +5415,13 @@ static int mui_setup_window(void)
                                                  // Memory Page...
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_CHIPMEM)), Child, but_ocs_chipmem = CycleObject, MUIA_Cycle_Entries, cyc_ocs_chipmem, MUIA_ObjectID, ID_PRFS_OCS_CHIPMEM, MUIA_UserData, ID_PRFS_OCS_CHIPMEM, End,
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_FASTMEM)), Child, but_ocs_fastmem = CycleObject, MUIA_Cycle_Entries, cyc_ocs_fastmem, MUIA_ObjectID, ID_PRFS_OCS_FASTMEM, MUIA_UserData, ID_PRFS_OCS_FASTMEM,  End,
+                                                 Child, VSpace(0), Child, VSpace(0),
+                                              End,
+                                           End,
+                                           Child, HGroup,
+                                              Child, ColGroup(2),
+                                                 // CPU Page...
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_CPUSPEED)), Child, but_ocs_speed = CycleObject, MUIA_Cycle_Entries, cyc_list_speed, MUIA_ObjectID, ID_PRFS_OCS_SPEED, MUIA_UserData, ID_PRFS_OCS_SPEED, End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -4481,6 +5475,13 @@ static int mui_setup_window(void)
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
+                                           Child, HGroup,
+                                              Child, ColGroup(2),
+                                                 // CPU Page...
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_CPUSPEED)), Child, but_ecs_speed = CycleObject, MUIA_Cycle_Entries, cyc_list_speed, MUIA_ObjectID, ID_PRFS_ECS_SPEED, MUIA_UserData, ID_PRFS_ECS_SPEED, End,
+                                                 Child, VSpace(0), Child, VSpace(0),
+                                              End,
+                                           End,
                                         End,
                                      End,
                                      Child, VGroup,  // AGA Tab
@@ -4520,6 +5521,13 @@ static int mui_setup_window(void)
                                               Child, ColGroup(2),
                                                  // Memory Page...
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_FASTMEM)), Child, but_aga_fastmem = CycleObject, MUIA_Cycle_Entries, cyc_aga_fastmem, MUIA_ObjectID, ID_PRFS_AGA_FASTMEM, MUIA_UserData, ID_PRFS_AGA_FASTMEM, End,
+                                                 Child, VSpace(0), Child, VSpace(0),
+                                              End,
+                                           End,
+                                           Child, HGroup,
+                                              Child, ColGroup(2),
+                                                 // CPU Page...
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_CPUSPEED)), Child, but_aga_speed = CycleObject, MUIA_Cycle_Entries, cyc_list_speed, MUIA_ObjectID, ID_PRFS_AGA_SPEED, MUIA_UserData, ID_PRFS_AGA_SPEED, End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -4580,6 +5588,15 @@ static int mui_setup_window(void)
                                                  // CPU Page...
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_CPU)), Child, but_cus_cpu = CycleObject, MUIA_Cycle_Entries, cyc_cus_cpu, MUIA_ObjectID, ID_PRFS_CUS_CPU, MUIA_UserData, ID_PRFS_CUS_CPU, End,
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_JIT)), Child, but_cus_jit = CycleObject, MUIA_Cycle_Entries, cyc_list_jit, MUIA_ObjectID, ID_PRFS_CUS_JIT, MUIA_UserData, ID_PRFS_CUS_JIT, End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_JITMEM)), Child, but_cus_jitmem = CycleObject, MUIA_Cycle_Entries, cyc_list_jitmem, MUIA_ObjectID, ID_PRFS_CUS_JITMEM, MUIA_UserData, ID_PRFS_CUS_JITMEM, MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_JITMEM), End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_JITFPU)),
+                                                 Child, HGroup,
+                                                    Child, chk_cus_jitfpu = MUICreateCheckbox(TRUE, ID_PRFS_CUS_JITFPU),
+                                                    Child, HSpace(0),
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_JITFPU),
+                                                 End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_PPCCARD)), Child, but_cus_ppccard = CycleObject, MUIA_Cycle_Entries, cyc_cus_ppccard, MUIA_ObjectID, ID_PRFS_CUS_PPCCARD, MUIA_UserData, ID_PRFS_CUS_PPCCARD, MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_PPCCARD), End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_PPCMEM)), Child, but_cus_ppcmem = CycleObject, MUIA_Cycle_Entries, cyc_cus_ppcmem, MUIA_Cycle_Active, 1, MUIA_ObjectID, ID_PRFS_CUS_PPCMEM, MUIA_UserData, ID_PRFS_CUS_PPCMEM, MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_PPCMEM), End,
                                                  Child, VSpace(0), Child, VSpace(0),
                                               End,
                                            End,
@@ -4629,6 +5646,26 @@ static int mui_setup_window(void)
                                                  MUIA_Disabled, TRUE,
                                               End,
                                               Child, VSpace(0), Child, VSpace(0),
+                                           End,
+                                           //
+                                           Child, VGroup,
+                                              // Misc Page...
+                                              Child, ColGroup(2),
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_BSDSOCKET)),
+                                                 Child, HGroup,
+                                                    Child, chk_gen_bsdsocket = MUICreateCheckbox(FALSE, ID_PRFS_GEN_BSDSOCKET),
+                                                    Child, HSpace(0),
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_BSDSOCKET),
+                                                 End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_NATIVECODE)),
+                                                 Child, HGroup,
+                                                    Child, chk_gen_nativecode = MUICreateCheckbox(FALSE, ID_PRFS_GEN_NATIVECODE),
+                                                    Child, HSpace(0),
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_NATIVECODE),
+                                                 End,
+                                              End,
+                                              Child, VSpace(0), Child, VSpace(0),
+                                              //
                                            End,
                                         End,
                                      End,
@@ -4696,6 +5733,7 @@ static int mui_setup_window(void)
    DoMethod(obj_LEDmcc[3], MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Floppy_Hotkey, MUIV_HKTriggerFloppy3);
 
    DoMethod(btn_reset, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Reset_Type, MUIV_Reset_Menu);
+   DoMethod(btn_renderer, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Renderer_Type, MUIV_Renderer_Menu);
 
    DoMethod(btn_ioport0, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_IOPort0, MUIV_IOPorts_Menu);
    DoMethod(btn_ioport1, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_IOPort1, MUIV_IOPorts_Menu);
@@ -4897,7 +5935,7 @@ int graphics_setup (int argc, char **argv)
    if (argc == 0)
       FetchTools(argc, argv);
 
-   Locale_Open("MorphUAE.catalog", 1, 3);
+   Locale_Open("MorphUAE.catalog", 2, 0);
    Populate_Strings();
    morphuae_icon = GetDiskObject("PROGDIR:MorphUAE");
 

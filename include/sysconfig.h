@@ -287,7 +287,7 @@
 #define PACKAGE_NAME "MorphUAE"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "MorphUAE 1.3"
+#define PACKAGE_STRING "MorphUAE 2.0"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "morphuae"
@@ -296,7 +296,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "1.3"
+#define PACKAGE_VERSION "2.0"
 
 /* PPC CPU */
 #define PPC_CPU powerpc
@@ -373,16 +373,16 @@
 /* #undef TM_IN_SYS_TIME */
 
 /* Define to the UAE version */
-#define UAE_VERSION "1.3"
+#define UAE_VERSION "2.0"
 
 /* Define to the UAE major version number */
-#define UAE_VERSION_MAJOR 1
+#define UAE_VERSION_MAJOR 2
 
 /* Define to the UAE minor version number */
 #define UAE_VERSION_MINOR 0
 
 /* Define to the UAE revision number */
-#define UAE_VERSION_REVISION 3
+#define UAE_VERSION_REVISION 0
 
 /* Define to the optional UAE version tag */
 #define UAE_VERSION_TAG ""
@@ -489,3 +489,14 @@
 /* bsdsocket.library emulation on top of the host TCP/IP stack
  * (bsdsocket.c + bsdsocket-morphos.c) */
 #define BSDSOCKET 1
+
+/* uaenative.library, the UAE Native Interface: Amiga programs call native
+ * MorphOS libraries (uaenative.c + uaenative-morphos.c). */
+#define WITH_UAENATIVE 1
+
+/* PowerPC card (CyberStorm PPC, Blizzard PPC) whose PPC code runs on the
+ * host through ppcnative.library (ppcboard.c, docs/ppc-native.md). Needs
+ * uaenative.library. */
+#ifdef WITH_UAENATIVE
+#define WITH_PPCBOARD 1
+#endif

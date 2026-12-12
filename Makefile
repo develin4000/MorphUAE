@@ -1,10 +1,10 @@
 #->=========================================<-
 #->= MorphUAE - MUI'fied E-UAE for MorphOS =<-
 #->=========================================<-
-#->= Version  : 1.3                        =<-
+#->= Version  : 2.0                        =<-
 #->= File     : Makefile                   =<-
 #->= Author   : Stefan Blixth              =<-
-#->= Compiled : 2026-12-02                 =<-
+#->= Compiled : 2026-12-10                 =<-
 #->=========================================<-
 
 #
@@ -12,6 +12,7 @@
 #
 APPNAME		= MorphUAE
 APP_MORPHOS	= $(APPNAME)
+BIN_NAME	= $(APPNAME)
 APP_MORPHOS_DB	= $(APP_MORPHOS)_db
 
 
@@ -60,7 +61,7 @@ LIB_CAPS	= libcaps.a
 OBJ_CPUEMU	= cpuemu_0.o cpuemu_5.o cpuemu_6.o fpp.o softfloat/softfloat.o softfloat/softfloat_fpsp.o compstbl.o compemu_macroblocks_ppc.o compemu_compiler_ppc.o compemu_support.o
 LIB_CPUEMU	= libcpuemu.a
 
-OBJ_MAIN	= main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o blitfunc.o blittable.o cpustbl.o cpudefs.o writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o debug.o ppc_disasm.o identify.o
+OBJ_MAIN	= main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o blitfunc.o blittable.o cpustbl.o cpudefs.o writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o uaenative.o uaenative-morphos.o ppcboard.o debug.o ppc_disasm.o identify.o
 
 
 INCDIR		= ./include
@@ -79,10 +80,10 @@ INCDIR		= ./include
 FLAVOR		?= generic
 ifeq ($(FLAVOR),g5)
 CFLG_CPU	= -D_ARCH_PWR4
-BIN_MORPHOS	= $(APPNAME)-G5
+BIN_MORPHOS	= $(BIN_NAME)-G5
 else
 CFLG_CPU	=
-BIN_MORPHOS	= $(APPNAME)
+BIN_MORPHOS	= $(BIN_NAME)
 endif
 
 CFLG_MOS	= -DHAVE_CONFIG_H -DUSE_SAVESTATE -DPICASSO96_SUPPORTED $(CFLG_CPU) -O2 -noixemul -Wno-unused -Wimplicit-function-declaration
@@ -91,7 +92,8 @@ CFLG_MOS	= -DHAVE_CONFIG_H -DUSE_SAVESTATE -DPICASSO96_SUPPORTED $(CFLG_CPU) -O2
 CPPFLG_MOS	= -D__AMIGADATE__=\"$(shell date "+%d.%m.%y")\"
 LFLG_MOS	= -lz -lm
 
-.PHONY:	clean usage bootrom cpuemu morphos g5 flavor binary
+.PHONY:	clean usage bootrom cpuemu morphos g5 flavor binary \
+	ppcnative ppcnative-clean quarktex quarktex-host quarktex-amiga quarktex-clean
 
 # Running 'make' without arguments shows the usage text
 .DEFAULT_GOAL := usage
@@ -124,19 +126,50 @@ cpuemu: gencpu_host
 usage:
 	@echo ""
 	@echo "  Application - $(APPNAME)"
-	@echo " +-------------------------------------------------------------------+"
-	@echo " | clean       - Deletes all files in the obj & release-directories. |"
-	@echo " | all         - Builds both MorphUAE and MorphUAE-G5.               |"
-	@echo " | bootrom     - Builds filesys_bootrom.c from filesys.asm.          |"
-	@echo " | cpuemu      - Regenerates cpuemu_*.c/cpustbl.c/cputbl.h (gencpu). |"
-	@echo " +-------------------------------------------------------------------+"
-	@echo " | morphos     - Compiles MorphUAE, generic PowerPC (G4, e5500...).  |"
-	@echo " | g5          - Compiles MorphUAE-G5, for G5 CPUs only.             |"
-	@echo " | debug       - Compiles a debug-enabled binary for MorphOS.        |"
-	@echo " +-------------------------------------------------------------------+"
+	@echo " +-----------------------------------------------------------------------+"
+	@echo " | clean           - Deletes all files in the obj & release-directories. |"
+	@echo " | all             - Builds both MorphUAE and MorphUAE-G5.               |"
+	@echo " | bootrom         - Builds filesys_bootrom.c from filesys.asm.          |"
+	@echo " | cpuemu          - Regenerates cpuemu_*.c/cpustbl.c/cputbl.h (gencpu). |"
+	@echo " +-----------------------------------------------------------------------+"
+	@echo " | morphos         - Compiles MorphUAE, generic PowerPC (G4, e5500...).  |"
+	@echo " | g5              - Compiles MorphUAE-G5, for G5 CPUs only.             |"
+	@echo " | debug           - Compiles a debug-enabled binary for MorphOS.        |"
+	@echo " +-----------------------------------------------------------------------+"
+	@echo " | ppcnative       - ppcnative.library + 68k WarpOS/PowerUP libraries.   |"
+	@echo " |                   (ppcnative/Makefile, into ppcnative/build/)         |"
+	@echo " | ppcnative-clean - Cleans the ppcnative build.                         |"
+	@echo " | quarktex        - quarktex-host and quarktex-amiga.                   |"
+	@echo " | quarktex-host   - quarktexng.library (quarktex/build/morphos/).       |"
+	@echo " | quarktex-amiga  - Warp3D, agl, minigl, ogles2 68k libraries           |"
+	@echo " |                   (quarktex/build-local.sh, into build/amiga-local/)  |"
+	@echo " | quarktex-clean  - Cleans both QuarkTex builds.                        |"
+	@echo " +-----------------------------------------------------------------------+"
 	@echo ""
 
 all:	morphos g5
+
+#
+# The other parts of the project have their own makefiles: these targets only
+# hand over to them.
+#
+ppcnative:
+	$(MAKE) -C ppcnative
+
+ppcnative-clean:
+	$(MAKE) -C ppcnative clean
+
+quarktex: quarktex-host quarktex-amiga
+
+quarktex-host:
+	$(MAKE) -C quarktex -f host/morphos/Makefile
+
+quarktex-amiga:
+	cd quarktex && ./build-local.sh
+
+quarktex-clean:
+	$(MAKE) -C quarktex -f host/morphos/Makefile clean
+	rm -rf quarktex/build/amiga-local
 
 clean:
 	@echo "Cleaning up..."
@@ -173,7 +206,7 @@ flavor:
 binary: $(LIB_MACHDEP) $(LIB_THREADDEP) $(LIB_GFXDEP) $(LIB_SOUNDDEP) $(LIB_JOYDEP) $(LIB_GUIDEP) $(LIB_OSDEP) $(LIB_KEYMAP) $(LIB_DMS) $(LIB_CAPS) $(LIB_CPUEMU) $(OBJ_MAIN)
 	@echo ""
 
-	$(CC_MORPHOS) $(CFLG_MOS) -o $(BIN_MORPHOS) main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o libmachdep.a libjoydep.a libsounddep.a libgfxdep.a libguidep.a libkeymap.a libdms.a libcaps.a blitfunc.o blittable.o cpustbl.o cpudefs.o libcpuemu.a writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o debug.o ppc_disasm.o identify.o libthreaddep.a libosdep.a $(LFLG_MOS)
+	$(CC_MORPHOS) $(CFLG_MOS) -o $(BIN_MORPHOS) main.o newcpu.o memory.o events.o custom.o serial.o cia.o blitter.o autoconf.o traps.o ersatz.o keybuf.o expansion.o zfile.o cfgfile.o picasso96.o inputdevice.o gfxutil.o audio.o sinctable.o drawing.o native2amiga.o disk.o crc32.o savestate.o unzip.o uaeexe.o uaelib.o fdi2raw.o hotkeys.o ar.o driveclick.o enforcer.o misc.o missing.o readcpu.o libmachdep.a libjoydep.a libsounddep.a libgfxdep.a libguidep.a libkeymap.a libdms.a libcaps.a blitfunc.o blittable.o cpustbl.o cpudefs.o libcpuemu.a writelog.o filesys.o fsdb.o fsusage.o hardfile.o filesys_unix.o fsdb_unix.o hardfile_unix.o bsdsocket.o bsdsocket-morphos.o scsi-none.o uaenative.o uaenative-morphos.o ppcboard.o debug.o ppc_disasm.o identify.o libthreaddep.a libosdep.a $(LFLG_MOS)
 	$(STRIP_MORPHOS) $(BIN_MORPHOS)
 	@echo "$(BIN_MORPHOS) ($(FLAVOR)) sucessfully built..."
 	@echo ""
@@ -279,6 +312,12 @@ hardfile_unix.o: hardfile_unix.c
 bsdsocket.o: bsdsocket.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 bsdsocket-morphos.o: bsdsocket-morphos.c
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+ppcboard.o: ppcboard.c
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+uaenative.o: uaenative.c
+	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
+uaenative-morphos.o: uaenative-morphos.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@
 scsi-none.o: scsi-none.c
 	$(CC_MORPHOS) -I$(INCDIR) $(CPPFLG_MOS) $(CFLG_MOS) -c $^ -o $@

@@ -171,6 +171,18 @@ extern struct regstruct
     uae_u32 jit_cache_inconsistent;
     uae_u32 regslots[COMP_REGS_ALLOCATED_SLOTS];
 
+    /* JIT direct memory access fallback (see compemu_compiler_ppc.c):
+     * register save area, 68k address of the access and bounce buffers
+     * for reads and writes that hit a non-RAM page at run time. */
+    uae_u32 jit_mem_save[20];
+    uae_u32 jit_mem_addr;
+    uae_u8  jit_mem_bounce_rd[128] __attribute__((aligned(16)));
+    uae_u8  jit_mem_bounce_wr[128] __attribute__((aligned(16)));
+
+    /* JIT FPU support: scratch for moving values between GPRs and FPRs */
+    uae_u32 jit_fp_tmp[4] __attribute__((aligned(16)));
+    uae_u32 jit_fp_stage[24] __attribute__((aligned(16)));	/* JIT FMOVEM: 8 registers converted */
+
 } regs, lastint_regs;
 
 struct blockinfo_t;

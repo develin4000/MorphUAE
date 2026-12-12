@@ -20,6 +20,7 @@
 
 #include <exec/memory.h>
 #include <graphics/gfxbase.h>
+#include <proto/ahi.h>   /* AHIBase is opened by libnix's libauto */
 
 struct MsgPort    *AHImp    = NULL;
 struct AHIRequest *AHIio[2] = {NULL, NULL};
@@ -34,7 +35,13 @@ int bufidx, ahiopen = FALSE;
 int have_sound;
 int clockval;
 int period;
-unsigned long def_frequency = DEFAULT_SOUND_FREQ;
+/* The highest rate init_sound() accepts: the sample period (clock / rate)
+ * must be at least SOUND_MIN_PERIOD colour clocks (about 50.6 kHz on PAL). */
+#define SOUND_MIN_PERIOD 70
+#define SOUND_MAX_SYSTEM_FREQ 48000
+#define SOUND_FALLBACK_FREQ 44100
+
+static unsigned long def_frequency;   /* 0 until AHI has been asked */
 
 int setup_sound (void)
 {
@@ -42,8 +49,46 @@ int setup_sound (void)
     return 1;
 }
 
+/* The mixing frequency of AHI's default mode and frequency, as set in the
+ * AHI settings (AHI_DEFAULT_ID / AHI_DEFAULT_FREQ, which AHI only accepts
+ * in AHI_AllocAudio). Asked once; used for the "System Default" choice in
+ * the settings window, which can come before init_sound(). */
 unsigned long get_soundfreq(void)
 {
+   if (!def_frequency)
+   {
+      ULONG freq = 0;
+
+      if (AHIBase)
+      {
+         struct AHIAudioCtrl *ctrl = AHI_AllocAudio(AHIA_AudioID, AHI_DEFAULT_ID,
+                                                    AHIA_MixFreq, AHI_DEFAULT_FREQ,
+                                                    AHIA_Channels, 1,
+                                                    AHIA_Sounds, 1,
+                                                    TAG_DONE);
+         if (ctrl)
+         {
+            AHI_ControlAudio(ctrl, AHIC_MixFreq_Query, (IPTR)&freq, TAG_DONE);
+            AHI_FreeAudio(ctrl);
+         }
+      }
+
+      if (!freq)
+      {
+         write_log ("Sound: could not ask AHI for its default frequency, using %d Hz\n", SOUND_FALLBACK_FREQ);
+         freq = SOUND_FALLBACK_FREQ;
+      }
+      else if (freq > SOUND_MAX_SYSTEM_FREQ)
+      {
+         /* AHI resamples, so a lower rate for the emulation is fine. */
+         write_log ("Sound: AHI's default frequency is %lu Hz, using %d Hz\n", (unsigned long)freq, SOUND_MAX_SYSTEM_FREQ);
+         freq = SOUND_MAX_SYSTEM_FREQ;
+      }
+      else
+         write_log ("Sound: AHI's default frequency is %lu Hz\n", (unsigned long)freq);
+
+      def_frequency = freq;
+   }
    return def_frequency;
 }
 
@@ -62,9 +107,6 @@ static BOOL open_AHI (void)
             if ((AHIio[1] = malloc (sizeof(struct AHIRequest))))
             {
                memcpy (AHIio[1], AHIio[0], sizeof(struct AHIRequest));
-
-               AHI_GetAudioAttrs(AHI_DEFAULT_ID, NULL, AHIDB_Frequency, (ULONG) &def_frequency, TAG_DONE);
-               //AHI_ControlAudio(AHIio[1], AHIC_MixFreq_Query, (ULONG)&rate, TAG_END);
 
                ahiopen = TRUE;
                return TRUE;
@@ -148,7 +190,7 @@ int init_sound (void)
    /* check freq */
    if (!currprefs.sound_freq)
       currprefs.sound_freq = 22000;
-   if (clockval / currprefs.sound_freq < 80/*124*/ || clockval/currprefs.sound_freq > 65535)
+   if (clockval / currprefs.sound_freq < SOUND_MIN_PERIOD || clockval/currprefs.sound_freq > 65535)
    {
       write_log ("Can't use sound with desired frequency %d Hz\n", currprefs.sound_freq);
       changed_prefs.sound_freq = currprefs.sound_freq = 22000;
@@ -160,8 +202,14 @@ int init_sound (void)
 //      goto fail;
 
    /* calculate buffer size */
-   sndbufsize = rate * currprefs.sound_latency * 2 * (currprefs.sound_stereo ? 2 : 1) / 1000;
-   sndbufsize = (sndbufsize + 1) & ~1;
+   /* Whole sample frames only (4 bytes in stereo, 2 in mono): the mixer
+    * writes a full frame before check_sound_buffers() sees the end, so a
+    * size like 4410 (11025 Hz, 100 ms, stereo) got 2 bytes written past it. */
+   {
+      int frame = currprefs.sound_stereo ? 4 : 2;
+      sndbufsize = rate * currprefs.sound_latency * frame / 1000;
+      sndbufsize = (sndbufsize + frame - 1) / frame * frame;
+   }
 
    /* get the buffers */
    //buffers[0] = (void*) AllocMem (sndbufsize+2,MEMF_PUBLIC | MEMF_CLEAR);

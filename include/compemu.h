@@ -4,13 +4,14 @@
 #endif
 
 /* Margin for one block of compiled code */
-#define BYTES_PER_BLOCK 10240
+#define BYTES_PER_BLOCK 65536 /* worst case code size of one block, checked before compiling */
 
 /**
  * The maximum size we calculate checksums for.
  * Anything larger will be flushed unconditionally
  */
 #define MAX_CHECKSUM_LEN 2048
+#define LONGEST_68K_INST 24 /* Upper bound of a 68020+ instruction length in bytes, for the checksum range */
 
 /* Number of prepared blockinfo for a compiled block */
 #define MAX_HOLD_BI 3  /* One for the current block, and up to two
@@ -44,6 +45,7 @@ typedef struct blockinfo_t
 	cpuop_func* handler;		/* Pointer to the compiled code */
 	cpuop_func* handler_to_use;	/* Pointer to the execution/compilation handler */
 	uae_u8* pc_p;				/* Pointer to the first instruction */
+	uae_u8* min_pcp;			/* Lowest 68k memory address covered by the block (checksum start) */
 
 	uae_u32 len;				/* Block length (in 68k memory) */
 	uae_u32 c1;					/* Code checksum 1 */
@@ -297,6 +299,7 @@ STATIC_INLINE blockinfo* get_blockinfo_addr(void* addr);
 STATIC_INLINE void raise_in_cl_list(blockinfo* bi);
 STATIC_INLINE void add_to_active(blockinfo* bi);
 STATIC_INLINE void add_to_dormant(blockinfo* bi);
+STATIC_INLINE void invalidate_block(blockinfo* bi);
 STATIC_INLINE void add_blockinfo_to_list(blockinfo* list, blockinfo* bi);
 STATIC_INLINE void remove_blockinfo_from_list(blockinfo* bi);
 STATIC_INLINE void compile_return_block(void);
@@ -413,6 +416,30 @@ void comp_ppc_trap(void);
 void comp_ppc_xor(comp_ppc_reg rega, comp_ppc_reg regs, comp_ppc_reg regb, BOOL updateflags);
 void comp_ppc_xori(comp_ppc_reg rega, comp_ppc_reg regs, uae_u16 imm);
 void comp_ppc_xoris(comp_ppc_reg rega, comp_ppc_reg regs, uae_u16 imm);
+void comp_ppc_lfd(int frd, uae_u16 delta, comp_ppc_reg rega);
+void comp_ppc_lfs(int frd, uae_u16 delta, comp_ppc_reg rega);
+void comp_ppc_stfd(int frs, uae_u16 delta, comp_ppc_reg rega);
+void comp_ppc_stfs(int frs, uae_u16 delta, comp_ppc_reg rega);
+void comp_ppc_fadd(int frd, int fra, int frb);
+void comp_ppc_fsub(int frd, int fra, int frb);
+void comp_ppc_fdiv(int frd, int fra, int frb);
+void comp_ppc_fmul(int frd, int fra, int frc);
+void comp_ppc_fmr(int frd, int frb);
+void comp_ppc_fneg(int frd, int frb);
+void comp_ppc_fabs(int frd, int frb);
+void comp_ppc_frsp(int frd, int frb);
+void comp_ppc_fctiw(int frd, int frb);
+void comp_ppc_fcmpu(int crfd, int fra, int frb);
+void comp_ppc_mtfsf(int fm, int frb);
+void comp_ppc_mtfsfi(int crfd, int imm);
+
+/* JIT FPU support (compemu_compiler_ppc.c) */
+int comp_fpu_supported(const cpu_history* h);
+void comp_opcode_FPU(const cpu_history* history, struct comptbl* props) REGPARAM;
+void comp_opcode_FPU_NOP(const cpu_history* history, struct comptbl* props) REGPARAM;
+void comp_opcode_FPU_FBCC(const cpu_history* history, struct comptbl* props) REGPARAM;
+int comp_fpu_nop_allowed(void);
+extern int jit_fpu_enabled;
 
 void* comp_ppc_buffer_top(void);
 void comp_ppc_emit_halfwords(uae_u16 halfword_high, uae_u16 halfword_low);
@@ -447,6 +474,19 @@ void comp_ppc_load_pc(uae_u32 pc_address, uae_u32 location);
 /* Some more function protos */
 extern void flush_icache(int n);
 extern void flush_icache_hard(const char* callsrc);
+
+/* JIT direct memory access fallback (see compemu_support.c) */
+extern uae_u8* jit_mem_slow_stub;
+#define JIT_MEM_SLOW_COMMIT 0x80000000
+#define JIT_MEM_SLOW_PARAM(commit, count, size, first, step) \
+	(((commit) ? JIT_MEM_SLOW_COMMIT : 0) | (((count) & 0x7f) << 24) | (((size) & 0xff) << 16) | \
+	 (((first) & 0xff) << 8) | ((step) & 0xff))
+#define JIT_MEM_SAVE_SLOT_R(n)	(n)		/* r0 = slot 0, r3..r12 = slots 3..12 */
+#define JIT_MEM_SAVE_SLOT_LR	13
+#define JIT_MEM_SAVE_SLOT_CR	14
+#define JIT_MEM_SAVE_SLOT_XER	15
+#define JIT_MEM_SAVE_SLOT_CTR	16
+#define JIT_MEM_BOUNCE_MID	64	/* offsets -64..+63 around the middle of the bounce buffers */
 extern void set_cache_state(int enabled);
 
 void execute_normal(void);

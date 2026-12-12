@@ -23,6 +23,7 @@
 #include "picasso96.h"
 #include "savestate.h"
 #include "zfile.h"
+#include "ppcboard.h"
 
 #define MAX_EXPANSION_BOARDS	8
 
@@ -932,6 +933,45 @@ static void expamem_init_gfxcard (void)
 }
 #endif
 
+#ifdef WITH_PPCBOARD
+/*
+ * The PPC card's autoconfig entry (ppcboard.c): its phase5 identity only,
+ * so that ShowConfig and the like list the card. The card's memory is not
+ * here: it is at the address it has on the host, which autoconfig cannot
+ * give, and a boot-time resident adds it.
+ */
+
+static void expamem_map_ppccard (void)
+{
+    uae_u32 start = ((expamem_hi | (expamem_lo >> 4)) << 16);
+    write_log ("PPC card: autoconfig entry @$%lx\n", start);
+}
+
+static void expamem_init_ppccard (void)
+{
+    int product = ppcboard_card () == PPC_CARD_BLIZZARD ? PPC_PRODUCT_BLIZZARD : PPC_PRODUCT_CYBERSTORM;
+
+    expamem_init_clear ();
+    expamem_write (0x00, Z2_MEM_64KB | zorroII);
+    expamem_write (0x08, 0x00);
+
+    expamem_write (0x04, product);
+
+    expamem_write (0x10, PPC_MANUFACTURER_PHASE5 >> 8);
+    expamem_write (0x14, PPC_MANUFACTURER_PHASE5 & 0xff);
+
+    expamem_write (0x18, 0x00); /* ser.no. Byte 0 */
+    expamem_write (0x1c, 0x00); /* ser.no. Byte 1 */
+    expamem_write (0x20, 0x00); /* ser.no. Byte 2 */
+    expamem_write (0x24, 0x01); /* ser.no. Byte 3 */
+
+    expamem_write (0x28, 0x00); /* Rom-Offset hi */
+    expamem_write (0x2c, 0x00); /* ROM-Offset lo */
+
+    expamem_write (0x40, 0x00); /* Ctrl/Statusreg.*/
+}
+#endif
+
 static size_t fast_filepos, z3_filepos, p96_filepos;
 
 static void allocate_expamem (void)
@@ -1024,6 +1064,9 @@ void expamem_reset (void)
     ecard = 0;
 
     allocate_expamem ();
+#ifdef WITH_PPCBOARD
+    ppcboard_reset ();
+#endif
 
 #ifdef CDTV
     if (cdtv_enabled)
@@ -1042,10 +1085,12 @@ void expamem_reset (void)
 	do_mount = 0;
     }
     /* No need for filesystem stuff if there aren't any mounted, unless the
-     * virtual mouse driver (absolute_mouse=mousehack) or the bsdsocket
-     * emulation needs the boot ROM.  */
+     * virtual mouse driver (absolute_mouse=mousehack), the bsdsocket
+     * emulation or native code (uaenative.library: its libraries signal
+     * Amiga tasks through the boot ROM's interrupt, as the PPC card does)
+     * needs the boot ROM.  */
     if (nr_units (currprefs.mountinfo) == 0 && currprefs.input_tablet == TABLET_OFF
-	&& !currprefs.socket_emu)
+	&& !currprefs.socket_emu && !currprefs.native_code)
 	do_mount = 0;
 
     if (fastmemory != NULL) {
@@ -1060,6 +1105,13 @@ void expamem_reset (void)
     if (gfxmemory != NULL) {
 	card_init[cardno] = expamem_init_gfxcard;
 	card_map[cardno++] = expamem_map_gfxcard;
+    }
+#endif
+
+#ifdef WITH_PPCBOARD
+    if (ppcboard_card ()) {
+	card_init[cardno] = expamem_init_ppccard;
+	card_map[cardno++] = expamem_map_ppccard;
     }
 #endif
 
@@ -1117,6 +1169,9 @@ void expansion_cleanup (void)
     if (filesysory)
 	mapped_free (filesysory);
     filesysory = 0;
+#ifdef WITH_PPCBOARD
+    ppcboard_cleanup ();
+#endif
 
     fastmemory = 0;
     z3fastmem = 0;

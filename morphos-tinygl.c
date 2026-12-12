@@ -56,6 +56,10 @@ struct MorphTinyGLState
    LONG tex_height;
    LONG bm_width;             /* size of the render bitmap           */
    LONG bm_height;
+   /* Its top left area_w x area_h is the render area (what goes to the
+    * window); the rows below it (strip) hold a 3D picture blitted there for
+    * glCopyTexSubImage2D (MorphTinyGL_PictureCopy). */
+   LONG area_w, area_h;
    struct Window *owner_window;
    struct Screen *owner_screen;
    BOOL failed;
@@ -66,6 +70,88 @@ struct MorphTinyGLState
 };
 
 static struct MorphTinyGLState gl;
+
+static BOOL (*compose_wanted)(void);
+static void (*compose_draw)(struct RastPort *rp, LONG left, LONG top, LONG width, LONG height);
+
+void MorphTinyGL_SetCompose(BOOL (*wanted)(void),
+                            void (*draw)(struct RastPort *rp, LONG left, LONG top,
+                                         LONG width, LONG height))
+{
+   compose_wanted = wanted;
+   compose_draw = draw;
+}
+
+/* The picture texture (MorphTinyGL_PictureCopy), its size and whether GL
+ * is set up to draw pictures over the whole area (in pixels, y down). */
+static GLuint picture_texture;
+static LONG picture_w, picture_h;
+static LONG compose_area_w, compose_area_h;
+static BOOL picture_pass;
+
+BOOL MorphTinyGL_PictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, LONG height)
+{
+   GLContext *context = gl.context;
+   GLenum error;
+
+   if (!context || !picture_pass || !bitmap || width < 1 || height < 1 ||
+       width > gl.bm_width || height > gl.bm_height - gl.area_h)
+      return FALSE;
+   while (GLGetError(context) != GL_NO_ERROR)
+      ;
+   if (!picture_texture)
+   {
+      GLGenTextures(context, 1, &picture_texture);
+      GLBindTexture(context, GL_TEXTURE_2D, picture_texture);
+      GLTexParameteri(context, GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      GLTexParameteri(context, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      GLTexParameteri(context, GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      GLTexParameteri(context, GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      picture_w = picture_h = 0;
+   }
+   GLBindTexture(context, GL_TEXTURE_2D, picture_texture);
+   if (picture_w != width || picture_h != height)
+   {
+      GLTexImage2D(context, GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+                   GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+      picture_w = width;
+      picture_h = height;
+   }
+   /* The picture 1:1 into the strip at the bitmap's bottom (GL's y 0),
+    * once GL has drawn what it was given (the strip is cleared with the
+    * rest), then copied into the texture from the framebuffer: TinyGL's
+    * copy keeps the rows top down.  (GLA_EXTERNAL_READBUFFER_BITMAP had no
+    * effect: the copy read the render area, 2026-12-10.) */
+   GLFinish(context);
+   BltBitMap(bitmap, x, y, gl.bitmap, 0, gl.bm_height - height, width, height, 0xC0, 0xFF, NULL);
+   WaitBlit();
+   GLCopyTexSubImage2D(context, GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+   error = GLGetError(context);
+   if (error != GL_NO_ERROR)
+   {
+      write_log("MUIGFX: TinyGL: copying a 3D picture into a texture failed (GL error 0x%lx).\n",
+                (unsigned long)error);
+      return FALSE;
+   }
+   return TRUE;
+}
+
+void MorphTinyGL_PictureRect(float s0, float t0, float s1, float t1,
+                             float x0, float y0, float x1, float y1)
+{
+   GLContext *context = gl.context;
+
+   if (!context || !picture_pass)
+      return;
+   /* Texture rows top down: the picture's top is t 0. */
+   GLBindTexture(context, GL_TEXTURE_2D, picture_texture);
+   GLBegin(context, GL_QUADS);
+   GLTexCoord2f(context, s0, t0); GLVertex2f(context, x0, y0);
+   GLTexCoord2f(context, s1, t0); GLVertex2f(context, x1, y0);
+   GLTexCoord2f(context, s1, t1); GLVertex2f(context, x1, y1);
+   GLTexCoord2f(context, s0, t1); GLVertex2f(context, x0, y1);
+   GLEnd(context);
+}
 
 /* RGB565 -> RGBA8888 (R in the high byte, as stored on big-endian PPC). */
 static ULONG rgb565_lut[65536];
@@ -144,6 +230,8 @@ void MorphTinyGL_Destroy(void)
    {
       if (gl.texture)
          GLDeleteTextures(gl.context, 1, &gl.texture);
+      if (picture_texture)
+         GLDeleteTextures(gl.context, 1, &picture_texture);
       GLADestroyContext(gl.context);
       GLClose(gl.context);
    }
@@ -154,11 +242,15 @@ void MorphTinyGL_Destroy(void)
    gl.context = NULL;
    gl.bitmap = NULL;
    gl.texture = 0;
+   picture_texture = 0;
+   picture_w = picture_h = 0;
    gl.texture_ready = FALSE;
    gl.tex_width = 0;
    gl.tex_height = 0;
    gl.bm_width = 0;
    gl.bm_height = 0;
+   gl.area_w = 0;
+   gl.area_h = 0;
    gl.owner_window = NULL;
    gl.owner_screen = NULL;
 }
@@ -582,6 +674,7 @@ BOOL MorphTinyGL_Present(Object *obj, struct Window *window,
 {
    LONG area_left, area_top, area_width, area_height;
    LONG vp_left, vp_top, vp_width, vp_height;
+   LONG full_width, full_height, strip;
    struct RastPort *rp;
    GLContext *context;
 
@@ -615,13 +708,24 @@ BOOL MorphTinyGL_Present(Object *obj, struct Window *window,
    if (live_resize)
       return TRUE;
 
+   /* The render bitmap: the area, and below it a strip for a 3D picture
+    * (MorphTinyGL_PictureCopy), as large as the emulated frame. */
+   full_width = area_width > width ? area_width : width;
+   full_height = area_height + height;
    if (gl.context &&
        (gl.owner_window != window || gl.owner_screen != window->WScreen ||
-        gl.bm_width != area_width || gl.bm_height != area_height))
+        gl.area_w != area_width || gl.area_h != area_height ||
+        gl.bm_width != full_width || gl.bm_height != full_height))
       MorphTinyGL_Destroy();
 
-   if (!gl.context && !MorphTinyGL_CreateContext(window, area_width, area_height))
-      return FALSE;
+   if (!gl.context)
+   {
+      if (!MorphTinyGL_CreateContext(window, full_width, full_height))
+         return FALSE;
+      gl.area_w = area_width;
+      gl.area_h = area_height;
+   }
+   strip = gl.bm_height - area_height;
 
    if (!MorphTinyGL_ConvertFrame(buffer, pixel_format, width, height, pitch, pixbytes))
       return FALSE;
@@ -663,11 +767,12 @@ BOOL MorphTinyGL_Present(Object *obj, struct Window *window,
    vp_left = (area_width - vp_width) / 2;
    vp_top = (area_height - vp_height) / 2;
 
-   GLViewport(context, 0, 0, area_width, area_height);
+   /* GL's y from the bottom: the area is above the strip. */
+   GLViewport(context, 0, strip, area_width, area_height);
    GLClearColor(context, 0, 0, 0, 1);
    GLClear(context, GL_COLOR_BUFFER_BIT);
 
-   GLViewport(context, vp_left, vp_top, vp_width, vp_height);
+   GLViewport(context, vp_left, strip + vp_top, vp_width, vp_height);
    GLMatrixMode(context, GL_PROJECTION);
    GLLoadIdentity(context);
    GLOrtho(context, 0, 1, 1, 0, -1, 1);
@@ -680,8 +785,38 @@ BOOL MorphTinyGL_Present(Object *obj, struct Window *window,
    GLTexCoord2f(context, 1, 1); GLVertex2f(context, 1, 1);
    GLTexCoord2f(context, 0, 1); GLVertex2f(context, 0, 1);
    GLEnd(context);
+
+   /* The 3D pictures that are drawn with GL (scaled): over the whole area,
+    * in pixels from the top left.  GL's viewport is from the bottom, but
+    * it is centred, so its top is the same. */
+   if (compose_wanted && compose_draw && compose_wanted())
+   {
+      GLViewport(context, 0, strip, area_width, area_height);
+      GLMatrixMode(context, GL_PROJECTION);
+      GLLoadIdentity(context);
+      GLOrtho(context, 0, area_width, area_height, 0, -1, 1);
+      GLMatrixMode(context, GL_MODELVIEW);
+      GLLoadIdentity(context);
+      compose_area_w = area_width;
+      compose_area_h = area_height;
+      picture_pass = TRUE;
+      compose_draw(NULL, vp_left, vp_top, vp_width, vp_height);
+      picture_pass = FALSE;
+   }
    GLFlush(context);
    GLASwapBuffers(context);
+
+   /* The 3D pictures that are blitted (1:1), in video memory once the GPU
+    * has finished the frame. */
+   if (compose_wanted && compose_draw && compose_wanted())
+   {
+      struct RastPort brp;
+
+      GLFinish(context);
+      InitRastPort(&brp);
+      brp.BitMap = gl.bitmap;
+      compose_draw(&brp, vp_left, vp_top, vp_width, vp_height);
+   }
 
    rp = _rp(obj);
    if (!rp)

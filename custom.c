@@ -31,6 +31,7 @@
 #include "custom_private.h"
 #include "newcpu.h"
 #include "cia.h"
+#include "uaenative.h"
 #include "disk.h"
 #include "blitter.h"
 #include "xwin.h"
@@ -2392,6 +2393,41 @@ STATIC_INLINE uae_u16 VPOSR (void)
 	hsyncdelay ();
     return vp;
 }
+#ifdef WITH_UAENATIVE
+/* A chip register as native PPC code sees it (uaenative.c's copy of page
+ * $DF, which engine B maps): what a 68k read gives, without its side
+ * effects (no hsyncdelay, no decide_blitter). Registers that cannot be
+ * read give 0. */
+uae_u16 custom_peek (int reg)
+{
+    unsigned int vp;
+
+    switch (reg & 0x1fe) {
+     case 0x002:
+	return dmacon | (bltstate == BLT_done ? 0 : 0x4000) | (blt_info.blitzero ? 0x2000 : 0);
+     case 0x004:
+	vp = (GETVPOS () >> 8) & 7;
+	if (!(currprefs.chipset_mask & CSMASK_ECS_AGNUS))
+	    vp &= 1;
+	return vp | lof | (currprefs.ntscmode ? 0x1000 : 0)
+	    | ((currprefs.chipset_mask & CSMASK_AGA) ? 0x2300 : 0)
+	    | ((currprefs.chipset_mask & CSMASK_ECS_AGNUS) ? 0x2000 : 0);
+     case 0x006:
+	return ((GETVPOS () & 0xff) << 8) | (GETHPOS () & 0xff);
+     case 0x00A: return JOY0DAT ();
+     case 0x00C: return JOY1DAT ();
+     case 0x010: return adkcon;
+     case 0x012: return POT0DAT ();
+     case 0x014: return POT1DAT ();
+     case 0x016: return POTGOR ();
+     case 0x01C: return intena;
+     case 0x01E: return intreq;
+     case 0x07C: return DENISEID ();
+    }
+    return 0;
+}
+#endif
+
 static void VPOSW (uae_u16 v)
 {
 #if 0
@@ -4394,7 +4430,13 @@ void hsync_handler (void)
 	}
 	vpos = 0;
 	vsync_handler ();
+#ifdef WITH_UAENATIVE
+	uaenative_vsync ();
+#endif
     }
+#ifdef WITH_UAENATIVE
+    uaenative_hsync ();
+#endif
 
     DISK_hsync (maxhpos);
 

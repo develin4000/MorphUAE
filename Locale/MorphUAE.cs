@@ -1,4 +1,4 @@
-## Version $VER: MorphUAE.catalog 1.3 (02.12.2026)
+## Version $VER: MorphUAE.catalog 2.0 (12.12.2026)
 ## Languages english svenska español nederlands dansk suomi français deutsch greek magyar italiano norsk polski português
 ## Codeset english 0
 ## Codeset svenska 0
@@ -16,18 +16,18 @@
 ## Codeset português 0
 ## SimpleCatConfig CharsPerLine 200
 ## Chunk svenska AUTH Stefan Blixth
-## Chunk português AUTH Claude A.I
-## Chunk polski AUTH Claude A.I
-## Chunk norsk AUTH Claude A.I
-## Chunk italiano AUTH Claude A.I
-## Chunk magyar AUTH Claude A.I
-## Chunk greek AUTH Claude A.I
-## Chunk deutsch AUTH Claude A.I
-## Chunk français AUTH Claude A.I
-## Chunk suomi AUTH Claude A.I
-## Chunk dansk AUTH Claude A.I
-## Chunk español AUTH Lizard Gut
 ## Chunk nederlands AUTH Dave Skateman Koelman
+## Chunk español AUTH Lizard Gut
+## Chunk dansk AUTH Claude A.I
+## Chunk suomi AUTH Claude A.I
+## Chunk français AUTH Claude A.I
+## Chunk deutsch AUTH Claude A.I
+## Chunk greek AUTH Claude A.I
+## Chunk magyar AUTH Claude A.I
+## Chunk italiano AUTH Claude A.I
+## Chunk norsk AUTH Claude A.I
+## Chunk polski AUTH Claude A.I
+## Chunk português AUTH Claude A.I
 MSG_APPLICATION_DESCRIPTION (0//)
 MorphUAE - Amiga emulator for MorphOS
 MorphUAE - Amiga-emulator för MorphOS
@@ -2222,4 +2222,293 @@ Emulerer bsdsocket.library oppå MorphOS sin TCP/IP-stakk, slik at nettverksprogr
 tilbakestilling.
 Emuluje bsdsocket.library w oparciu o stos TCP/IP systemu MorphOS, dziêki czemu programy sieciowe na emulowanej Amidze mog± ³±czyæ siê z sieci± bez stosu TCP/IP dla Amigi.\nZmiana dzia³a po resecie.
 Emula a bsdsocket.library sobre a pilha TCP/IP do MorphOS, para que os programas de rede do Amiga emulado possam ligar-se à Internet sem uma pilha TCP/IP de Amiga.\nTem efeito após um reinício.
+;
+MSG_SETTINGS_JITMEM (135//)
+JIT Memory Access :
+JIT-minnesåtkomst :
+Acceso a memoria JIT :
+JIT-geheugentoegang:
+JIT-hukommelsesadgang :
+JIT-muistinkäyttö :
+Accès mémoire JIT :
+JIT-Speicherzugriff :
+Ğñüóâáóç ìíŞìçò JIT :
+JIT memória-hozzáférés :
+Accesso memoria JIT :
+JIT-minnetilgang :
+Dostêp do pamiêci JIT :
+Acesso à memória JIT :
+;
+MSG_CYC_JITMEM_0 (136//)
+Safe
+Säker
+Seguro
+Veilig
+Sikker
+Turvallinen
+Sûr
+Sicher
+ÁóöáëŞò
+Biztonságos
+Sicuro
+Sikker
+Bezpieczny
+Seguro
+;
+MSG_CYC_JITMEM_1 (137//)
+Fast
+Snabb
+Rápido
+Snel
+Hurtig
+Nopea
+Rapide
+Schnell
+ÃñŞãïñç
+Gyors
+Veloce
+Rask
+Szybki
+Rápido
+;
+MSG_CYC_JITMEM_2 (138//)
+Fastest
+Snabbast
+Muy rápido
+Snelst
+Hurtigst
+Nopein
+Très rapide
+Am schnellsten
+Ôá÷ıôáôç
+Leggyorsabb
+Velocissimo
+Raskest
+Najszybszy
+Mais rápido
+;
+MSG_SHORTHELP_JITMEM (139//)
+How the JIT accesses emulated memory.\nSafe: via the emulator, most compatible.\nFast: programs use RAM directly, Kickstart stays safe.\nFastest: all code uses RAM directly.
+Hur JIT kommer åt det emulerade minnet.\nSäker: via emulatorn, mest kompatibel.\nSnabb: program använder RAM direkt, Kickstart förblir säker.\nSnabbast: all kod använder RAM direkt.
+Cómo accede el JIT a la memoria emulada.\nSeguro: a través del emulador, más compatible.\nRápido: los programas usan la RAM directamente, Kickstart sigue seguro.\nMuy rápido: todo el código usa \
+la RAM directamente.
+Hoe de JIT het geëmuleerde geheugen benadert.\nVeilig: via de emulator, meest compatibel.\nSnel: programma's gebruiken RAM direct, Kickstart blijft veilig.\nSnelst: alle code gebruikt RAM direct.
+Hvordan JIT tilgår den emulerede hukommelse.\nSikker: via emulatoren, mest kompatibel.\nHurtig: programmer bruger RAM direkte, Kickstart forbliver sikker.\nHurtigst: al kode bruger RAM direkte.
+Miten JIT käyttää emuloitua muistia.\nTurvallinen: emulaattorin kautta, yhteensopivin.\nNopea: ohjelmat käyttävät RAM-muistia suoraan, Kickstart pysyy turvallisena.\nNopein: kaikki koodi käyttää \
+RAM-muistia suoraan.
+Comment le JIT accède à la mémoire émulée.\nSûr : via l'émulateur, le plus compatible.\nRapide : les programmes utilisent la RAM directement, le Kickstart reste sûr.\nTrès rapide : tout le code \
+utilise la RAM directement.
+Wie der JIT auf den emulierten Speicher zugreift.\nSicher: über den Emulator, am kompatibelsten.\nSchnell: Programme nutzen das RAM direkt, Kickstart bleibt sicher.\nAm schnellsten: der gesamte \
+Code nutzt das RAM direkt.
+Ğşò ï JIT ğñïóğåëáıíåé ôçí åîïìïéùìİíç ìíŞìç.\nÁóöáëŞò: ìİóù ôïõ åîïìïéùôŞ, ìİãéóôç óõìâáôüôçôá.\nÃñŞãïñç: ôá ğñïãñÜììáôá ÷ñçóéìïğïéïıí ôç RAM áğåõèåßáò, ôï Kickstart ìİíåé áóöáëİò.\nÔá÷ıôáôç: \
+üëïò ï êşäéêáò ÷ñçóéìïğïéåß ôç RAM áğåõèåßáò.
+Hogyan éri el a JIT az emulált memóriát.\nBiztonságos: az emulátoron keresztül, legjobb kompatibilitás.\nGyors: a programok közvetlenül használják a RAM-ot, a Kickstart biztonságos \
+marad.\nLeggyorsabb: minden kód közvetlenül használja a RAM-ot.
+Come il JIT accede alla memoria emulata.\nSicuro: tramite l'emulatore, massima compatibilità.\nVeloce: i programmi usano la RAM direttamente, il Kickstart resta sicuro.\nVelocissimo: tutto il \
+codice usa la RAM direttamente.
+Hvordan JIT får tilgang til det emulerte minnet.\nSikker: via emulatoren, mest kompatibel.\nRask: programmer bruker RAM direkte, Kickstart forblir sikker.\nRaskest: all kode bruker RAM direkte.
+Sposób dostêpu JIT do emulowanej pamiêci.\nBezpieczny: przez emulator, najlepsza zgodno¶æ.\nSzybki: programy u¿ywaj± RAM bezpo¶rednio, Kickstart pozostaje bezpieczny.\nNajszybszy: ca³y kod u¿ywa \
+RAM bezpo¶rednio.
+Como o JIT acede à memória emulada.\nSeguro: através do emulador, mais compatível.\nRápido: os programas usam a RAM diretamente, o Kickstart continua seguro.\nMais rápido: todo o código usa a \
+RAM diretamente.
+;
+MSG_SETTINGS_JITFPU (140//)
+JIT FPU :
+JIT FPU :
+FPU en JIT :
+JIT FPU:
+JIT FPU :
+JIT FPU :
+FPU dans le JIT :
+JIT-FPU :
+JIT FPU :
+JIT FPU :
+FPU nel JIT :
+JIT FPU :
+FPU w JIT :
+FPU no JIT :
+;
+MSG_SHORTHELP_JITFPU (141//)
+Compiles FPU (floating point) instructions in the JIT for more speed.\nTurn it off if a program calculates wrong or crashes with the JIT, the FPU instructions then run in the \
+interpreter.\nNeeds a 68020+FPU or 68040 CPU.
+Kompilerar FPU-instruktioner (flyttal) i JIT för högre hastighet.\nSlå av om ett program räknar fel eller kraschar med JIT, då körs FPU-instruktionerna i tolken.\nKräver en 68020+FPU- eller \
+68040-processor.
+Compila las instrucciones FPU (coma flotante) en el JIT para más velocidad.\nDesactívelo si un programa calcula mal o se cuelga con el JIT, las instrucciones FPU se ejecutan entonces en el \
+intérprete.\nRequiere una CPU 68020+FPU o 68040.
+Compileert FPU-instructies (drijvende komma) in de JIT voor meer snelheid.\nZet het uit als een programma verkeerd rekent of crasht met de JIT, de FPU-instructies draaien dan in de \
+interpreter.\nVereist een 68020+FPU- of 68040-CPU.
+Kompilerer FPU-instruktioner (flydende komma) i JIT for højere hastighed.\nSlå det fra, hvis et program regner forkert eller går ned med JIT, så kører FPU-instruktionerne i \
+fortolkeren.\nKræver en 68020+FPU- eller 68040-CPU.
+Kääntää FPU-käskyt (liukuluku) JIT:ssä nopeuden lisäämiseksi.\nPoista käytöstä, jos ohjelma laskee väärin tai kaatuu JIT:n kanssa, jolloin FPU-käskyt ajetaan tulkissa.\nVaatii 68020+FPU- \
+tai 68040-suorittimen.
+Compile les instructions FPU (virgule flottante) dans le JIT pour plus de vitesse.\nDésactivez-le si un programme calcule mal ou plante avec le JIT, les instructions FPU sont alors \
+exécutées par l'interpréteur.\nNécessite un processeur 68020+FPU ou 68040.
+Übersetzt FPU-Befehle (Gleitkomma) im JIT für mehr Geschwindigkeit.\nAusschalten, wenn ein Programm mit dem JIT falsch rechnet oder abstürzt, die FPU-Befehle laufen dann im \
+Interpreter.\nBenötigt eine 68020+FPU- oder 68040-CPU.
+Ìåôáãëùôôßæåé ôéò åíôïëİò FPU (êéíçôŞò õğïäéáóôïëŞò) óôï JIT ãéá ìåãáëıôåñç ôá÷ıôçôá.\nÁğåíåñãïğïéŞóôå ôï áí İíá ğñüãñáììá õğïëïãßæåé ëÜèïò Ş êñáóÜñåé ìå ôï JIT, ïé åíôïëİò FPU åêôåëïıíôáé \
+ôüôå óôïí äéåñìçíåõôŞ.\nÁğáéôåß CPU 68020+FPU Ş 68040.
+A JIT lefordítja az FPU (lebegõpontos) utasításokat a nagyobb sebességért.\nKapcsolja ki, ha egy program a JIT-tel rosszul számol vagy lefagy, ekkor az FPU utasításokat az értelmezõ \
+futtatja.\n68020+FPU vagy 68040 CPU szükséges.
+Compila le istruzioni FPU (virgola mobile) nel JIT per una maggiore velocità.\nDisattivalo se un programma calcola male o si blocca con il JIT, le istruzioni FPU vengono allora eseguite \
+dall'interprete.\nRichiede una CPU 68020+FPU o 68040.
+Kompilerer FPU-instruksjoner (flyttall) i JIT for høyere hastighet.\nSlå det av hvis et program regner feil eller krasjer med JIT, da kjøres FPU-instruksjonene i tolkeren.\nKrever en \
+68020+FPU- eller 68040-prosessor.
+Kompiluje instrukcje FPU (zmiennoprzecinkowe) w JIT dla wiêkszej szybko¶ci.\nWy³±cz, je¶li program z JIT liczy b³êdnie lub siê zawiesza, instrukcje FPU s± wtedy wykonywane przez \
+interpreter.\nWymaga procesora 68020+FPU lub 68040.
+Compila as instruções FPU (vírgula flutuante) no JIT para mais velocidade.\nDesative-o se um programa calcular mal ou falhar com o JIT, as instruções FPU são então executadas pelo \
+interpretador.\nRequer um CPU 68020+FPU ou 68040.
+;
+MSG_CYC_CD32PAD (142//)
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+CD32 Joypad
+;
+MSG_SETTINGS_NATIVECODE (143//)
+Native code (uaenative) :
+Nativ kod (uaenative) :
+Código nativo (uaenative) :
+Native code (uaenative) :
+Native kode (uaenative) :
+Natiivikoodi (uaenative) :
+Code natif (uaenative) :
+Nativer Code (uaenative) :
+ÅããåíŞò êşäéêáò (uaenative) :
+Natív kód (uaenative) :
+Codice nativo (uaenative) :
+Native kode (uaenative) :
+Kod natywny (uaenative) :
+Código nativo (uaenative) :
+;
+MSG_SHORTHELP_NATIVECODE (144//)
+Creates uaenative.library, so Amiga programs can call native MorphOS libraries.\nOnly switch it on for software you trust: native code runs unprotected.\nTakes effect after a reset.
+Skapar uaenative.library, så att Amiga-program kan anropa inbyggda MorphOS-bibliotek.\nSlå bara på det för program du litar på: inbyggd kod körs utan skydd.\nTräder i kraft efter en \
+återställning.
+Crea uaenative.library, para que los programas de Amiga puedan llamar a bibliotecas nativas de MorphOS.\nActívelo solo para software de confianza: el código nativo se ejecuta sin \
+protección.\nSe aplica tras un reset.
+Maakt uaenative.library aan, zodat Amiga-programma's native MorphOS-bibliotheken kunnen aanroepen.\nSchakel dit alleen in voor software die u vertrouwt: native code draait \
+onbeschermd.\nWordt van kracht na een reset.
+Opretter uaenative.library, så Amiga-programmer kan kalde native MorphOS-biblioteker.\nSlå det kun til for software, du stoler på: native kode kører ubeskyttet.\nTræder i kraft efter en \
+nulstilling.
+Luo uaenative.library-kirjaston, jotta Amiga-ohjelmat voivat kutsua MorphOSin natiiveja kirjastoja.\nKytke päälle vain luotettaville ohjelmille: natiivikoodi ajetaan suojaamattomana.\nTulee \
+voimaan uudelleenkäynnistyksen jälkeen.
+Crée uaenative.library, pour que les programmes Amiga puissent appeler des bibliothèques MorphOS natives.\nNe l'activez que pour des logiciels de confiance : le code natif s'exécute sans \
+protection.\nPrend effet après une réinitialisation.
+Erzeugt uaenative.library, damit Amiga-Programme native MorphOS-Bibliotheken aufrufen können.\nNur für vertrauenswürdige Software einschalten: nativer Code läuft ungeschützt.\nWird nach \
+einem Reset wirksam.
+Äçìéïõñãåß ôç uaenative.library, şóôå ôá ğñïãñÜììáôá Amiga íá êáëïıí åããåíåßò âéâëéïèŞêåò ôïõ MorphOS.\nÅíåñãïğïéŞóôå ôï ìüíï ãéá ëïãéóìéêü ğïõ åìğéóôåıåóôå: ï åããåíŞò êşäéêáò åêôåëåßôáé \
+÷ùñßò ğñïóôáóßá.\nÉó÷ıåé ìåôÜ áğü åğáíåêêßíçóç.
+Létrehozza a uaenative.library-t, így az Amiga-programok natív MorphOS-könyvtárakat hívhatnak.\nCsak megbízható szoftverhez kapcsolja be: a natív kód védelem nélkül fut.\nÚjraindítás után \
+lép életbe.
+Crea uaenative.library, così i programmi Amiga possono chiamare librerie native di MorphOS.\nAttivalo solo per software di cui ti fidi: il codice nativo gira senza protezione.\nHa effetto \
+dopo un reset.
+Oppretter uaenative.library, slik at Amiga-programmer kan kalle native MorphOS-biblioteker.\nSlå det bare på for programvare du stoler på: native kode kjører ubeskyttet.\nTrer i kraft etter \
+en tilbakestilling.
+Tworzy uaenative.library, aby programy Amigi mog³y wywo³ywaæ natywne biblioteki MorphOS.\nW³±cz tylko dla zaufanego oprogramowania: kod natywny dzia³a bez ochrony.\nDzia³a po resecie.
+Cria a uaenative.library, para que os programas Amiga possam chamar bibliotecas nativas do MorphOS.\nAtive-o apenas para software de confiança: o código nativo corre sem proteção.\nTem \
+efeito após um reset.
+;
+MSG_SETTINGS_PPCCARD (145//)
+PPC card :
+PPC-kort :
+Tarjeta PPC :
+PPC-kaart :
+PPC-kort :
+PPC-kortti :
+Carte PPC :
+PPC-Karte :
+ÊÜñôá PPC :
+PPC-kártya :
+Scheda PPC :
+PPC-kort :
+Karta PPC :
+Placa PPC :
+;
+MSG_SHORTHELP_PPCCARD (146//)
+Emulates a phase5 CyberStorm PPC or Blizzard PPC card for WarpOS and PowerUP programs. Their PowerPC code runs on this computer's own CPU.\nNeeds "Native code (uaenative)" (General tab, \
+Misc), a 68040 or 68060, and ppcnative.library in MorphUAE's Libs drawer.\nTakes effect after a reset.
+Emulerar ett phase5 CyberStorm PPC- eller Blizzard PPC-kort för WarpOS- och PowerUP-program. Deras PowerPC-kod körs på den här datorns egen processor.\nKräver "Nativ kod (uaenative)" \
+(fliken General, Övrigt), en 68040 eller 68060 och ppcnative.library i MorphUAE:s Libs-låda.\nTräder i kraft efter en återställning.
+Emula una tarjeta phase5 CyberStorm PPC o Blizzard PPC para programas WarpOS y PowerUP. Su código PowerPC se ejecuta en la propia CPU de este ordenador.\nRequiere "Código nativo \
+(uaenative)" (pestaña General, Misc), un 68040 o 68060 y ppcnative.library en el cajón Libs de MorphUAE.\nSe aplica tras un reset.
+Emuleert een phase5 CyberStorm PPC- of Blizzard PPC-kaart voor WarpOS- en PowerUP-programma's. Hun PowerPC-code draait op de eigen processor van deze computer.\nVereist "Native code \
+(uaenative)" (tabblad General, Diversen), een 68040 of 68060 en ppcnative.library in de Libs-lade van MorphUAE.\nWordt van kracht na een reset.
+Emulerer et phase5 CyberStorm PPC- eller Blizzard PPC-kort til WarpOS- og PowerUP-programmer. Deres PowerPC-kode kører på denne computers egen processor.\nKræver "Native kode (uaenative)" \
+(fanen General, Misc), en 68040 eller 68060 og ppcnative.library i MorphUAE's Libs-skuffe.\nTræder i kraft efter en nulstilling.
+Emuloi phase5 CyberStorm PPC- tai Blizzard PPC -korttia WarpOS- ja PowerUP-ohjelmille. Niiden PowerPC-koodi ajetaan tämän tietokoneen omalla suorittimella.\nVaatii "Natiivikoodi \
+(uaenative)" (General-välilehti, Misc), 68040- tai 68060-suorittimen ja ppcnative.libraryn MorphUAE:n Libs-laatikossa.\nTulee voimaan uudelleenkäynnistyksen jälkeen.
+Émule une carte phase5 CyberStorm PPC ou Blizzard PPC pour les programmes WarpOS et PowerUP. Leur code PowerPC s'exécute sur le processeur de cet ordinateur.\nNécessite "Code natif \
+(uaenative)" (onglet General, Misc), un 68040 ou 68060 et ppcnative.library dans le tiroir Libs de MorphUAE.\nPrend effet après une réinitialisation.
+Emuliert eine phase5 CyberStorm-PPC- oder Blizzard-PPC-Karte für WarpOS- und PowerUP-Programme. Deren PowerPC-Code läuft auf dem eigenen Prozessor dieses Computers.\nBenötigt "Nativer Code \
+(uaenative)" (Reiter General, Misc), einen 68040 oder 68060 und ppcnative.library in MorphUAEs Libs-Schublade.\nWird nach einem Reset wirksam.
+Åîïìïéşíåé ìéá êÜñôá phase5 CyberStorm PPC Ş Blizzard PPC ãéá ğñïãñÜììáôá WarpOS êáé PowerUP. Ï êşäéêáò PowerPC ôïõò åêôåëåßôáé óôïí åğåîåñãáóôŞ áõôïı ôïõ õğïëïãéóôŞ.\nÁğáéôåß "ÅããåíŞò \
+êşäéêáò (uaenative)" (êáñôİëá General, Misc), 68040 Ş 68060 êáé ôçí ppcnative.library óôï óõñôÜñé Libs ôïõ MorphUAE.\nÉó÷ıåé ìåôÜ áğü åğáíåêêßíçóç.
+Egy phase5 CyberStorm PPC vagy Blizzard PPC kártyát emulál WarpOS és PowerUP programokhoz. PowerPC kódjuk a számítógép saját processzorán fut.\nSzükséges hozzá a "Natív kód (uaenative)" \
+(General fül, Misc), egy 68040 vagy 68060 és a ppcnative.library a MorphUAE Libs fiókjában.\nÚjraindítás után lép életbe.
+Emula una scheda phase5 CyberStorm PPC o Blizzard PPC per i programmi WarpOS e PowerUP. Il loro codice PowerPC gira sul processore di questo computer.\nRichiede "Codice nativo (uaenative)" \
+(scheda General, Misc), un 68040 o 68060 e ppcnative.library nel cassetto Libs di MorphUAE.\nHa effetto dopo un reset.
+Emulerer et phase5 CyberStorm PPC- eller Blizzard PPC-kort for WarpOS- og PowerUP-programmer. PowerPC-koden deres kjører på denne datamaskinens egen prosessor.\nKrever "Native kode \
+(uaenative)" (fanen General, Misc), en 68040 eller 68060 og ppcnative.library i MorphUAEs Libs-skuff.\nTrer i kraft etter en tilbakestilling.
+Emuluje kartê phase5 CyberStorm PPC lub Blizzard PPC dla programów WarpOS i PowerUP. Ich kod PowerPC dzia³a na w³asnym procesorze tego komputera.\nWymaga "Kod natywny (uaenative)" (zak³adka \
+General, Misc), procesora 68040 lub 68060 oraz ppcnative.library w szufladzie Libs MorphUAE.\nDzia³a po resecie.
+Emula uma placa phase5 CyberStorm PPC ou Blizzard PPC para programas WarpOS e PowerUP. O seu código PowerPC corre no próprio processador deste computador.\nRequer "Código nativo \
+(uaenative)" (separador General, Misc), um 68040 ou 68060 e a ppcnative.library na gaveta Libs do MorphUAE.\nTem efeito após um reset.
+;
+MSG_SETTINGS_PPCMEM (147//)
+PPC memory :
+PPC-minne :
+Memoria PPC :
+PPC-geheugen :
+PPC-hukommelse :
+PPC-muisti :
+Mémoire PPC :
+PPC-Speicher :
+ÌíŞìç PPC :
+PPC-memória :
+Memoria PPC :
+PPC-minne :
+Pamiêæ PPC :
+Memória PPC :
+;
+MSG_SHORTHELP_PPCMEM (148//)
+Memory on the PPC card, which programs use first. The CyberStorm PPC takes up to 128 Mb, the Blizzard PPC up to 256 Mb.\nTakes effect after a reset.
+Minne på PPC-kortet, som programmen använder först. CyberStorm PPC tar upp till 128 Mb, Blizzard PPC upp till 256 Mb.\nTräder i kraft efter en återställning.
+Memoria de la tarjeta PPC, que los programas usan primero. La CyberStorm PPC admite hasta 128 Mb, la Blizzard PPC hasta 256 Mb.\nSe aplica tras un reset.
+Geheugen op de PPC-kaart, dat programma's als eerste gebruiken. De CyberStorm PPC neemt tot 128 Mb, de Blizzard PPC tot 256 Mb.\nWordt van kracht na een reset.
+Hukommelse på PPC-kortet, som programmerne bruger først. CyberStorm PPC tager op til 128 Mb, Blizzard PPC op til 256 Mb.\nTræder i kraft efter en nulstilling.
+PPC-kortin muisti, jota ohjelmat käyttävät ensin. CyberStorm PPC ottaa enintään 128 Mt, Blizzard PPC enintään 256 Mt.\nTulee voimaan uudelleenkäynnistyksen jälkeen.
+Mémoire de la carte PPC, que les programmes utilisent en premier. La CyberStorm PPC accepte jusqu'à 128 Mo, la Blizzard PPC jusqu'à 256 Mo.\nPrend effet après une réinitialisation.
+Speicher auf der PPC-Karte, den Programme zuerst nutzen. Die CyberStorm PPC nimmt bis zu 128 MB, die Blizzard PPC bis zu 256 MB.\nWird nach einem Reset wirksam.
+ÌíŞìç ôçò êÜñôáò PPC, ôçí ïğïßá ôá ğñïãñÜììáôá ÷ñçóéìïğïéïıí ğñşôá. Ç CyberStorm PPC äİ÷åôáé İùò 128 MB, ç Blizzard PPC İùò 256 MB.\nÉó÷ıåé ìåôÜ áğü åğáíåêêßíçóç.
+A PPC-kártya memóriája, amelyet a programok elsõként használnak. A CyberStorm PPC legfeljebb 128 MB-ot, a Blizzard PPC legfeljebb 256 MB-ot fogad.\nÚjraindítás után lép életbe.
+Memoria della scheda PPC, che i programmi usano per prima. La CyberStorm PPC accetta fino a 128 Mb, la Blizzard PPC fino a 256 Mb.\nHa effetto dopo un reset.
+Minne på PPC-kortet, som programmene bruker først. CyberStorm PPC tar opptil 128 Mb, Blizzard PPC opptil 256 Mb.\nTrer i kraft etter en tilbakestilling.
+Pamiêæ na karcie PPC, której programy u¿ywaj± najpierw. CyberStorm PPC przyjmuje do 128 MB, Blizzard PPC do 256 MB.\nDzia³a po resecie.
+Memória da placa PPC, que os programas usam primeiro. A CyberStorm PPC aceita até 128 Mb, a Blizzard PPC até 256 Mb.\nTem efeito após um reset.
+;
+MSG_SHORTHELP_RENDERER (149//)
+Changes the renderer right away: WritePixelArray, Overlay or TinyGL.\nThe choice is kept for this session; Save in the settings keeps it for good.
+Byter renderare direkt: WritePixelArray, Overlay eller TinyGL.\nValet gäller under den här sessionen; Spara i inställningarna behåller det permanent.
+Cambia el renderizador al instante: WritePixelArray, Overlay o TinyGL.\nLa elección se mantiene durante esta sesión; Guardar en la configuración la conserva para siempre.
+Wisselt direct van renderer: WritePixelArray, Overlay of TinyGL.\nDe keuze blijft gelden voor deze sessie; Opslaan in de instellingen bewaart hem blijvend.
+Skifter renderer med det samme: WritePixelArray, Overlay eller TinyGL.\nValget gælder for denne session; Gem i indstillingerne beholder det permanent.
+Vaihtaa renderöijän heti: WritePixelArray, Overlay tai TinyGL.\nValinta säilyy tämän istunnon ajan; Tallenna asetuksissa säilyttää sen pysyvästi.
+Change le moteur de rendu immédiatement : WritePixelArray, Overlay ou TinyGL.\nLe choix est conservé pour cette session ; Enregistrer dans les réglages le garde définitivement.
+Wechselt den Renderer sofort: WritePixelArray, Overlay oder TinyGL.\nDie Wahl gilt für diese Sitzung; Speichern in den Einstellungen behält sie dauerhaft.
+ÁëëÜæåé áìİóùò ôç ìİèïäï áğüäïóçò: WritePixelArray, Overlay Ş TinyGL.\nÇ åğéëïãŞ éó÷ıåé ãéá áõôŞ ôç óõíåäñßá· ç ÁğïèŞêåõóç óôéò ñõèìßóåéò ôç äéáôçñåß ìüíéìá.
+Azonnal átváltja a megjelenítõt: WritePixelArray, Overlay vagy TinyGL.\nA választás erre a munkamenetre érvényes; a beállítások Mentése véglegesen megtartja.
+Cambia subito il renderer: WritePixelArray, Overlay o TinyGL.\nLa scelta vale per questa sessione; Salva nelle impostazioni la mantiene in modo permanente.
+Bytter renderer med en gang: WritePixelArray, Overlay eller TinyGL.\nValget gjelder for denne økten; Lagre i innstillingene beholder det permanent.
+Natychmiast zmienia renderer: WritePixelArray, Overlay lub TinyGL.\nWybór obowi±zuje w tej sesji; Zapisz w ustawieniach zachowuje go na sta³e.
+Muda o renderizador de imediato: WritePixelArray, Overlay ou TinyGL.\nA escolha mantém-se nesta sessão; Gravar nas definições guarda-a de forma permanente.
 ;

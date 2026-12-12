@@ -119,12 +119,32 @@ extern uae_u8 *baseaddr[MEMORY_BANKS];
 #define get_mem_bank(addr) (*mem_banks[bankindex(addr)])
 
 
+/* baseaddr[] is only used by the JIT for direct memory access. Banks without
+ * real memory behind them (custom chips, CIAs, unmapped space...) point into
+ * jit_sink_mem, a 64 KB scratch buffer: if the JIT wrongly compiled a direct
+ * access for such an address, the access lands in the buffer instead of
+ * corrupting host memory. */
+#define JIT_SINK_SIZE (65536 + 16)
+extern uae_u8 jit_sink_mem[JIT_SINK_SIZE];
+
+/* JIT direct data access tables, one entry per 64 KB page.
+ * jit_direct_read[] / jit_direct_write[] hold (host address - 68k address)
+ * for pages where the JIT may read / write the memory directly, or
+ * JIT_DIRECT_NONE for every other page (custom chips, CIAs, RTG memory,
+ * ROM for writes...). The compiled code checks the entry at run time and
+ * calls the memory bank handler when it is JIT_DIRECT_NONE. */
+#define JIT_DIRECT_NONE ((uae_u8 *) 1)
+extern uae_u8 *jit_direct_read[MEMORY_BANKS];
+extern uae_u8 *jit_direct_write[MEMORY_BANKS];
+extern void jit_direct_set_bank (int bankidx, addrbank *b, uae_u32 realstart);
+
 # define put_mem_bank(addr, b, realstart) do { \
     (mem_banks[bankindex(addr)] = (b)); \
     if ((b)->baseaddr) \
 	baseaddr[bankindex(addr)] = (b)->baseaddr - (realstart); \
     else \
-	baseaddr[bankindex(addr)] = (uae_u8*)(((long)b)+1); \
+	baseaddr[bankindex(addr)] = jit_sink_mem - ((uae_uintptr)bankindex(addr) << 16); \
+    jit_direct_set_bank (bankindex(addr), (b), (realstart)); \
 } while (0)
 
 

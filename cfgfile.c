@@ -71,6 +71,8 @@ static const struct cfg_lines opttable[] =
     {"a3000mem_size", "Size in megabytes of A3000 memory" },
     {"gfxcard_size", "Size in megabytes of Picasso96 graphics-card memory" },
     {"z3mem_size", "Size in megabytes of Zorro-III expansion memory" },
+    {"ppc_card", "PowerPC card: none, cyberstorm or blizzard (needs native_code)" },
+    {"ppc_mem_size", "Size in megabytes of the PowerPC card's memory" },
     {"gfx_test_speed", "Test graphics speed?" },
     {"gfx_framerate", "Print every nth frame" },
     {"gfx_width", "Screen width" },
@@ -137,6 +139,8 @@ static const char *cpumode[] = {
 static const char *colormode1[] = { "8bit", "15bit", "16bit", "8bit_dither", "4bit_dither", "32bit", 0 };
 static const char *colormode2[] = { "8", "15", "16", "8d", "4d", "32", 0 };
 static const char *soundmode1[] = { "none", "interrupts", "normal", "exact", 0 };
+/* PPC_CARD_* */
+static const char *ppccard[] = { "none", "cyberstorm", "blizzard", 0 };
 static const char *soundmode2[] = { "none", "interrupts", "good", "best", 0 };
 static const char *centermode1[] = { "none", "simple", "smart", 0 };
 static const char *centermode2[] = { "false", "true", "smart", 0 };
@@ -417,6 +421,7 @@ void save_options (FILE *f, const struct uae_prefs *p, int type)
     cfgfile_write (f, "comp_trustlong=%s\n", compmode[p->comptrustlong]);
     cfgfile_write (f, "comp_optimize=%s\n", p->compoptim ? "true" : "false");
     cfgfile_write (f, "comp_constjump=%s\n", p->comp_constjump ? "true" : "false");
+    cfgfile_write (f, "comp_fpu=%s\n", p->comp_fpu ? "true" : "false");
 #ifdef JIT_DEBUG
     cfgfile_write (f, "comp_log=%s\n", p->complog ? "true" : "false");
     cfgfile_write (f, "comp_log_compiled=%s\n", p->complogcompiled ? "true" : "false");
@@ -441,9 +446,14 @@ void save_options (FILE *f, const struct uae_prefs *p, int type)
 	    sprintf (tmp2, "none");
 	sprintf (tmp1, "joyport%d=%s\n", i, tmp2);
 	cfgfile_write (f, tmp1);
+	cfgfile_write (f, "joyport%d_cd32pad=%s\n", i,
+		       (i == 0 ? p->jport0_cd32pad : p->jport1_cd32pad) ? "true" : "false");
     }
 
     cfgfile_write (f, "bsdsocket_emu=%s\n", p->socket_emu ? "true" : "false");
+    cfgfile_write (f, "native_code=%s\n", p->native_code ? "true" : "false");
+    cfgfile_write (f, "ppc_card=%s\n", ppccard[p->ppc_card]);
+    cfgfile_write (f, "ppc_mem_size=%d\n", p->ppc_mem_size / 0x100000);
 
     cfgfile_write (f, "synchronize_clock=%s\n", p->tod_hack ? "yes" : "no");
     cfgfile_write (f, "maprom=0x%x\n", p->maprom);
@@ -887,7 +897,11 @@ static int cfgfile_parse_host (struct uae_prefs *p, char *option, char *value)
 	|| cfgfile_yesno (option, value, "hide_cursor", &p->hide_cursor)
 	|| cfgfile_yesno (option, value, "show_leds", &p->leds_on_screen)
 	|| cfgfile_yesno (option, value, "synchronize_clock", &p->tod_hack)
-	|| cfgfile_yesno (option, value, "bsdsocket_emu", &p->socket_emu))
+	|| cfgfile_yesno (option, value, "bsdsocket_emu", &p->socket_emu)
+	|| cfgfile_yesno (option, value, "native_code", &p->native_code))
+	return 1;
+
+    if (cfgfile_strval (option, value, "ppc_card", &p->ppc_card, ppccard, 0))
 	return 1;
 
     if (cfgfile_strval (option, value, "sound_output", &p->produce_sound, soundmode1, 1)
@@ -961,6 +975,10 @@ static int cfgfile_parse_host (struct uae_prefs *p, char *option, char *value)
 	p->gfx_height_fs = p->gfx_height_win;
 	return 1;
     }
+
+    if (cfgfile_yesno (option, value, "joyport0_cd32pad", &p->jport0_cd32pad)
+	|| cfgfile_yesno (option, value, "joyport1_cd32pad", &p->jport1_cd32pad))
+	return 1;
 
     if (strcmp (option, "joyport0") == 0 || strcmp (option, "joyport1") == 0) {
 	int port = strcmp (option, "joyport0") == 0 ? 0 : 1;
@@ -1101,6 +1119,7 @@ static int cfgfile_parse_hardware (struct uae_prefs *p, char *option, char *valu
 	|| cfgfile_yesno (option, value, "comp_log_compiled", &p->complogcompiled)
 #endif
 	|| cfgfile_yesno (option, value, "comp_constjump", &p->comp_constjump)
+	|| cfgfile_yesno (option, value, "comp_fpu", &p->comp_fpu)
 	|| cfgfile_yesno (option, value, "comp_test_consistency", &p->comptestconsistency)
 
 	|| cfgfile_yesno (option, value, "scsi", &p->scsi))
@@ -1111,6 +1130,7 @@ static int cfgfile_parse_hardware (struct uae_prefs *p, char *option, char *valu
 	|| cfgfile_intval (option, value, "z3mem_size", (int *)&p->z3fastmem_size, 0x100000)
 	|| cfgfile_intval (option, value, "bogomem_size", (int *)&p->bogomem_size, 0x40000)
 	|| cfgfile_intval (option, value, "gfxcard_size", (int *)&p->gfxmem_size, 0x100000)
+	|| cfgfile_intval (option, value, "ppc_mem_size", (int *)&p->ppc_mem_size, 0x100000)
 	|| cfgfile_intval (option, value, "floppy_speed", &p->floppy_speed, 1)
 	|| cfgfile_intval (option, value, "nr_floppies", &p->nr_floppies, 1)
 	|| cfgfile_intval (option, value, "floppy0type", &p->dfxtype[0], 1)
@@ -2319,6 +2339,8 @@ void default_prefs (struct uae_prefs *p, int type)
 
     p->jport0 = JSEM_MICE;
     p->jport1 = JSEM_KBDLAYOUT;
+    p->jport0_cd32pad = 0;
+    p->jport1_cd32pad = 0;
     p->keyboard_lang = KBD_LANG_US;
 
     p->produce_sound = 3;
@@ -2339,6 +2361,7 @@ void default_prefs (struct uae_prefs *p, int type)
 #endif
     p->comp_hardflush = 1;
     p->comp_constjump = 1;
+    p->comp_fpu = 1;
     p->cachesize = 0;
     p->comptestconsistency = 0;
     {

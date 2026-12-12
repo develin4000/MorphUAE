@@ -22,7 +22,7 @@ STATIC_INLINE void comp_reset_tmp_register(comp_tmp_reg* temp_reg);
 #define PPC_TMP_REGS_COUNT 11
 
 /* Maximum number of handled branch instruction scheduling */
-#define MAX_BRANCH_SCHEDULE 3
+#define MAX_BRANCH_SCHEDULE 5	//0-2: instruction code, 3-4: block chaining (comp_ppc_return_from_block)
 
 /* List of temporary registers
  * Note: do not use this array directly, get the register mapping by
@@ -158,6 +158,190 @@ blockinfo* active;
 /* List of all dormant blocks (previously active or in ROM) */
 blockinfo* dormant;
 
+/**
+ * JIT direct memory access fallback.
+ *
+ * Compiled code accesses RAM directly. When the page of an access turns out
+ * not to be directly accessible at run time (custom chips, CIAs, RTG memory,
+ * ROM writes...), the compiled code stores the 68k address in
+ * regs.jit_mem_addr and calls jit_mem_slow_stub:
+ *  - reads: the stub fills regs.jit_mem_bounce_rd with the data read through
+ *    the memory bank handlers, the compiled code then loads from there;
+ *  - writes: the compiled code stores into regs.jit_mem_bounce_wr, then a
+ *    commit call writes the data through the memory bank handlers.
+ * The parameter word (JIT_MEM_SLOW_PARAM) follows the call instruction,
+ * the stub returns behind it. The stub saves and restores every register
+ * that the C code may change, so the compiled code needs no register flush.
+ */
+uae_u8* jit_mem_slow_stub = NULL;
+
+/* Block chaining: at the end of a block the compiled code looks up the next
+ * block itself and jumps into it behind its prolog (reusing the stack frame),
+ * instead of returning to m68k_run_2a(). ENV:MORPHUAE_JITCHAIN=0 turns it off.
+ * jit_chain_entry_offset: bytes from the block start to the code behind the
+ * prolog and the regs base load, the same for every block (measured). */
+int jit_chain_enabled = 1;
+
+/* FPU instructions compiled (comp_fpu_decode, FBcc), set from the JIT FPU
+ * setting (currprefs.comp_fpu). ENV:MORPHUAE_JITFPU=0/1 overrides the setting. */
+int jit_fpu_enabled = 1;
+static int jit_fpu_env = -2;	//-2: not read yet, -1: not set, 0/1: override
+static void comp_fpu_patch_table(void);
+
+/* Recompute jit_fpu_enabled, returns TRUE if it changed */
+static int jit_fpu_update(void)
+{
+	static int logged = 0;
+	int old = jit_fpu_enabled;
+
+	if (jit_fpu_env == -2)
+	{
+		const char* m = getenv("MORPHUAE_JITFPU");
+		jit_fpu_env = (m && m[0]) ? (strtol(m, NULL, 0) != 0) : -1;
+	}
+	jit_fpu_enabled = (jit_fpu_env >= 0) ? jit_fpu_env : (currprefs.comp_fpu != 0);
+
+	if (!logged || old != jit_fpu_enabled)
+	{
+		write_log("JIT: FPU instructions %s%s\n", jit_fpu_enabled ? "compiled" : "interpreted",
+				jit_fpu_env >= 0 ? " (MORPHUAE_JITFPU)" : "");
+		logged = 1;
+	}
+	return old != jit_fpu_enabled;
+}
+static int jit_chain_entry_offset = -1;
+extern uae_u32 jit_indicator_compiled_executed;
+
+static void jit_mem_slow_c(uae_u32 param)
+{
+	int count = (param >> 24) & 0x7f;
+	int size = (param >> 16) & 0xff;
+	int first = (uae_s8)((param >> 8) & 0xff);
+	int step = (uae_s8)(param & 0xff);
+	uaecptr addr = regs.jit_mem_addr;
+	int i;
+
+	if (param & JIT_MEM_SLOW_COMMIT)
+	{
+		//Write the stored data through the memory handlers
+		for (i = 0; i < count; i++)
+		{
+			int off = first + i * step;
+			uae_u8* p = &regs.jit_mem_bounce_wr[JIT_MEM_BOUNCE_MID + off];
+			switch (size)
+			{
+			case 4: put_long(addr + off, do_get_mem_long((uae_u32*)p)); break;
+			case 2: put_word(addr + off, do_get_mem_word((uae_u16*)p)); break;
+			default: put_byte(addr + off, *p); break;
+			}
+		}
+	}
+	else
+	{
+		//Read the data through the memory handlers into the bounce buffer
+		for (i = 0; i < count; i++)
+		{
+			int off = i * size;
+			uae_u8* p = &regs.jit_mem_bounce_rd[JIT_MEM_BOUNCE_MID + off];
+			switch (size)
+			{
+			case 4: do_put_mem_long((uae_u32*)p, get_long(addr + off)); break;
+			case 2: do_put_mem_word((uae_u16*)p, get_word(addr + off)); break;
+			default: *p = get_byte(addr + off); break;
+			}
+		}
+	}
+}
+
+#define JIT_SAVE_OFFSET(slot) ((uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_save) + (slot) * 4))
+
+/* Generates the register saving stub into its own small buffer, with the
+ * normal code emitter (so the regs structure offsets are always right).
+ * On entry: r14 = &regs, r3 already saved into slot 3, LR = address of the
+ * parameter word behind the call. */
+static void build_jit_mem_slow_stub(void)
+{
+	uae_u8* saved_compile_p = current_compile_p;
+	comp_ppc_reg r0 = PPCR_MAPPED_REG(0);
+	comp_ppc_reg r1 = PPCR_MAPPED_REG(1);
+	comp_ppc_reg r3 = PPCR_MAPPED_REG(3);
+	comp_ppc_reg r4 = PPCR_MAPPED_REG(4);
+	int i;
+
+	if (jit_mem_slow_stub == NULL)
+	{
+		jit_mem_slow_stub = cache_alloc(4096);
+		if (jit_mem_slow_stub == NULL)
+		{
+			write_log("JIT: cannot allocate memory access stub\n");
+			abort();
+		}
+	}
+
+	{
+		const char* m = getenv("MORPHUAE_JITCHAIN");
+		jit_chain_enabled = (m && m[0]) ? (int)strtol(m, NULL, 0) : 1;
+		write_log("JIT: block chaining %s\n", jit_chain_enabled ? "enabled" : "disabled");
+	}
+
+	current_compile_p = jit_mem_slow_stub;
+
+	//Save r0, r4-r12 (r3 was saved by the caller)
+	comp_ppc_stw(r0, JIT_SAVE_OFFSET(0), PPCR_REGS_BASE_MAPPED);
+	for (i = 4; i <= 12; i++)
+		comp_ppc_stw(PPCR_MAPPED_REG(i), JIT_SAVE_OFFSET(i), PPCR_REGS_BASE_MAPPED);
+
+	//Save LR (parameter address), CR, XER, CTR
+	comp_ppc_mflr(r3);
+	comp_ppc_stw(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_LR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_mfcr(r3);
+	comp_ppc_stw(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_CR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_mfxer(r3);
+	comp_ppc_stw(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_XER), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_emit_word(0x7c0902a6 | (3 << 21));		// mfctr r3
+	comp_ppc_stw(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_CTR), PPCR_REGS_BASE_MAPPED);
+
+	//New stack frame for the C function
+	comp_ppc_stwu(r1, (uae_u16)-64, r1);
+
+	//Parameter word: r3 = *(LR)
+	comp_ppc_lwz(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_LR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_lwz(r3, 0, r3);
+
+	//Call the C function
+	comp_ppc_liw(r4, (uae_u32)jit_mem_slow_c);
+	comp_ppc_call_reg(r4);
+
+	//Release stack frame
+	comp_ppc_addi(r1, r1, 64);
+
+	//Restore CTR, XER, CR
+	comp_ppc_lwz(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_CTR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_mtctr(r3);
+	comp_ppc_lwz(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_XER), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_mtxer(r3);
+	comp_ppc_lwz(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_CR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_emit_word(0x7c0ff120 | (3 << 21));		// mtcrf 0xff, r3
+
+	//Return address: behind the parameter word
+	comp_ppc_lwz(r3, JIT_SAVE_OFFSET(JIT_MEM_SAVE_SLOT_LR), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_addi(r3, r3, 4);
+	comp_ppc_mtlr(r3);
+
+	//Restore r0, r3-r12
+	comp_ppc_lwz(r0, JIT_SAVE_OFFSET(0), PPCR_REGS_BASE_MAPPED);
+	for (i = 3; i <= 12; i++)
+		comp_ppc_lwz(PPCR_MAPPED_REG(i), JIT_SAVE_OFFSET(i), PPCR_REGS_BASE_MAPPED);
+
+	comp_ppc_blr();
+
+	ppc_cacheflush(jit_mem_slow_stub, current_compile_p - jit_mem_slow_stub);
+
+	write_log("JIT: memory access stub built, %d bytes\n", (int)(current_compile_p - jit_mem_slow_stub));
+
+	current_compile_p = saved_compile_p;
+}
+
 static void free_cache(void)
 {
 	if (compiled_code)
@@ -222,6 +406,9 @@ static void alloc_cache(void)
 
 	write_log("JIT: Allocated %d KB translation cache.\n", currprefs.cachesize);
 
+	//Build the direct memory access fallback stub
+	build_jit_mem_slow_stub();
+
 	//Allocate macroblock buffer
 	if (!comp_alloc_macroblock_buffer())
 	{
@@ -259,6 +446,18 @@ void check_prefs_changed_comp(void)
 	currprefs.comp_hardflush = changed_prefs.comp_hardflush;
 	currprefs.comp_constjump = changed_prefs.comp_constjump;
 	currprefs.comptestconsistency = changed_prefs.comptestconsistency;
+
+	//JIT FPU setting changed while running: switch the FBcc table entries
+	//and drop the translated blocks, they contain (or lack) compiled FPU code
+	if (currprefs.comp_fpu != changed_prefs.comp_fpu)
+	{
+		currprefs.comp_fpu = changed_prefs.comp_fpu;
+		if (jit_fpu_update())
+		{
+			comp_fpu_patch_table();
+			flush_icache_hard("JIT FPU setting");
+		}
+	}
 
 	if (currprefs.cachesize != changed_prefs.cachesize)
 	{
@@ -396,12 +595,15 @@ static void check_checksum(void)
 		bi->handler_to_use = bi->handler;
 
 		raise_in_cl_list(bi);
+		add_to_active(bi);
 	}
 	else
 	{
 		/* This block actually changed. We need to invalidate it,
 		 and set it up to be recompiled */
+		invalidate_block(bi);
 		raise_in_cl_list(bi);
+		add_to_active(bi);
 		execute_normal();
 	}
 }
@@ -456,6 +658,16 @@ void build_comp(void)
 		if (table68k[opcode].mnemo == i_ILLG || table68k[opcode].clev > currprefs.cpu_level) continue;
 	}
 
+	//FPU data instructions (cpid 1, type 0): compiled when comp_fpu_supported() accepts them
+	for (opcode = 0xf200; opcode < 0xf240; opcode++)
+	{
+		struct comptbl* p = &compprops[opcode];
+		p->instr_handler = comp_opcode_FPU;
+		p->extension = p->size = p->srcreg = p->destreg = 0;
+		p->src_addr = p->dest_addr = 0;
+		p->specific = COMPTBL_SPEC_ISIMPLEMENTED;
+	}
+
 	//Reset cache lines
 	for (i = 0; i < TAGSIZE; i += 2)
 	{
@@ -465,6 +677,46 @@ void build_comp(void)
 
 	/* Initialize state */
 	alloc_cache();
+
+	jit_fpu_update();
+	comp_fpu_patch_table();
+}
+
+/* FBcc, only with an FPU (without one it is a line F exception) and the JIT FPU on:
+ * FBF.W/FNOP (F280) as a no-op that does not end the block,
+ * the others (F281-F2FF) compiled as branches that end the block.
+ * Otherwise the original table entries (interpreted). */
+static void comp_fpu_patch_table(void)
+{
+	static struct comptbl orig_fbcc[0x80];
+	static int orig_saved = 0;
+	int opcode;
+
+	if (!orig_saved)
+	{
+		memcpy(orig_fbcc, &compprops[0xf280], sizeof(orig_fbcc));
+		orig_saved = 1;
+	}
+	memcpy(&compprops[0xf280], orig_fbcc, sizeof(orig_fbcc));
+	if (comp_fpu_nop_allowed())
+	{
+		for (opcode = 0xf280; opcode < 0xf300; opcode++)
+		{
+			struct comptbl* p = &compprops[opcode];
+			p->extension = p->size = p->srcreg = p->destreg = 0;
+			p->src_addr = p->dest_addr = 0;
+			if (opcode == 0xf280)
+			{
+				p->instr_handler = comp_opcode_FPU_NOP;
+				p->specific = COMPTBL_SPEC_ISIMPLEMENTED;
+			}
+			else
+			{
+				p->instr_handler = comp_opcode_FPU_FBCC;
+				p->specific = COMPTBL_SPEC_ISIMPLEMENTED | COMPTBL_SPEC_ISJUMP;
+			}
+		}
+	}
 }
 
 void flush_icache_hard(const char* callsrc)
@@ -496,54 +748,76 @@ void flush_icache_hard(const char* callsrc)
 	set_special(&regs, 0); /* To get out of compiled code */
 }
 
+/**
+ * Soft cache flush: called when the emulated program asks the 68k CPU to
+ * clear its instruction cache (MOVEC CACR, CINV, CPUSH).
+ * Instead of throwing away the whole translation cache, every active block is
+ * marked for a checksum test: on its next execution the 68k code is compared
+ * with the checksum taken at compile time and the block is only recompiled
+ * if the code really changed. AmigaOS clears the caches very often (LoadSeg,
+ * SetFunction, CopyMem with CacheClearU...), so this saves a lot of
+ * recompiling.
+ * Callers that change the memory mapping (map_banks, Picasso96 switch) pass
+ * codes that always trigger a hard flush, as do comp_flushmode=hard configs.
+ */
+static int flush_icache_soft_allowed(int n)
+{
+	switch (n)
+	{
+	case 1:		/* MOVEC CACR, 68020/030 */
+	case 2:		/* MOVEC CACR, 68040/060 */
+	case 31: case 32: case 33:	/* CINVL/CINVP/CINVA */
+	case 41: case 42: case 43:	/* CPUSHL/CPUSHP/CPUSHA */
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
 void flush_icache(int n)
 {
+	blockinfo* bi;
+	blockinfo* bi2;
+
 	write_jit_log("Flush icache soft (%d/%x/%p)\n", n, regs.pc, regs.pc_p);
 
-	//!TODO: is soft cache flush needed? It is retargeted to hard cache flush for now
+	if (currprefs.comp_hardflush || !flush_icache_soft_allowed(n))
+	{
 		flush_icache_hard("soft cache flush");
+		return;
+	}
 
-	//	uae_u32 i;
-	//	blockinfo* bi;
-	//	blockinfo* bi2;
-	//
-	//	if (currprefs.comp_hardflush)
-	//	{
-	//		flush_icache_hard("soft cache flush");
-	//		return;
-	//	}
-	//
-	//	if (!active)
-	//		return;
-	//
-	//	bi = active;
-	//	while (bi)
-	//	{
-	//		uae_u32 cl = cacheline(bi->pc_p);
-	//		if (!bi->handler)
-	//		{
-	//			/* invalidated block */
-	//			if (bi == cache_tags[cl + 1].bi)
-	//				cache_tags[cl].handler = execute_normal_callback;
-	//			bi->handler_to_use = execute_normal_callback;
-	//		}
-	//		else
-	//		{
-	//			if (bi == cache_tags[cl + 1].bi)
-	//				cache_tags[cl].handler = check_checksum_callback;
-	//			bi->handler_to_use = check_checksum_callback;
-	//		}
-	//		bi2 = bi;
-	//		bi = bi->next;
-	//	}
-	//	/* bi2 is now the last entry in the active list */
-	//	bi2->next = dormant;
-	//	if (dormant)
-	//		dormant->prev_p = &(bi2->next);
-	//
-	//	dormant = active;
-	//	active->prev_p = &dormant;
-	//	active = NULL;
+	if (!active)
+		return;
+
+	bi = active;
+	bi2 = NULL;
+	while (bi)
+	{
+		uae_u32 cl = cacheline(bi->pc_p);
+		if (!bi->handler)
+		{
+			/* Invalidated block, not compiled (yet) */
+			bi->handler_to_use = execute_normal_callback;
+		}
+		else
+		{
+			/* Compiled block: verify the checksum before the next run */
+			bi->handler_to_use = check_checksum_callback;
+		}
+		if (bi == cache_tags[cl + 1].bi)
+			cache_tags[cl].handler = bi->handler_to_use;
+		bi2 = bi;
+		bi = bi->next;
+	}
+
+	/* bi2 is now the last entry in the active list: move the whole
+	   active list to the front of the dormant list */
+	bi2->next = dormant;
+	if (dormant)
+		dormant->prev = bi2;
+	dormant = active;
+	active = NULL;
 }
 
 /**
@@ -630,6 +904,21 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 		//Set up Regs pointer register
 		comp_ppc_liw(PPCR_REGS_BASE_MAPPED, (uae_u32) &regs);
 
+		//Chained blocks enter here: the stack frame and the regs base are set up already
+		{
+			int offset = current_compile_p - compile_p_at_start;
+			if (jit_chain_entry_offset < 0)
+			{
+				jit_chain_entry_offset = offset;
+			}
+			else if (offset != jit_chain_entry_offset && jit_chain_enabled)
+			{
+				write_log("JIT: block entry offset changed (%d, was %d), block chaining disabled\n",
+						offset, jit_chain_entry_offset);
+				jit_chain_enabled = 0;
+			}
+		}
+
 		//Compile verification of 68k PC against the expected PC and call
 		//cache miss function if these were not matching
 		comp_ppc_verify_pc((uae_u8*) pc_hist[0].location);
@@ -671,8 +960,9 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 				}
 			}
 
-			//Is this instruction supported? (handler is not NULL)
-			if (props->instr_handler != NULL)
+			//Is this instruction supported? (handler is not NULL, an FPU instruction only in the compiled forms)
+			if (props->instr_handler != NULL &&
+					((opcode & 0xffc0) != 0xf200 || comp_fpu_supported(inst_history)))
 			{
 				if (unsupported_in_a_row)
 				{
@@ -770,15 +1060,26 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 			//PowerPC cache flush at the end of the compiling
 			ppc_cacheflush(compile_p_at_start, current_compile_p - compile_p_at_start);
 
-			//Lower and upper bound of the translated block
+			//Lower and upper bound of the translated block: the block may
+			//contain jumps, so take the bounds over every instruction, and
+			//extend the end by the longest possible instruction so the
+			//extension words of the last instruction are covered as well
 			uae_uintptr min_pcp = (uae_uintptr) pc_hist[0].location;
-			uae_uintptr max_pcp = (uae_uintptr) pc_hist[blocklen - 1].location;
+			uae_uintptr max_pcp = min_pcp;
+			for (i = 1; i < blocklen; i++)
+			{
+				uae_uintptr loc = (uae_uintptr) pc_hist[i].location;
+				if (loc < min_pcp) min_pcp = loc;
+				if (loc > max_pcp) max_pcp = loc;
+			}
+			max_pcp += LONGEST_68K_INST;
 
 			//After translation calculate the real block length in 68k memory for the compiled block
+			bi->min_pcp = (uae_u8*) min_pcp;
 			bi->len = max_pcp - min_pcp;
 
 			//Calculate checksum
-			if (isinrom(min_pcp) && isinrom(max_pcp))
+			if (isinrom(min_pcp) && isinrom(max_pcp - 1))
 			{
 				//No need to checksum it on cache flush,
 				//but move the block to the dormant list
@@ -786,8 +1087,9 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 			}
 			else
 			{
-				//No need to add to the active list, the block was added
-				//when it was created, but we need a checksum
+				//The block must be on the active list (it may have been moved
+				//to the dormant list by a soft flush) and needs a checksum
+				add_to_active(bi);
 				calc_checksum(bi, &(bi->c1), &(bi->c2));
 			}
 
@@ -809,6 +1111,7 @@ void compile_block(const cpu_history *pc_hist, int blocklen, int totcycles)
 #endif
 
 			bi->handler = bi->handler_to_use = exec_nostats_callback;
+			bi->c1 = bi->c2 = 0;
 
 			//Remove emitted code for this block from code cache
 			current_compile_p = compile_p_at_start;
@@ -859,7 +1162,7 @@ STATIC_INLINE void comp_reset_tmp_register(comp_tmp_reg* temp_reg)
  */
 STATIC_INLINE comp_tmp_reg* comp_find_unlocked_temp_register(void)
 {
-	int i;
+	int i, n;
 	struct m68k_register* reg;
 	int found = -1;
 
@@ -868,7 +1171,11 @@ STATIC_INLINE comp_tmp_reg* comp_find_unlocked_temp_register(void)
 	//Turns around at the end of the array
 	if (i == PPC_TMP_REGS_COUNT) i = 0;
 
-	for (; i != last_unmapped_register;)
+	//Check every register once, the last unmapped one too (it is checked
+	//last). The previous loop stopped before reaching it, so when that was
+	//the only unlocked register the compiler gave up with "ran out of
+	//temporary registers" (abort() is a silent exit(0) on MorphOS).
+	for (n = 0; n < PPC_TMP_REGS_COUNT; n++)
 	{
 		reg = used_tmp_regs[i].allocated_for;
 
@@ -997,6 +1304,20 @@ void comp_free_temp_register(comp_tmp_reg* temp_reg)
 		}
 #endif
 
+		return;
+	}
+
+	//A temp register that is mapped to a M68k register must not be released
+	//here: the M68k register would keep pointing to it, the next allocation
+	//would hand the same PPC register out again (e.g. for A7) and writing
+	//either one would silently change the other. Such a register is released
+	//by unmapping (eviction, flush). This happens on the direct memory access
+	//paths: helper_write_memory_mapped() frees the source register and the
+	//addressing modes free src/dest_mem_addrreg, which can be the mapped
+	//address register itself. (The special memory paths flush all mappings
+	//before, so there it was harmless.)
+	if (temp_reg->allocated_for != NULL)
+	{
 		return;
 	}
 
@@ -1428,6 +1749,9 @@ STATIC_INLINE void remove_blockinfo_from_list(blockinfo* bi)
 STATIC_INLINE void invalidate_block(blockinfo* bi)
 {
 	bi->count = currprefs.optcount[0] - 1;
+	bi->c1 = bi->c2 = 0;
+	bi->len = 0;
+	bi->min_pcp = bi->pc_p;
 	bi->handler = NULL;
 	bi->handler_to_use = execute_normal_callback;
 }
@@ -1527,7 +1851,7 @@ static void calc_checksum(blockinfo* bi, uae_u32* c1, uae_u32* c2)
 	uae_u32 k1 = 0;
 	uae_u32 k2 = 0;
 	uae_s32 len = bi->len;
-	uae_uintptr tmp = (uae_uintptr) bi->pc_p;
+	uae_uintptr tmp = (uae_uintptr) bi->min_pcp;
 	uae_u32* pos;
 
 	len += (tmp & 3);
@@ -2821,6 +3145,55 @@ void comp_ppc_xoris(comp_ppc_reg rega, comp_ppc_reg regs, uae_u16 imm)
 	comp_ppc_emit_halfwords(0x6c00 | ((regs.r) << 5) | rega.r, imm);
 }
 
+/** ------------------------------------------------------------------------------
+ * Floating point instructions (FPU support in the JIT, see comp_macroblock_impl_fpu)
+ * The FPR numbers are plain integers (0-31).
+ */
+
+/* Compiles a D-form floating point load/store: lfd, lfs, stfd, stfs */
+STATIC_INLINE void helper_ppc_fp_dform(uae_u32 primary, int frt, uae_u16 delta, comp_ppc_reg rega)
+{
+	comp_ppc_emit_word((primary << 26) | ((frt & 31) << 21) | (rega.r << 16) | delta);
+}
+
+void comp_ppc_lfd(int frd, uae_u16 delta, comp_ppc_reg rega)	{ helper_ppc_fp_dform(50, frd, delta, rega); }
+void comp_ppc_lfs(int frd, uae_u16 delta, comp_ppc_reg rega)	{ helper_ppc_fp_dform(48, frd, delta, rega); }
+void comp_ppc_stfd(int frs, uae_u16 delta, comp_ppc_reg rega)	{ helper_ppc_fp_dform(54, frs, delta, rega); }
+void comp_ppc_stfs(int frs, uae_u16 delta, comp_ppc_reg rega)	{ helper_ppc_fp_dform(52, frs, delta, rega); }
+
+/* Compiles a primary opcode 63 instruction: frD, frA, frB, frC and the extended opcode */
+STATIC_INLINE void helper_ppc_fp_op63(int frd, int fra, int frb, int frc, uae_u32 xo)
+{
+	comp_ppc_emit_word((63 << 26) | ((frd & 31) << 21) | ((fra & 31) << 16) | ((frb & 31) << 11) | ((frc & 31) << 6) | xo);
+}
+
+void comp_ppc_fadd(int frd, int fra, int frb)	{ helper_ppc_fp_op63(frd, fra, frb, 0, 21 << 1); }
+void comp_ppc_fsub(int frd, int fra, int frb)	{ helper_ppc_fp_op63(frd, fra, frb, 0, 20 << 1); }
+void comp_ppc_fdiv(int frd, int fra, int frb)	{ helper_ppc_fp_op63(frd, fra, frb, 0, 18 << 1); }
+void comp_ppc_fmul(int frd, int fra, int frc)	{ helper_ppc_fp_op63(frd, fra, 0, frc, 25 << 1); }
+void comp_ppc_fmr(int frd, int frb)		{ helper_ppc_fp_op63(frd, 0, frb, 0, 72 << 1); }
+void comp_ppc_fneg(int frd, int frb)		{ helper_ppc_fp_op63(frd, 0, frb, 0, 40 << 1); }
+void comp_ppc_fabs(int frd, int frb)		{ helper_ppc_fp_op63(frd, 0, frb, 0, 264 << 1); }
+void comp_ppc_frsp(int frd, int frb)		{ helper_ppc_fp_op63(frd, 0, frb, 0, 12 << 1); }
+void comp_ppc_fctiw(int frd, int frb)		{ helper_ppc_fp_op63(frd, 0, frb, 0, 14 << 1); }
+
+/* mtfsf FM, frB: FPSCR fields selected by FM from frB */
+void comp_ppc_mtfsf(int fm, int frb)
+{
+	comp_ppc_emit_word((63 << 26) | ((fm & 0xff) << 17) | ((frb & 31) << 11) | (711 << 1));
+}
+
+/* mtfsfi crfD, IMM: FPSCR field crfD = IMM */
+void comp_ppc_mtfsfi(int crfd, int imm)
+{
+	comp_ppc_emit_word((63 << 26) | ((crfd & 7) << 23) | ((imm & 15) << 12) | (134 << 1));
+}
+
+/* fcmpu crfD, frA, frB */
+void comp_ppc_fcmpu(int crfd, int fra, int frb)
+{
+	comp_ppc_emit_word((63 << 26) | ((crfd & 7) << 23) | ((fra & 31) << 16) | ((frb & 31) << 11));
+}
 
 /** ------------------------------------------------------------------------------
  * More complex code chunks
@@ -3158,6 +3531,56 @@ void comp_ppc_return_from_block(int cycles)
 	//TODO: this function could be a static callback, so it would eat up less free space from the code buffer
 	//Compile calling the do_cycles function at the end of the block with the pre-calculated cycles
 	comp_ppc_do_cycles(cycles);
+
+	//Block chaining: continue directly in the compiled block of the next PC
+	//when nothing special is pending. Same checks as m68k_run_2a(): any
+	//spcflags bit (interrupt, trace, stop, quit...) leaves to the main loop,
+	//and only a handler inside the translation cache is a compiled block
+	//(the C callbacks: not compiled yet, checksum check, interpreted only).
+	//The target block skips its prolog and keeps using this stack frame:
+	//every block has the same frame layout, its epilog frees it.
+	//If the target block's PC verification fails it leaves via cache_miss.
+	if (jit_chain_enabled && jit_chain_entry_offset > 0 && !currprefs.comptestconsistency)
+	{
+		comp_ppc_reg r3 = PPCR_MAPPED_REG(3);
+		comp_ppc_reg r4 = PPCR_MAPPED_REG(4);
+		comp_ppc_reg r5 = PPCR_MAPPED_REG(5);
+		comp_ppc_reg r6 = PPCR_MAPPED_REG(6);
+		uae_u32 tags = (uae_u32) cache_tags;
+		uae_u32 counter = (uae_u32) &jit_indicator_compiled_executed;
+
+		//if (regs.spcflags) leave
+		comp_ppc_lwz(r3, COMP_GET_OFFSET_IN_REGS(spcflags), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_cmplwi(PPCR_CR_TMP0, r3, 0);
+		comp_ppc_bc(PPC_B_CR_TMP0_NE, 3);
+
+		//r3 = cache_tags[cacheline(regs.pc_p)].handler
+		comp_ppc_lwz(r4, COMP_GET_OFFSET_IN_REGS(pc_p), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_rlwinm(r4, r4, 2, 10, 29, FALSE);	//(pc_p & TAGMASK) * 4
+		comp_ppc_addis(r4, r4, (uae_u16)((tags + 0x8000) >> 16));
+		comp_ppc_lwz(r3, (uae_u16)(tags & 0xffff), r4);
+
+		//if ((handler - compiled_code) >= cache size) leave
+		comp_ppc_liw(r5, (uae_u32) compiled_code);
+		comp_ppc_subf(r5, r5, r3, FALSE);
+		comp_ppc_liw(r6, (uae_u32) (compiled_code_top - compiled_code));
+		comp_ppc_cmplw(PPCR_CR_TMP0, r5, r6);
+		comp_ppc_bc(PPC_B_CR_TMP0_GE, 4);
+
+		//JIT LED statistics, as in m68k_run_2a()
+		comp_ppc_liw(r5, counter);
+		comp_ppc_lwz(r6, 0, r5);
+		comp_ppc_addi(r6, r6, 1);
+		comp_ppc_stw(r6, 0, r5);
+
+		//Jump behind the prolog of the next block
+		comp_ppc_addi(r3, r3, (uae_u16) jit_chain_entry_offset);
+		comp_ppc_mtctr(r3);
+		comp_ppc_bctr();
+
+		comp_ppc_branch_target(3);
+		comp_ppc_branch_target(4);
+	}
 
 	//Return to the caller from the compiled block, restore non-volatile registers
 	comp_ppc_return_to_caller(PPCR_REG_USED_NONVOLATILE);

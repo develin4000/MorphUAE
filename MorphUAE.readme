@@ -1,0 +1,57 @@
+Short:        Amiga emulator for MorphOS.
+Author:       Stefan Blixth (stefan -at- onyxsoft -dot- se)
+Uploader:     Stefan Blixth (stefan -at- onyxsoft -dot- se)
+Type:         misc/emu
+Version:      2.0
+Replaces:     misc/emu/MorphUAE.lha
+Architecture: ppc-morphos
+
+
+MorphUAE is a MUI-based variant of E-UAE for MorphOS with some additional features.
+
+
+
+What's new (v2.0) :
+
+ * PowerPC card emulation: CyberStorm PPC and Blizzard PPC, with up to
+   256 Mb of PPC memory (Custom tab). WarpOS and PowerUP programs run
+   natively on the MorphOS CPU through ppcnative.library.
+ * PowerUP programs can be started directly from the Shell or Workbench.
+ * uaenative.library support ("Native code" option).
+ * Hardware accelerated 3D for the emulated Amiga (QuarkTex NG): Warp3D,
+   agl, MiniGL and ogles2 drawing is passed to MorphOS and rendered with
+   TinyGL.
+ * 3D graphics are shown with all renderers; the TinyGL renderer draws and
+   scales them directly.
+ * TinyGL renderer: the window follows the RTG screen size, keeps its size
+   when leaving fullscreen and starts unscaled.
+ * Small RTG screen modes (up to 400x300) are shown at double size.
+ * Faster RTG display updates: only changed lines are redrawn.
+ * New toolbar button to switch the renderer (WritePixelArray, Overlay or
+   TinyGL) on the fly.
+ * The joystick port menus on the toolbar show the current choice, and the
+   settings follow the toolbar choices.
+ * The bsdsocket and "Native code" options are now found under Custom > Misc
+   and are reset by the Custom tab.
+ * "Real" CPU speed on the AGA machine now matches an A1200 (14 MHz 68020)
+   instead of a 7 MHz A500.
+ * The "System Default" sound frequency is now taken from the AHI settings,
+   and 48 kHz is supported.
+ * A configuration file given with -f is now used as it is (-oldconf is no
+   longer needed). An example, CyberStormPPC.conf, is included.
+ * Added missing FPU instructions for the JIT compiler.
+ * FPU JIT can be optional enabled/disabled.
+ * "JIT Memory Access" has 3 settings : Safe, Fast and Fastest
+ * CPU speed (Real/Max) selectable for the OCS, ECS and AGA machines.
+ * CD32 joypad emulation.
+ * Fixed the JIT staying on after switching from Custom (with JIT) to another
+   machine, or turning the JIT off, until MorphUAE was restarted.
+ * Fixed a memory overrun in the sound buffers with some sound settings.
+ * Fixed a crash when a program closed bsdsocket.library twice.
+
+
+---
+
+For more quality software for MorphOS and AmigaOS check out :
+
+http://www.onyxsoft.se/

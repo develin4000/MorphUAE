@@ -68,6 +68,10 @@ struct uae_prefs {
     int serial_direct;
     int parallel_demand;
     int socket_emu;
+    int native_code;
+    /* PowerPC card (ppcboard.c): PPC_CARD_*, and its memory in bytes */
+    int ppc_card;
+    uae_u32 ppc_mem_size;
 
     int start_debugger;
 
@@ -98,6 +102,7 @@ struct uae_prefs {
 
     int comp_hardflush;
     int comp_constjump;
+    int comp_fpu;           /* JIT: compile FPU instructions */
 
     int cachesize;
     int optcount[10];
@@ -206,6 +211,8 @@ struct uae_prefs {
 
     int jport0;
     int jport1;
+    int jport0_cd32pad;           // 1 = CD32 joypad emulation in port 0
+    int jport1_cd32pad;           // 1 = CD32 joypad emulation in port 1
     int input_selected_setting;
     int input_joymouse_multiplier;
     int input_joymouse_deadzone;

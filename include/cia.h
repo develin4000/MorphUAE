@@ -23,3 +23,4 @@ extern int parallel_direct_write_status (uae_u8, uae_u8);
 extern int parallel_direct_read_status (uae_u8*);
 
 extern void CIA_inprec_prepare (void);
+extern uae_u8 cia_peek_pra (void);

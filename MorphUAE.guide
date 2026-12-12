@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 1.3 (22-11-26) by Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.0 (12-12-26) by Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Documentation"
 @NEXT "intro"
 
- @{b}MorphUAE 1.3@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - User Documentation -
 
@@ -17,6 +17,8 @@
        |
        +-------- - @{" Main Window  " LINK "usage-main"     }
        +-------- - @{" Settings     " LINK "usage-settings" }
+       +-------- - @{" PowerPC      " LINK "usage-ppc"      }
+       +-------- - @{" 3D support   " LINK "usage-3d"       }
        +-------- - @{" CLI / Shell  " LINK "usage-shell"    }
        +-------- - @{" Tooltypes    " LINK "usage-tooltype" }
        +-------- - @{" Ambient      " LINK "usage-ambient"  }
@@ -49,7 +51,7 @@
  ... and the answer to that is of course yes! However, the ported version, done 
  by Fabien Coeurjoly, was last updated more than 10 years ago.
 
- E-UAE is very Un*x-like in it's configuration handling, so it actually consists
+ E-UAE is very Un*x-like in its configuration handling, so it actually consists
  of textfiles. It also lacks MUI-support, so it's purely an Intuition window.
 
  So, that was the key idea for the birth of MorphUAE. 
@@ -113,6 +115,8 @@
 
   @{" Main Window  " LINK "usage-main"     }
   @{" Settings     " LINK "usage-settings" }
+  @{" PowerPC      " LINK "usage-ppc"      }
+  @{" 3D support   " LINK "usage-3d"       }
   @{" CLI / Shell  " LINK "usage-shell"    }
   @{" Tooltypes    " LINK "usage-tooltype" }
   @{" Ambient      " LINK "usage-ambient"  }
@@ -162,6 +166,19 @@
       mode please use the Hotkey (toggles on/off) : @{b}lalt+enter@{ub}
 
 
+    @{b}· Renderer :@{ub}
+
+      Pressing this button gives you a popup menu where you can switch the
+      renderer right away, without restarting the emulation. The choices are
+      WritePixelArray, Overlay and TinyGL, the same as the Renderer option on
+      the General tab of the settings window (see @{"Settings" LINK "usage-settings"}).
+      The renderer in use is ticked. Overlay and TinyGL are disabled if they
+      are not available on your system.
+
+      The settings window follows the choice. It is kept for this session;
+      press Save in the settings window to keep it for the next start.
+
+
     @{b}· Screenshot :@{ub}
 
       By pressing this button you will get a screenshot of what is currently 
@@ -186,6 +203,9 @@
       Here you can change the emulated joystick port during the runtime of the 
       emulation. It works as though you virtually swapped out the mouse with a
       joystick or vice versa.
+
+      The choices are Mouse, Joystick 0, Joystick 1, Keyboard 1-3 and
+      CD32 Joypad.
 
 
     @{b}· Save/Load Savestate :@{ub}
@@ -216,7 +236,7 @@
 
 @NODE "usage-settings" "MorphUAE - Settings"
 @PREV "usage-main"
-@NEXT "usage-shell"
+@NEXT "usage-ppc"
 
  @{b}Settings :@{ub}
 
@@ -247,9 +267,9 @@
       intensive parts that result in choppy sound or general slugginess, this 
       may be a good "playground" to "fine-tune" it for better results.
 
-      In this section you can adjust the render type on the graphics area
-      currently there is WritePixelArray (default) and Overlay.
-      Using Overlay let you freely scale the window of the program.
+      In this section you can adjust the render type in the graphics area.
+      Currently there is WritePixelArray (default), Overlay and TinyGL.
+      Using Overlay and TinyGL lets you freely scale the window of the program.
 
 
     @{b}· OCS tab :@{ub}
@@ -257,6 +277,12 @@
       This machine type is intended to emulate the first generations of Amiga 
       with OCS chipset, lower memory footprint and Kickstart 1.x ROM.
       Typical machine here is A500/A1000/A2000 (MC68000)
+
+      Under the @{b}CPU@{ub} sub-tab, "CPU Speed" can be set to @{b}Real@{ub} or
+      @{b}Max@{ub}. Real runs the CPU at the speed of the original machine, which
+      gives the best compatibility with games and demos that rely on exact
+      timing. Max runs the CPU as fast as possible on the host.
+      Default : @{b}Real@{ub}.
 
 
     @{b}· ECS tab :@{ub}
@@ -266,12 +292,24 @@
       Denise or both emulated. Kickstart 2.x ROM.
       Typical machine A500+/A600 (MC68000).
 
+      Under the @{b}CPU@{ub} sub-tab, "CPU Speed" can be set to @{b}Real@{ub} or
+      @{b}Max@{ub}. Real runs the CPU at the speed of the original machine, which
+      gives the best compatibility with games and demos that rely on exact
+      timing. Max runs the CPU as fast as possible on the host.
+      Default : @{b}Real@{ub}.
+
 
     @{b}· AGA tab :@{ub}
 
       This is the last generation of Amigas that use the AGA chipset and default
       2Mb CHIP RAM with optional 1-8 Mb FAST RAM. Kickstart 3.x ROM.
-      Typical machine A1200. (MC68020)
+      Typical machine A1200. (MC68EC020, no FPU)
+
+      Under the @{b}CPU@{ub} sub-tab, "CPU Speed" can be set to @{b}Real@{ub} or
+      @{b}Max@{ub}. Real runs the CPU at the speed of the original machine, which
+      gives the best compatibility with games and demos that rely on exact
+      timing. Max runs the CPU as fast as possible on the host.
+      Default : @{b}Real@{ub}.
 
 
     @{b}· Custom tab :@{ub}
@@ -280,17 +318,23 @@
       to be whatever you like. You can add up to 2 virtual harddisks (a path to
       your host OS where files can be easily copied from and to). Device and
       Volume name are utilised in the emulated environment. You can select which
-      emulated CPU is going to be used (68020, 68040 or 68060).
+      emulated CPU is going to be used (68020, 68020 + FPU, 68040 or 68060).
+      The plain 68020 has no maths coprocessor, "68020 + FPU" adds a
+      68881/68882 (FPU); the 68040 and 68060 have their FPU built in.
+      All of them use 32-bit addresses, so Zorro III and RTG memory can be
+      used with any of them.
       There is also an option to turn off the PPC JIT Compiler with a variety of 
       cache-sizes, this option can cause issues during emulation but also boost 
       emulation speeds a huge amount. This is very much dependant of what type
       of binaries/software that are used during emulation.
+      "JIT Memory Access" sets how JIT-compiled code reads and writes the
+      emulated memory (only used when the JIT is on):
+        Safe    - every access goes through the emulator. Most compatible.
+        Fast    - programs access RAM directly, Kickstart ROM code stays safe.
+        Fastest - all code accesses RAM directly.
+      If a program shows glitches or misbehaves with Fast or Fastest, go back
+      to Safe.
     
-
-   @{b}· About tab :@{ub}
-
-     Here you can see the software version/revision and credits.
-
 
    @{b}· Use, Save or Cancel buttons :@{ub}
 
@@ -308,9 +352,137 @@
 
 @ENDNODE
 
-@NODE "usage-shell" "MorphUAE - CLI / Shell"
+@NODE "usage-ppc" "MorphUAE - PowerPC support"
 @PREV "usage-settings"
-@NEXT "usage-ambient"
+@NEXT "usage-3d"
+
+ @{b}@{u}PowerPC support (WarpOS and PowerUP)@{uu}@{ub}
+
+   MorphUAE can emulate a CyberStorm PPC or a Blizzard PPC card. The PPC
+   code of WarpOS and PowerUP programs runs natively on the MorphOS CPU,
+   through @{b}ppcnative.library@{ub} on the MorphOS side and replacement
+   libraries on the Amiga side. Only the card's memory and identity are
+   emulated: programs that program the card's hardware directly, or need
+   the original WarpOS/PowerUP kernel (such as AmigaOS 4), will not run.
+
+
+ @{b}· Settings (Custom tab) :@{ub}
+
+    1. On the @{b}CPU@{ub} page choose a 68040 or 68060 (the real cards had
+       one of these), then @{b}PPC card@{ub} : CyberStorm PPC or Blizzard PPC,
+       and @{b}PPC memory@{ub} : 32-256 Mb (the CyberStorm PPC uses at most
+       128 Mb).
+
+    2. On the @{b}Misc@{ub} page tick @{b}Native code (uaenative)@{ub}. Without it
+       there is no PPC card.
+
+    3. Make sure @{b}ppcnative.library@{ub} is in the @{b}Libs@{ub} drawer next to
+       MorphUAE (or in LIBS: of MorphOS).
+
+    4. Press @{b}Use@{ub} or @{b}Save & Use@{ub}. The emulated Amiga now has the
+       card's memory and shows the card in tools such as ShowConfig.
+
+
+ @{b}· Installing on the Amiga side :@{ub}
+
+    From the @{b}Amiga@{ub} folder that comes with MorphUAE, copy these files
+    into the emulated Amiga system:
+
+      powerpc.library  ->  LIBS:   (WarpOS)
+      ppc.library      ->  LIBS:   (PowerUP)
+      PPCRun           ->  C:
+
+    Do not install the original WarpOS or PowerUP libraries and kernels; if
+    a program's installer replaces these libraries, copy them again.
+
+
+ @{b}· Starting programs :@{ub}
+
+    @{b}WarpOS@{ub} programs start as usual, from the Shell or Workbench.
+
+    @{b}PowerUP@{ub} programs (ELF files) start with :
+
+      PPCRun <program> [arguments]
+
+    To start PowerUP programs directly from the Shell and Workbench, add
+    this line to @{b}S:User-Startup@{ub} :
+
+      PPCRun INSTALL
+
+    The ELF file needs its execute flag set (Protect <program> +e).
+
+
+ @{b}· Good to know :@{ub}
+
+    · @{b}PPCNativeLog.txt@{ub} next to MorphUAE logs what the PPC side does.
+      The MorphOS variable @{b}PPCNative/Log@{ub} set to @{b}OFF@{ub} turns it off.
+    · If a PPC program crashes, ppcnative.library stays in memory until
+      MorphOS is restarted.
+    · The card's memory is not saved in savestates.
+    · An example configuration with a CyberStorm PPC, @{b}CyberStormPPC.conf@{ub},
+      can be started from the Shell : MorphUAE -f CyberStormPPC.conf
+
+@ENDNODE
+
+@NODE "usage-3d" "MorphUAE - 3D support"
+@PREV "usage-ppc"
+@NEXT "usage-shell"
+
+ @{b}@{u}3D support (Warp3D, StormMesa, MiniGL and OpenGL ES 2)@{uu}@{ub}
+
+   Amiga programs that use @{b}Warp3D@{ub}, @{b}agl@{ub} (StormMesa), @{b}MiniGL@{ub} or
+   @{b}ogles2@{ub} get hardware accelerated 3D: replacement libraries on the
+   Amiga side pass the drawing to @{b}quarktexng.library@{ub} on MorphOS, which
+   draws it with TinyGL on the graphics card.
+
+
+ @{b}· Settings :@{ub}
+
+    1. Use the @{b}Custom@{ub} tab and set @{b}RTG Memory@{ub} on its @{b}Memory@{ub} page
+       (for example 16 or 32 Mb): the 3D programs draw on an RTG
+       (Picasso96) screen.
+
+    2. On the @{b}Misc@{ub} page tick @{b}Native code (uaenative)@{ub}.
+
+    3. Make sure @{b}quarktexng.library@{ub} is in the @{b}Libs@{ub} drawer next to
+       MorphUAE (or in LIBS: of MorphOS).
+
+    4. Press @{b}Use@{ub} or @{b}Save & Use@{ub}.
+
+
+ @{b}· Installing on the Amiga side :@{ub}
+
+    The emulated Amiga needs Picasso96 with the @{b}uaegfx@{ub} monitor
+    installed. Then copy these files from the @{b}Amiga@{ub} folder that comes
+    with MorphUAE into @{b}LIBS:@{ub} of the emulated system:
+
+      Warp3D.library   (Warp3D)
+      agl.library      (StormMesa)
+      minigl.library   (MiniGL)
+      ogles2.library   (OpenGL ES 2)
+
+    They replace the libraries a program or its installer brings along; if
+    an installer puts its own versions there, copy these again.
+
+
+ @{b}· Renderers :@{ub}
+
+    The 3D graphics are shown with all renderers. @{b}TinyGL@{ub} shows them
+    directly, also when the window is scaled, and is the fastest.
+    @{b}WritePixelArray@{ub} shows them directly when the display is not scaled.
+    Otherwise, and always with @{b}Overlay@{ub}, every frame is read back from
+    the graphics card first, which is slower.
+
+
+ @{b}· Good to know :@{ub}
+
+    · @{b}QuarkTexNGLog.txt@{ub} next to MorphUAE logs what the 3D side does.
+
+@ENDNODE
+
+@NODE "usage-shell" "MorphUAE - CLI / Shell"
+@PREV "usage-3d"
+@NEXT "usage-tooltype"
 
  @{b}CLI/Shell :@{ub}
 
@@ -466,13 +638,6 @@ Q - The render GUI doesn't show the correct colours and the graphics look weird?
 A - This emulator NEEDS 24bit resolution to be able to work as intended.
 
 
-Q - The mouse position on the Amiga (emulation) side is not fully in sync with 
-    the host mouse co-ordinates?
-
-A - This issue needs to be addressed in future versions of MorphUAE and it's an
-    already known issue.
-
-
 Q - When using the fullscreen mode the graphics are not as "large" as expected, 
     how come?
 
@@ -482,12 +647,16 @@ A - Add a 24/32 bit screenmode with the resolution 640 x 512 pixels in the
 
 Q - Can I use the P96 driver for RTG software with MorphUAE?
 
-A - No, not at this point.
-    The main idea behind this emulator is to have compability with games & 
-    demos back from the Amiga days. Apart from that, system friendly RTG 
-    programs run directly in MorphOS. So, there is really nothing to gain by
-    adding this into the emulator.
-    Maybe one day, but it's not at all on the priority list.
+A - Yes. MorphUAE emulates the "uaegfx" Picasso96 graphics card.
+    1. Select the Custom configuration, choose a 68020/040/060 CPU and set
+       "RTG Memory" to 4 Mb or more (16 Mb for 1920x1080 in 32-bit).
+    2. Install Picasso96 (2.x, from Aminet) on the emulated Amiga and select
+       the "uaegfx" board when the installer asks for the graphics board.
+    3. Pick one of the "uaegfx:" screenmodes in the ScreenMode prefs.
+       8, 15/16 and 32-bit modes up to the size of your Workbench screen are
+       offered. In a window the RTG screen is shown 1:1 (scaled down if it does
+       not fit), with Overlay/TinyGL it is scaled to the window, and in
+       fullscreen it is centred or scaled to fit the screen.
 -------------------------------------------------------------------------------
 
 
@@ -499,14 +668,41 @@ A - No, not at this point.
 
  @{b}@{u}What's new@{uu}@{ub}
 
- · Redesigned the settings GUI.
- · Selectable screenshot folder. (Suggested by jPV)
- · Spanish translation included (by Lizard Gut)
- · Drag and drop a savestate file (.uss) to the window loads it directly.
- · Keyboard can now be used as a emulated joystick (I/O Devices).
- · Window title now indicates which machine type is used.
- · Pressing "Use" in settings only resets the emulator if needed.
- · TinyGL support.
+ · PowerPC card emulation: CyberStorm PPC and Blizzard PPC, with up to
+   256 Mb of PPC memory (Custom tab). WarpOS and PowerUP programs run
+   natively on the MorphOS CPU through ppcnative.library.
+ · PowerUP programs can be started directly from the Shell or Workbench.
+ · uaenative.library support ("Native code" option).
+ · Hardware accelerated 3D for the emulated Amiga (QuarkTex NG): Warp3D,
+   agl, MiniGL and ogles2 drawing is passed to MorphOS and rendered with
+   TinyGL.
+ · 3D graphics are shown with all renderers; the TinyGL renderer draws and
+   scales them directly.
+ · TinyGL renderer: the window follows the RTG screen size, keeps its size
+   when leaving fullscreen and starts unscaled.
+ · Small RTG screen modes (up to 400x300) are shown at double size.
+ · Faster RTG display updates: only changed lines are redrawn.
+ · New toolbar button to switch the renderer (WritePixelArray, Overlay or
+   TinyGL) on the fly.
+ · The joystick port menus on the toolbar show the current choice, and the
+   settings follow the toolbar choices.
+ · The bsdsocket and "Native code" options are now found under Custom > Misc
+   and are reset by the Custom tab.
+ · "Real" CPU speed on the AGA machine now matches an A1200 (14 MHz 68020)
+   instead of a 7 MHz A500.
+ · The "System Default" sound frequency is now taken from the AHI settings,
+   and 48 kHz is supported.
+ · A configuration file given with -f is now used as it is (-oldconf is no
+   longer needed). An example, CyberStormPPC.conf, is included.
+ · Added missing FPU instructions for the JIT compiler.
+ · FPU JIT can be optional enabled/disabled.
+ · "JIT Memory Access" has 3 settings : Safe, Fast and Fastest
+ · CPU speed (Real/Max) selectable for the OCS, ECS and AGA machines.
+ · CD32 joypad emulation.
+ · Fixed the JIT staying on after switching from Custom (with JIT) to another
+   machine, or turning the JIT off, until MorphUAE was restarted.
+ · Fixed a memory overrun in the sound buffers with some sound settings.
+ · Fixed a crash when a program closed bsdsocket.library twice.
 
 @ENDNODE
 
@@ -517,10 +713,66 @@ A - No, not at this point.
  @{b}@{u}History@{uu}@{ub}
 
 
+ 12-Dec-2026 - Fifth public release (2.0)
+
+ * PowerPC card emulation: CyberStorm PPC and Blizzard PPC, with up to
+   256 Mb of PPC memory (Custom tab). WarpOS and PowerUP programs run
+   natively on the MorphOS CPU through ppcnative.library.
+ * PowerUP programs can be started directly from the Shell or Workbench.
+ * uaenative.library support ("Native code" option).
+ * Hardware accelerated 3D for the emulated Amiga (QuarkTex NG): Warp3D,
+   agl, MiniGL and ogles2 drawing is passed to MorphOS and rendered with
+   TinyGL.
+ * 3D graphics are shown with all renderers; the TinyGL renderer draws and
+   scales them directly.
+ * TinyGL renderer: the window follows the RTG screen size, keeps its size
+   when leaving fullscreen and starts unscaled.
+ * Small RTG screen modes (up to 400x300) are shown at double size.
+ * Faster RTG display updates: only changed lines are redrawn.
+ * New toolbar button to switch the renderer (WritePixelArray, Overlay or
+   TinyGL) on the fly.
+ * The joystick port menus on the toolbar show the current choice, and the
+   settings follow the toolbar choices.
+ * The bsdsocket and "Native code" options are now found under Custom > Misc
+   and are reset by the Custom tab.
+ * "Real" CPU speed on the AGA machine now matches an A1200 (14 MHz 68020)
+   instead of a 7 MHz A500.
+ * The "System Default" sound frequency is now taken from the AHI settings,
+   and 48 kHz is supported.
+ * A configuration file given with -f is now used as it is (-oldconf is no
+   longer needed). An example, CyberStormPPC.conf, is included.
+ * Added missing FPU instructions for the JIT compiler.
+ * FPU JIT can be optional enabled/disabled.
+ * "JIT Memory Access" has 3 settings : Safe, Fast and Fastest
+ * CPU speed (Real/Max) selectable for the OCS, ECS and AGA machines.
+ * CD32 joypad emulation.
+ * Fixed the JIT staying on after switching from Custom (with JIT) to another
+   machine, or turning the JIT off, until MorphUAE was restarted.
+ * Fixed a memory overrun in the sound buffers with some sound settings.
+ * Fixed a crash when a program closed bsdsocket.library twice.
+
+
+ 02-Dec-2026 - Fourth public release (1.3)
+
+ * Complete CPU/FPU/JIT Overhaul to match WinUAE for best compatibility.
+ * Magic Mouse handling added (from WinUAE).
+ * RTG (Picasso96) extension added (from WinUAE).
+ * TinyGL support.
+ * Redesigned the settings GUI.
+ * Selectable screenshot folder. (Suggested by jPV)
+ * Spanish translation included (by Lizard Gut)
+ * Drag and drop a savestate file (.uss) to the window loads it directly.
+ * Keyboard can now be used as a emulated joystick (I/O Devices).
+ * Window title now indicates which machine type is used.
+ * Pressing "Use" in settings only resets the emulator if needed.
+ * Generated catalogs : dansk, suomi, français, deutsch, greek,
+   magyar, italiano, norsk, polski & português
+
+
  07-Oct-2026 - Third public release (1.2)
 
  * Overlay support. (Thanks to rzookol)
- * Added a tooltype and CLI argument to start window without the toolbar on.
+ * Added a tooltype and CLI argument to start the window with the toolbar off.
  * Added a tooltype and CLI argument to start the emulator in NTSC mode.
  * Image LEDs display in RED while writing is active. (Suggested by jPV)
  * Added an option to adjust sound latency and to use a system's own frequency.
@@ -536,11 +788,11 @@ A - No, not at this point.
  * Now the requesters keep track of which ADF file and path is selected on
    each image device. (Suggested by jPV)
 
- * Drag and drop multiple ADF images distribute them over several devices.
+ * Drag'n'drop multiple ADF images distribute them over several devices.
    (Suggested by jPV)
 
- * ADF Image LED is now shown in a BLUE colour if there is an image
-   mounted to it. (Suggested by jPV)
+ * ADF Image LED is now shown in BLUE if there is an image mounted to it.
+    (Suggested by jPV)
 
  * Added a CLI/Shell option to enable overscan resolution (-overscan).
 
@@ -553,7 +805,7 @@ A - No, not at this point.
  * Mounted virtual devices were not fully freed when switching between
    machine types.
 
- * Tooltypes can be used to change behaviour of the emulation.
+ * Tooltypes can be used to change the behaviour of its emulation.
 
  * Savestates can now be saved or loaded from the GUI.
 
@@ -572,7 +824,7 @@ A - No, not at this point.
  @{b}@{u}Future@{uu}@{ub}
 
  · ARexx support
- · Integrate newer emulation core from WinUAE and or Amiberry
+ · Better custom chip compatibility
 
  · ... Suggestions are welcome =)
 
@@ -588,16 +840,16 @@ A - No, not at this point.
  always welcome. If you like the program the @{"author" LINK "author"} would be
  very glad if you would send him an e-mail or a postcard to tell him so... ;-)
 
- Permission is granted to make and distribute verbatim copies of this program 
- provided the copyright notice and this permission notice are preserved on all 
+ Permission is granted to make and distribute verbatim copies of this program
+ provided the copyright notice and this permission notice are preserved on all
  copies.
 
  No guarantee of any kind is given that the programs described in this document
- are 100% reliable. You are using this material at your own risk. The author 
+ are 100% reliable. You are using this material at your own risk. The author
  cannot be held responsible for any damage that is caused by using this program.
 
- This package is freely distributable, but copyrights still apply. This means 
- that you can copy it freely as long as you don't ask for more than a nominal 
+ This package is freely distributable, but copyrights still apply. This means
+ that you can copy it freely as long as you don't ask for more than a nominal
  copying fee.
 
  Permission is granted to include this package in Public-Domain collections,
@@ -617,12 +869,12 @@ A - No, not at this point.
 
  If you would like to contact me about this program (or any other program I've 
  done), the best way is to do so by e-mail. So, if you have any comments, found
- any bugs, or have a complaint, don't hesitate to use one of the following 
+ any bugs, or have a complaint, don't hesitate to use one of the following
  addresses :
 
  Personal e-mail : @{b}stefan@onyxsoft.se@{ub}
 
- You can also catch me on MorphOS-Discord server : 
+ You can also catch me on MorphOS-Discord server :
  @{b}https://discord.com/invite/B8dT7z8JJD@{ub}
  There you will find me using the nickname: "Develin4k"
 
@@ -662,7 +914,7 @@ A - No, not at this point.
  For helping me out with CyberGraphX issues fullscreen mode and much more!
 
  @{b}Dave 'skateman' Koelman@{ub}
- For letting me be part of the "Mirari family" =)
+ For letting me be part of the "Mirari family" and the Dutch translation =)
 
  @{b}Grzegorz Kraszewski@{ub}
  For the Reggae framework used to save screenshot GFX.
@@ -681,6 +933,19 @@ A - No, not at this point.
 
  @{b}Victor 'Lizard Gut' Gutierrez@{ub}
  For the Spanish translation for both manual and program.
+
+ @{b}Frode Solheim@{ub}
+ For implementing uaenative (UNI) (and his emulator FS-UAE).
+
+ @{b}Robert Konrad@{ub}
+ For the original QuarkTex.
+
+ @{b}Serkan DURSUN@{ub}
+ For the QuarkTex NG implementation.
+
+ @{b}Dennis Boon@{ub}
+ For the SonnetAmiga project, the base for the WarpOS wrapper, and for
+ PiStorm3D.
 
 @ENDNODE
 
@@ -729,6 +994,8 @@ A - No, not at this point.
  @{" Usage                " LINK "usage"          }
  @{" Usage - Main Window  " LINK "usage-main"     }
  @{" Usage - Settings     " LINK "usage-settings" } 
+ @{" Usage - PowerPC      " LINK "usage-ppc"      }
+ @{" Usage - 3D support   " LINK "usage-3d"       }
  @{" Usage - CLI / Shell  " LINK "usage-shell"    }
  @{" Usage - Tooltypes    " LINK "usage-tooltype" }
  @{" Usage - Ambient      " LINK "usage-ambient"  }

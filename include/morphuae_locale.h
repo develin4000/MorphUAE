@@ -173,8 +173,23 @@
 #define MSG_SHORTHELP_RTGMEM 132
 #define MSG_SETTINGS_BSDSOCKET 133
 #define MSG_SHORTHELP_BSDSOCKET 134
+#define MSG_SETTINGS_JITMEM 135
+#define MSG_CYC_JITMEM_0 136
+#define MSG_CYC_JITMEM_1 137
+#define MSG_CYC_JITMEM_2 138
+#define MSG_SHORTHELP_JITMEM 139
+#define MSG_SETTINGS_JITFPU 140
+#define MSG_SHORTHELP_JITFPU 141
+#define MSG_CYC_CD32PAD 142
+#define MSG_SETTINGS_NATIVECODE 143
+#define MSG_SHORTHELP_NATIVECODE 144
+#define MSG_SETTINGS_PPCCARD 145
+#define MSG_SHORTHELP_PPCCARD 146
+#define MSG_SETTINGS_PPCMEM 147
+#define MSG_SHORTHELP_PPCMEM 148
+#define MSG_SHORTHELP_RENDERER 149
 
-#define CATCOMP_LASTID 134
+#define CATCOMP_LASTID 149
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -319,6 +334,21 @@
 #define MSG_SHORTHELP_RTGMEM_STR "Memory of the emulated Picasso96 (uaegfx) graphics card.\n0 Mb disables it. Needs a 68020+ CPU and Picasso96 with uaegfx installed on the emulated Amiga."
 #define MSG_SETTINGS_BSDSOCKET_STR "Network (bsdsocket) :"
 #define MSG_SHORTHELP_BSDSOCKET_STR "Emulates bsdsocket.library on top of the MorphOS TCP/IP stack, so network programs on the emulated Amiga can go online without an Amiga TCP/IP stack.\nTakes effect after a reset."
+#define MSG_SETTINGS_JITMEM_STR "JIT Memory Access :"
+#define MSG_CYC_JITMEM_0_STR "Safe"
+#define MSG_CYC_JITMEM_1_STR "Fast"
+#define MSG_CYC_JITMEM_2_STR "Fastest"
+#define MSG_SHORTHELP_JITMEM_STR "How the JIT accesses emulated memory.\nSafe: via the emulator, most compatible.\nFast: programs use RAM directly, Kickstart stays safe.\nFastest: all code uses RAM directly."
+#define MSG_SETTINGS_JITFPU_STR "JIT FPU :"
+#define MSG_SHORTHELP_JITFPU_STR "Compiles FPU (floating point) instructions in the JIT for more speed.\nTurn it off if a program calculates wrong or crashes with the JIT, the FPU instructions then run in the interpreter.\nNeeds a 68020+FPU or 68040 CPU."
+#define MSG_CYC_CD32PAD_STR "CD32 Joypad"
+#define MSG_SETTINGS_NATIVECODE_STR "Native code (uaenative) :"
+#define MSG_SHORTHELP_NATIVECODE_STR "Creates uaenative.library, so Amiga programs can call native MorphOS libraries.\nOnly switch it on for software you trust: native code runs unprotected.\nTakes effect after a reset."
+#define MSG_SETTINGS_PPCCARD_STR "PPC card :"
+#define MSG_SHORTHELP_PPCCARD_STR "Emulates a phase5 CyberStorm PPC or Blizzard PPC card for WarpOS and PowerUP programs. Their PowerPC code runs on this computer's own CPU.\nNeeds \"Native code (uaenative)\" (General tab, Misc), a 68040 or 68060, and ppcnative.library in MorphUAE's Libs drawer.\nTakes effect after a reset."
+#define MSG_SETTINGS_PPCMEM_STR "PPC memory :"
+#define MSG_SHORTHELP_PPCMEM_STR "Memory on the PPC card, which programs use first. The CyberStorm PPC takes up to 128 Mb, the Blizzard PPC up to 256 Mb.\nTakes effect after a reset."
+#define MSG_SHORTHELP_RENDERER_STR "Changes the renderer right away: WritePixelArray, Overlay or TinyGL.\nThe choice is kept for this session; Save in the settings keeps it for good."
 
 #endif /* CATCOMP_STRINGS */
 
@@ -471,6 +501,21 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_SHORTHELP_RTGMEM,(STRPTR)MSG_SHORTHELP_RTGMEM_STR},
     {MSG_SETTINGS_BSDSOCKET,(STRPTR)MSG_SETTINGS_BSDSOCKET_STR},
     {MSG_SHORTHELP_BSDSOCKET,(STRPTR)MSG_SHORTHELP_BSDSOCKET_STR},
+    {MSG_SETTINGS_JITMEM,(STRPTR)MSG_SETTINGS_JITMEM_STR},
+    {MSG_CYC_JITMEM_0,(STRPTR)MSG_CYC_JITMEM_0_STR},
+    {MSG_CYC_JITMEM_1,(STRPTR)MSG_CYC_JITMEM_1_STR},
+    {MSG_CYC_JITMEM_2,(STRPTR)MSG_CYC_JITMEM_2_STR},
+    {MSG_SHORTHELP_JITMEM,(STRPTR)MSG_SHORTHELP_JITMEM_STR},
+    {MSG_SETTINGS_JITFPU,(STRPTR)MSG_SETTINGS_JITFPU_STR},
+    {MSG_SHORTHELP_JITFPU,(STRPTR)MSG_SHORTHELP_JITFPU_STR},
+    {MSG_CYC_CD32PAD,(STRPTR)MSG_CYC_CD32PAD_STR},
+    {MSG_SETTINGS_NATIVECODE,(STRPTR)MSG_SETTINGS_NATIVECODE_STR},
+    {MSG_SHORTHELP_NATIVECODE,(STRPTR)MSG_SHORTHELP_NATIVECODE_STR},
+    {MSG_SETTINGS_PPCCARD,(STRPTR)MSG_SETTINGS_PPCCARD_STR},
+    {MSG_SHORTHELP_PPCCARD,(STRPTR)MSG_SHORTHELP_PPCCARD_STR},
+    {MSG_SETTINGS_PPCMEM,(STRPTR)MSG_SETTINGS_PPCMEM_STR},
+    {MSG_SHORTHELP_PPCMEM,(STRPTR)MSG_SHORTHELP_PPCMEM_STR},
+    {MSG_SHORTHELP_RENDERER,(STRPTR)MSG_SHORTHELP_RENDERER_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -753,6 +798,36 @@ static const char CatCompBlock[] =
     MSG_SETTINGS_BSDSOCKET_STR "\x00"
     "\x00\x00\x00\x86\x00\xB2"
     MSG_SHORTHELP_BSDSOCKET_STR "\x00"
+    "\x00\x00\x00\x87\x00\x14"
+    MSG_SETTINGS_JITMEM_STR "\x00"
+    "\x00\x00\x00\x88\x00\x06"
+    MSG_CYC_JITMEM_0_STR "\x00\x00"
+    "\x00\x00\x00\x89\x00\x06"
+    MSG_CYC_JITMEM_1_STR "\x00\x00"
+    "\x00\x00\x00\x8A\x00\x08"
+    MSG_CYC_JITMEM_2_STR "\x00"
+    "\x00\x00\x00\x8B\x00\xAC"
+    MSG_SHORTHELP_JITMEM_STR "\x00\x00"
+    "\x00\x00\x00\x8C\x00\x0A"
+    MSG_SETTINGS_JITFPU_STR "\x00"
+    "\x00\x00\x00\x8D\x00\xDC"
+    MSG_SHORTHELP_JITFPU_STR "\x00\x00"
+    "\x00\x00\x00\x8E\x00\x0C"
+    MSG_CYC_CD32PAD_STR "\x00"
+    "\x00\x00\x00\x8F\x00\x1A"
+    MSG_SETTINGS_NATIVECODE_STR "\x00"
+    "\x00\x00\x00\x90\x00\xB4"
+    MSG_SHORTHELP_NATIVECODE_STR "\x00"
+    "\x00\x00\x00\x91\x00\x0C"
+    MSG_SETTINGS_PPCCARD_STR "\x00\x00"
+    "\x00\x00\x00\x92\x00\x120"
+    MSG_SHORTHELP_PPCCARD_STR "\x00\x00"
+    "\x00\x00\x00\x93\x00\x0E"
+    MSG_SETTINGS_PPCMEM_STR "\x00\x00"
+    "\x00\x00\x00\x94\x00\x94"
+    MSG_SHORTHELP_PPCMEM_STR "\x00"
+    "\x00\x00\x00\x95\x00\x92"
+    MSG_SHORTHELP_RENDERER_STR "\x00"
 };
 
 #endif /* CATCOMP_BLOCK */

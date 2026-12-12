@@ -55,6 +55,7 @@ void comp_macroblock_impl_load_memory_word(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_load_memory_word_extended(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_load_memory_byte(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_map_physical_mem(union comp_compiler_mb_union* mb);
+void comp_macroblock_impl_commit_memory_write(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_save_memory_spec(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_save_memory_long(union comp_compiler_mb_union* mb);
 void comp_macroblock_impl_save_memory_word(union comp_compiler_mb_union* mb);
@@ -993,10 +994,26 @@ void comp_macroblock_impl_save_memory_byte(union comp_compiler_mb_union* mb)
 /**
  * Macroblock: Loads the physical address of a mapped memory address into a register
  */
-void comp_macroblock_push_map_physical_mem(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg)
+STATIC_INLINE void helper_push_map_physical_mem(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg, uae_u8 mode, uae_u8 count, uae_u8 size)
 {
 	//TODO: this temp registration allocation must be moved out from the macroblock
 	comp_tmp_reg* tmpreg = comp_allocate_temp_register(NULL, PPC_TMP_REG_NOTUSED_MAPPED);
+
+	//Direct memory access works as an optimization barrier: the macroblock
+	//depends on every register (except the flags) and is never removed.
+	//In special memory mode all temporary registers are flushed before the
+	//call to the memory handler, which kept the producers of every register
+	//alive. Direct access skips that flush, so any memory access helper that
+	//under-declares its input registers (address register, value to store)
+	//would let the optimizer remove code whose result is still needed.
+	//Declaring all registers as input here gives the same guarantee.
+	regsin |= COMP_COMPILER_MACROBLOCK_DIRECT_MEM_BARRIER | COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM;
+
+	if (mode == JIT_MAP_READ && (count == 0 || count * size > 64))
+	{
+		write_log("JIT error: direct memory read too long: %d x %d bytes\n", count, size);
+		abort();
+	}
 
 	comp_mb_init(mb,
 				comp_macroblock_impl_map_physical_mem,
@@ -1004,16 +1021,170 @@ void comp_macroblock_push_map_physical_mem(uae_u64 regsin, uae_u64 regsout, comp
 	mb->map_physical_mem.output_reg = dest_mem_reg;
 	mb->map_physical_mem.input_reg = source_reg;
 	mb->map_physical_mem.temp_reg = tmpreg->mapped_reg_num;
+	mb->map_physical_mem.mode = mode;
+	mb->map_physical_mem.count = count;
+	mb->map_physical_mem.size = size;
 
 	comp_free_temp_register(tmpreg);
 }
 
+/**
+ * Macroblock: Loads the physical address of a mapped memory address into a register
+ * without any run time check (the page must be directly accessible).
+ */
+void comp_macroblock_push_map_physical_mem(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg)
+{
+	helper_push_map_physical_mem(regsin, regsout, dest_mem_reg, source_reg, JIT_MAP_PLAIN, 0, 0);
+}
+
+/**
+ * Macroblock: Loads the physical address for reading "count" elements of "size"
+ * bytes from a 68k address. If the page cannot be read directly at run time,
+ * the data is read through the memory handlers into a bounce buffer and the
+ * output register points to the bounce buffer instead.
+ */
+void comp_macroblock_push_map_physical_mem_read(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg, uae_u8 count, uae_u8 size)
+{
+	helper_push_map_physical_mem(regsin, regsout, dest_mem_reg, source_reg, JIT_MAP_READ, count, size);
+}
+
+/**
+ * Macroblock: Loads the physical address for writing to a 68k address.
+ * If the page cannot be written directly at run time, the output register
+ * points to a bounce buffer, and a following commit macroblock
+ * (comp_macroblock_push_commit_memory_write) writes the data through the
+ * memory handlers. CR7 carries the decision from here to the commit:
+ * no code between the two may change CR7.
+ */
+void comp_macroblock_push_map_physical_mem_write(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg)
+{
+	helper_push_map_physical_mem(regsin, regsout, dest_mem_reg, source_reg, JIT_MAP_WRITE, 0, 0);
+}
+
+//CR7 equal bit: set when the page needs the slow memory handlers
+#define PPC_B_CR7_EQ	0x019E	//BO=01100 (branch if true), BI=30
+#define PPC_B_CR7_NE	0x009E	//BO=00100 (branch if false), BI=30
+
+STATIC_INLINE void helper_call_jit_mem_slow_stub(uae_u32 param)
+{
+	comp_ppc_reg r3 = PPCR_MAPPED_REG(3);
+
+	//Save r3 (the stub saves everything else), call the stub, the parameter
+	//word follows the call, the stub returns behind it
+	comp_ppc_stw(r3, (uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_save) + 3 * 4), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_liw(r3, (uae_u32)jit_mem_slow_stub);
+	comp_ppc_call_reg(r3);
+	comp_ppc_emit_word(param);
+}
+
+STATIC_INLINE void helper_emit_checked_map(comp_ppc_reg inreg, comp_ppc_reg outreg, comp_ppc_reg tmpreg, uae_u8 mode, uae_u8 count, uae_u8 size);
+
 void comp_macroblock_impl_map_physical_mem(union comp_compiler_mb_union* mb)
 {
-	helper_map_physical_mem(
-			mb->map_physical_mem.input_reg,
-			mb->map_physical_mem.output_reg,
-			mb->map_physical_mem.temp_reg);
+	comp_ppc_reg inreg = mb->map_physical_mem.input_reg;
+	comp_ppc_reg outreg = mb->map_physical_mem.output_reg;
+	comp_ppc_reg tmpreg = mb->map_physical_mem.temp_reg;
+	uae_u8 mode = mb->map_physical_mem.mode;
+
+	if (mode == JIT_MAP_PLAIN)
+	{
+		helper_map_physical_mem(inreg, outreg, tmpreg);
+		return;
+	}
+
+	helper_emit_checked_map(inreg, outreg, tmpreg, mode, mb->map_physical_mem.count, mb->map_physical_mem.size);
+}
+
+/**
+ * Emits the run time checked mapping of a 68k address (see comp_macroblock_push_map_physical_mem_read
+ * and _write). Uses the branch references 0 and 1.
+ */
+STATIC_INLINE void helper_emit_checked_map(comp_ppc_reg inreg, comp_ppc_reg outreg, comp_ppc_reg tmpreg, uae_u8 mode, uae_u8 count, uae_u8 size)
+{
+	uae_u32 table;
+
+	if (tmpreg.r == 0 || tmpreg.r == inreg.r)
+	{
+		write_log("JIT error: invalid temporary register for checked memory mapping: r%d (in r%d)\n",
+				tmpreg.r, inreg.r);
+		abort();
+	}
+
+	table = (uae_u32)(mode == JIT_MAP_READ ? jit_direct_read : jit_direct_write);
+
+	//tmp = table[page]  (no R0 usage, see helper_map_physical_mem)
+	comp_ppc_rlwinm(tmpreg, inreg, 18, 14, 29, FALSE);
+	comp_ppc_addis(tmpreg, tmpreg, (uae_u16)((table + 0x8000) >> 16));
+	comp_ppc_lwz(tmpreg, (uae_u16)(table & 0xffff), tmpreg);
+
+	//Directly accessible page? (JIT_DIRECT_NONE == 1)
+	comp_ppc_cmplwi(7, tmpreg, 1);
+	comp_ppc_bc(PPC_B_CR7_EQ, 0);
+
+	//Fast path: out = in + offset
+	comp_ppc_add(outreg, inreg, tmpreg, FALSE);
+	comp_ppc_b(0, 1);
+
+	//Slow path
+	comp_ppc_branch_target(0);
+
+	//Remember the 68k address
+	comp_ppc_stw(inreg, (uae_u16)COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+
+	if (mode == JIT_MAP_READ)
+	{
+		//Read the data through the handlers into the read bounce buffer
+		helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(0, count, size, 0, 0));
+
+		comp_ppc_addi(outreg, PPCR_REGS_BASE_MAPPED,
+				(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_rd) + JIT_MEM_BOUNCE_MID));
+	}
+	else
+	{
+		//Write into the write bounce buffer, committed later (CR7 EQ is still set)
+		comp_ppc_addi(outreg, PPCR_REGS_BASE_MAPPED,
+				(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_wr) + JIT_MEM_BOUNCE_MID));
+	}
+
+	comp_ppc_branch_target(1);
+}
+
+/**
+ * Macroblock: commits a write prepared by comp_macroblock_push_map_physical_mem_write():
+ * if the page was not directly writable then the elements stored in the bounce buffer
+ * (offsets first, first + step, ...) are written through the memory handlers.
+ */
+void comp_macroblock_impl_commit_memory_write(union comp_compiler_mb_union* mb)
+{
+	//Skip if the write was direct (CR7 EQ clear)
+	comp_ppc_bc(PPC_B_CR7_NE, 0);
+
+	helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1,
+			mb->commit_memory_write.count, mb->commit_memory_write.size,
+			mb->commit_memory_write.first, mb->commit_memory_write.step));
+
+	comp_ppc_branch_target(0);
+}
+
+void comp_macroblock_push_commit_memory_write(uae_u8 count, uae_u8 size, int first, int step)
+{
+	int last = first + (count - 1) * step;
+
+	if (count == 0 || first < -JIT_MEM_BOUNCE_MID || last < -JIT_MEM_BOUNCE_MID ||
+			first + size > JIT_MEM_BOUNCE_MID || last + size > JIT_MEM_BOUNCE_MID)
+	{
+		write_log("JIT error: direct memory write out of bounce buffer: %d x %d, %d/%d\n", count, size, first, step);
+		abort();
+	}
+
+	comp_mb_init(mb,
+				comp_macroblock_impl_commit_memory_write,
+				COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+				COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM);
+	mb->commit_memory_write.count = count;
+	mb->commit_memory_write.size = size;
+	mb->commit_memory_write.first = (uae_s8)first;
+	mb->commit_memory_write.step = (uae_s8)step;
 }
 
 /** Macroblock helper: implementation of the physical address mapping
@@ -1023,21 +1194,35 @@ void comp_macroblock_impl_map_physical_mem(union comp_compiler_mb_union* mb)
  *     tmpreg - temporary register for the calculation
  *  Note: inreg and outreg can be the same, but the tmpreg must be an independent
  *  register which is trashed.
- *  PPCR_SPECTMP (R0) is used by this function, it cannot be specified as any of the parameter registers.
+ *  R0 is NOT used by this function: inreg and/or outreg may be R0 (PPCR_SPECTMP).
+ *  (The previous implementation used R0 for the page index, so an address held
+ *  in R0 was overwritten by the index and the result pointed to random memory.)
  */
 STATIC_INLINE void helper_map_physical_mem(comp_ppc_reg inreg, comp_ppc_reg outreg, comp_ppc_reg tmpreg)
 {
-	//TODO: preload base address array start into a GPR
-	//Load base address array address to tmp reg
-	comp_ppc_liw(tmpreg, (uae_u32)baseaddr);
+	uae_u32 table = (uae_u32)baseaddr;
+	//High part of the table address, adjusted for the sign extended low part
+	uae_u16 table_ha = (uae_u16)((table + 0x8000) >> 16);
+	uae_u16 table_lo = (uae_u16)(table & 0xffff);
 
-	//Get 64k page index into R0: R0 = (inreg >> 14) & 0x3fffc;
-	comp_ppc_rlwinm(PPCR_SPECTMP_MAPPED, inreg, 18, 14, 29, FALSE);
+	//tmpreg is overwritten before inreg is used the last time, so they must differ.
+	//(tmpreg == outreg is fine.) R0 cannot be the base register of addis/lwz.
+	if (tmpreg.r == 0 || tmpreg.r == inreg.r)
+	{
+		write_log("JIT error: invalid temporary register for physical address mapping: r%d (in r%d, out r%d)\n",
+				tmpreg.r, inreg.r, outreg.r);
+		abort();
+	}
 
-	//Load base address for the memory block to temp reg: rtmp = rtmp[r0]
-	comp_ppc_lwzx(tmpreg, tmpreg, PPCR_SPECTMP_MAPPED);
+	//Get 64k page index * 4 into the temp reg: rtmp = (inreg >> 14) & 0x3fffc
+	comp_ppc_rlwinm(tmpreg, inreg, 18, 14, 29, FALSE);
 
-	//TODO: base and offset could be sent separately and used in instruction code
+	//Add the base address array start: rtmp = rtmp + (baseaddr high part)
+	comp_ppc_addis(tmpreg, tmpreg, table_ha);
+
+	//Load base address for the memory block: rtmp = baseaddr[page]
+	comp_ppc_lwz(tmpreg, table_lo, tmpreg);
+
 	//Sum address and offset to outreg: outreg = inreg + rtmp
 	comp_ppc_add(outreg, inreg, tmpreg, FALSE);
 }
@@ -3409,4 +3594,1629 @@ void comp_macroblock_impl_negate_decimal(union comp_compiler_mb_union* mb)
 	//Insert the result byte into the destination, return C
 	comp_ppc_rlwimi(output_reg, xflag_reg, 0, 24, 31, FALSE);
 	comp_ppc_mr(xflag_reg, temp_reg, FALSE);
+}
+
+/** ------------------------------------------------------------------------------
+ * FPU data instructions
+ *
+ * FMOVE/FADD/FSUB/FMUL/FDIV/FABS/FNEG/FCMP/FTST (and the FD... forms) from an
+ * FP register, Dn, memory or immediate, and FMOVE.L/S/D FPn,<ea> are compiled
+ * to PowerPC floating point code. The FPU emulation (fpp.c) is very exact:
+ * condition codes, exception and accrued bits, FPIAR, the FPCR rounding mode
+ * and precision, the original bits of FMOVEM loaded extended values. So the
+ * compiled code only handles the case where all of that is trivial, and
+ * checks for it at run time:
+ *  - FPCR has extended precision and no exceptions enabled; any rounding
+ *    mode: the host FPU rounds in the same mode around the rounding
+ *    operations, like the interpreter does with fesetround(),
+ *  - every operand and the result is zero or a normal number below 2^1023
+ *    (no denormal, infinity, NaN, nor the largest numbers; no division by
+ *    zero, FCMP of two zeros goes to the interpreter too),
+ *  - FMOVE to memory: the value fits the target format without any exception.
+ * Then the result is the same IEEE double operation the interpreter does, the
+ * condition codes are N and Z, no exception bit is set (the interpreter's
+ * softfloat check finds nothing for zeros either). Everything else runs the
+ * instruction through the interpreter (the slow path), before anything was
+ * changed: the source operand is read again there.
+ *
+ * The 68k registers are written back to the Regs structure before (all
+ * mappings are flushed), the code works with raw PowerPC registers:
+ * r4 FPCR, r5 68k address, r6 host address, r7 mapping temp, r8-r12 temps, f0-f3.
+ * No FPR is kept live across a memory handler call (the stub does not save
+ * FPRs): memory is read before and written after the floating point work.
+ * ------------------------------------------------------------------------------
+ */
+
+extern uae_u8 fp_exten_valid;
+extern uae_u8* current_compile_p;
+extern int jit_fpu_enabled;
+
+//2^52 + 2^31: converts a signed 32 bit integer to double without fcfid (not on G3/G4)
+static const double jit_fpu_int_magic __attribute__((aligned(8))) = 4503601774854144.0;
+//2^52: x + 2^52 - 2^52 rounds 0 <= x < 2^52 to an integer
+static const double jit_fpu_2p52 __attribute__((aligned(8))) = 4503599627370496.0;
+//FMOVE to an integer: no exception below these (fpp_move_out_exceptions): B, W, L
+static const double jit_fpu_int_limit[3] __attribute__((aligned(8))) = { 127.0, 32767.0, 2147483647.0 };
+
+#define FPU_R(n)		PPCR_MAPPED_REG(n)
+#define FPU_OFF_FP(n)	((uae_u16)(COMP_GET_OFFSET_IN_REGS(fp[0]) + (n) * 8))
+#define FPU_OFF_TMP		((uae_u16)COMP_GET_OFFSET_IN_REGS(jit_fp_tmp[0]))
+#define FPU_OFF_STAGE(n)	((uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_fp_stage[0]) + (n) * 4))
+#define FPU_OFF_REG(n)	((uae_u16)((n) * 4))	//D0-D7: 0-7, A0-A7: 8-15
+
+//bc BO/BI pairs (BO << 5 | BI)
+#define FPU_BC_CR0_NE	0x0082
+#define FPU_BC_CR0_EQ	0x0182
+#define FPU_BC_CR0_GT	0x0181
+
+//Forward branches to the slow path, patched when the slow path is emitted
+#define FPU_MAX_SLOW 40
+static uae_u32* fpu_slow_branch[FPU_MAX_SLOW];
+static int fpu_slow_count;
+
+STATIC_INLINE void fpu_bc_slow(int bibo)
+{
+	if (fpu_slow_count >= FPU_MAX_SLOW)
+	{
+		write_log("JIT error: too many FPU slow path branches\n");
+		abort();
+	}
+	fpu_slow_branch[fpu_slow_count++] = (uae_u32*) current_compile_p;
+	comp_ppc_emit_word(0x40000000 | (bibo << 16));
+}
+
+STATIC_INLINE uae_u32* fpu_bc_fwd(int bibo)
+{
+	uae_u32* at = (uae_u32*) current_compile_p;
+	comp_ppc_emit_word(0x40000000 | (bibo << 16));
+	return at;
+}
+
+STATIC_INLINE uae_u32* fpu_b_fwd(void)
+{
+	uae_u32* at = (uae_u32*) current_compile_p;
+	comp_ppc_emit_word(0x48000000);
+	return at;
+}
+
+//Points a forward branch emitted by fpu_bc_fwd/fpu_b_fwd/fpu_bc_slow to the current position
+STATIC_INLINE void fpu_patch(uae_u32* at)
+{
+	uae_u32 offset = (uae_u32) current_compile_p - (uae_u32) at;
+
+	if ((*at >> 26) == 18)
+		*at |= offset & 0x03fffffc;
+	else
+		*at |= offset & 0x0000fffc;
+}
+
+/* Slow path unless the double with the high word in hireg is a normal number
+ * below 2^1023 (exponent 1..0x7fd) */
+STATIC_INLINE void fpu_check_double(comp_ppc_reg hireg, comp_ppc_reg tmp)
+{
+	comp_ppc_rlwinm(tmp, hireg, 12, 21, 31, FALSE);
+	comp_ppc_addi(tmp, tmp, (uae_u16) -1);
+	comp_ppc_cmplwi(0, tmp, 0x7fc);
+	fpu_bc_slow(FPU_BC_CR0_GT);
+}
+
+/* Slow path unless the double (hireg, loreg) is zero or a normal number below 2^1023 */
+STATIC_INLINE void fpu_check_double_z(comp_ppc_reg hireg, comp_ppc_reg loreg, comp_ppc_reg tmp)
+{
+	uae_u32* ok;
+
+	comp_ppc_rlwinm(tmp, hireg, 12, 21, 31, FALSE);
+	comp_ppc_addi(tmp, tmp, (uae_u16) -1);
+	comp_ppc_cmplwi(0, tmp, 0x7fc);
+	ok = fpu_bc_fwd(PPC_B_CR_TMP0_LE);
+	//Not normal: only +0/-0 stay on the fast path
+	comp_ppc_rlwinm(tmp, hireg, 0, 1, 31, FALSE);
+	comp_ppc_or(tmp, tmp, loreg, TRUE);
+	fpu_bc_slow(FPU_BC_CR0_NE);
+	fpu_patch(ok);
+}
+
+/* Slow path unless the single in reg is zero or a normal number */
+STATIC_INLINE void fpu_check_single_z(comp_ppc_reg reg, comp_ppc_reg tmp)
+{
+	uae_u32* ok;
+
+	comp_ppc_rlwinm(tmp, reg, 9, 24, 31, FALSE);
+	comp_ppc_addi(tmp, tmp, (uae_u16) -1);
+	comp_ppc_cmplwi(0, tmp, 253);
+	ok = fpu_bc_fwd(PPC_B_CR_TMP0_LE);
+	comp_ppc_rlwinm(tmp, reg, 0, 1, 31, TRUE);
+	fpu_bc_slow(FPU_BC_CR0_NE);
+	fpu_patch(ok);
+}
+
+/* r9 |= Z (0x04000000) if the checked double with this high word is zero
+ * (after fpu_check_double_z the exponent tells it) */
+STATIC_INLINE void fpu_emit_z_from_double(comp_ppc_reg hireg, comp_ppc_reg tmp)
+{
+	uae_u32* skip;
+
+	comp_ppc_rlwinm(tmp, hireg, 0, 1, 11, TRUE);
+	skip = fpu_bc_fwd(FPU_BC_CR0_NE);
+	comp_ppc_oris(FPU_R(9), FPU_R(9), 0x0400);
+	fpu_patch(skip);
+}
+
+/* Slow path unless the single in reg is a normal number (exponent 1..254) */
+STATIC_INLINE void fpu_check_single(comp_ppc_reg reg, comp_ppc_reg tmp)
+{
+	comp_ppc_rlwinm(tmp, reg, 9, 24, 31, FALSE);
+	comp_ppc_addi(tmp, tmp, (uae_u16) -1);
+	comp_ppc_cmplwi(0, tmp, 253);
+	fpu_bc_slow(FPU_BC_CR0_GT);
+}
+
+/* Switches the host FPU to the FPCR rounding mode (FPCR in r4), if it is not
+ * round to nearest. 68k modes RN, RZ, RM, RP = 0, 1, 2, 3, PowerPC RN, RZ, RP, RM
+ * = 0, 1, 2, 3: swap the last two. The FPSCR field 7 (XE, NI, RN) is set, XE and
+ * NI are 0 as everywhere in MorphUAE. Must be undone with fpu_restore_rounding()
+ * before anything else runs (slow path, memory handlers). */
+STATIC_INLINE void fpu_set_rounding(void)
+{
+	uae_u32* skip;
+
+	comp_ppc_andi(FPU_R(11), FPU_R(4), 0x0030);
+	skip = fpu_bc_fwd(FPU_BC_CR0_EQ);
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(4), 28, 30, 31, FALSE);	//68k mode
+	comp_ppc_rlwinm(FPU_R(12), FPU_R(11), 31, 31, 31, FALSE);	//mode >> 1
+	comp_ppc_xor(FPU_R(11), FPU_R(11), FPU_R(12), FALSE);		//PowerPC mode
+	comp_ppc_stw(FPU_R(11), FPU_OFF_TMP + 4, PPCR_REGS_BASE_MAPPED);
+	comp_ppc_lfd(0, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+	comp_ppc_mtfsf(0x01, 0);
+	fpu_patch(skip);
+}
+
+STATIC_INLINE void fpu_restore_rounding(void)
+{
+	uae_u32* skip;
+
+	comp_ppc_andi(FPU_R(11), FPU_R(4), 0x0030);
+	skip = fpu_bc_fwd(FPU_BC_CR0_EQ);
+	comp_ppc_mtfsfi(7, 0);
+	fpu_patch(skip);
+}
+
+//r5 = the 68k address of a memory operand (before a predecrement is stored)
+//reg += value (r11 temp for values beyond 16 bits)
+STATIC_INLINE void fpu_emit_add_const(comp_ppc_reg reg, uae_s32 value)
+{
+	if (value == 0)
+		return;
+	if (value >= -32768 && value <= 32767)
+	{
+		comp_ppc_addi(reg, reg, (uae_u16) value);
+	}
+	else
+	{
+		comp_ppc_liw(FPU_R(11), (uae_u32) value);
+		comp_ppc_add(reg, reg, FPU_R(11), FALSE);
+	}
+}
+
+STATIC_INLINE void fpu_emit_address(const struct comp_fpu_insn* d)
+{
+	switch (d->eamode)
+	{
+	case COMP_FPU_EA_IND:
+	case COMP_FPU_EA_POSTINC:
+		comp_ppc_lwz(FPU_R(5), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+		break;
+	case COMP_FPU_EA_PREDEC:
+		comp_ppc_lwz(FPU_R(5), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_addi(FPU_R(5), FPU_R(5), (uae_u16) -d->incr);
+		break;
+	case COMP_FPU_EA_DISP:
+		comp_ppc_lwz(FPU_R(5), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_addi(FPU_R(5), FPU_R(5), (uae_u16) d->disp);
+		break;
+	case COMP_FPU_EA_ABS:
+		comp_ppc_liw(FPU_R(5), (uae_u32) d->disp);
+		break;
+	case COMP_FPU_EA_INDEX:
+		//Like get_disp_ea_020(): base (An, PC or none) + displacement, the index
+		//(word sign extended) << scale unless suppressed, and with memory
+		//indirection: preindexed [base + disp + index] + od,
+		//postindexed [base + disp] + index + od. r9 = index, r11 temp.
+		if (d->pcrel)
+		{
+			comp_ppc_liw(FPU_R(5), (uae_u32) d->disp);
+		}
+		else
+		{
+			comp_ppc_lwz(FPU_R(5), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+			fpu_emit_add_const(FPU_R(5), d->disp);
+		}
+		if (!d->idxsup)
+		{
+			comp_ppc_lwz(FPU_R(9), FPU_OFF_REG(d->idxreg), PPCR_REGS_BASE_MAPPED);
+			if (d->idxword)
+				comp_ppc_extsh(FPU_R(9), FPU_R(9), FALSE);
+			if (d->scale)
+				comp_ppc_rlwinm(FPU_R(9), FPU_R(9), d->scale, 0, 31 - d->scale, FALSE);
+			if (d->memind != 2)
+				comp_ppc_add(FPU_R(5), FPU_R(5), FPU_R(9), FALSE);
+		}
+		if (d->memind)
+		{
+			//The pointer (the memory stub keeps r3-r12)
+			if (d->spec_ind)
+			{
+				comp_ppc_stw(FPU_R(5), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+				helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(0, 1, 4, 0, 0));
+				comp_ppc_lwz(FPU_R(5), (uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_rd) + JIT_MEM_BOUNCE_MID),
+						PPCR_REGS_BASE_MAPPED);
+			}
+			else
+			{
+				helper_emit_checked_map(FPU_R(5), FPU_R(6), FPU_R(7), JIT_MAP_READ, 1, 4);
+				comp_ppc_lwz(FPU_R(5), 0, FPU_R(6));
+			}
+			if (d->memind == 2 && !d->idxsup)
+				comp_ppc_add(FPU_R(5), FPU_R(5), FPU_R(9), FALSE);
+			fpu_emit_add_const(FPU_R(5), d->od);
+		}
+		break;
+	}
+}
+
+STATIC_INLINE int fpu_is_memory(const struct comp_fpu_insn* d)
+{
+	return (d->eamode >= COMP_FPU_EA_IND && d->eamode <= COMP_FPU_EA_ABS) || d->eamode == COMP_FPU_EA_INDEX;
+}
+
+//Stores the changed address register for (An)+ and -(An), r5 is the address
+STATIC_INLINE void fpu_emit_areg_update(const struct comp_fpu_insn* d)
+{
+	if (d->eamode == COMP_FPU_EA_POSTINC)
+	{
+		comp_ppc_addi(FPU_R(9), FPU_R(5), d->incr);
+		comp_ppc_stw(FPU_R(9), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+	}
+	else if (d->eamode == COMP_FPU_EA_PREDEC)
+	{
+		comp_ppc_stw(FPU_R(5), FPU_OFF_REG(8 + d->eareg), PPCR_REGS_BASE_MAPPED);
+	}
+}
+
+//FPIAR: the 68040 sets it for every data instruction (with FPCR 0 the 68881/68882 does not)
+STATIC_INLINE void fpu_emit_fpiar(const struct comp_fpu_insn* d)
+{
+	if (currprefs.cpu_level >= 4)
+	{
+		comp_ppc_liw(FPU_R(12), d->pc);
+		comp_ppc_stw(FPU_R(12), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpiar), PPCR_REGS_BASE_MAPPED);
+	}
+}
+
+/* Extended (r8 = sign/exponent, r10 = mantissa high, r12 = mantissa low) to
+ * double (r8 high, r10 low word), temps r9, r11. Only what to_exten() converts
+ * exactly and fmovem_load_exten() does not keep the 80 bits of: zero with
+ * exponent 0, or a normal number (integer bit set) with the exponent of a
+ * normal double and the low 11 mantissa bits 0. Anything else: slow path. */
+STATIC_INLINE void fpu_emit_ext_to_double(void)
+{
+	uae_u32* nonzero;
+	uae_u32* done;
+
+	comp_ppc_or(FPU_R(11), FPU_R(10), FPU_R(12), TRUE);
+	nonzero = fpu_bc_fwd(FPU_BC_CR0_NE);
+	//Zero mantissa: only a true zero (exponent 0) is exact
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 0, 1, 15, TRUE);
+	fpu_bc_slow(FPU_BC_CR0_NE);
+	comp_ppc_rlwinm(FPU_R(8), FPU_R(8), 0, 0, 0, FALSE);
+	comp_ppc_li(FPU_R(10), 0);
+	done = fpu_b_fwd();
+
+	fpu_patch(nonzero);
+	comp_ppc_andis(FPU_R(11), FPU_R(10), 0x8000);			//integer bit
+	fpu_bc_slow(FPU_BC_CR0_EQ);
+	comp_ppc_andi(FPU_R(11), FPU_R(12), 0x07ff);			//bits a double cannot hold
+	fpu_bc_slow(FPU_BC_CR0_NE);
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 16, 17, 31, FALSE);	//exponent
+	comp_ppc_addi(FPU_R(11), FPU_R(11), (uae_u16) -(16383 - 1023 + 1));
+	comp_ppc_cmplwi(0, FPU_R(11), 0x7fd);
+	fpu_bc_slow(FPU_BC_CR0_GT);
+	comp_ppc_addi(FPU_R(11), FPU_R(11), 1);				//double exponent 1..0x7fe
+	comp_ppc_rlwinm(FPU_R(9), FPU_R(10), 21, 12, 31, FALSE);
+	comp_ppc_rlwimi(FPU_R(9), FPU_R(11), 20, 1, 11, FALSE);
+	comp_ppc_rlwimi(FPU_R(9), FPU_R(8), 0, 0, 0, FALSE);
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(12), 21, 11, 31, FALSE);
+	comp_ppc_rlwimi(FPU_R(11), FPU_R(10), 21, 0, 10, FALSE);
+	comp_ppc_mr(FPU_R(8), FPU_R(9), FALSE);
+	comp_ppc_mr(FPU_R(10), FPU_R(11), FALSE);
+	fpu_patch(done);
+}
+
+/* Double (r8 high, r10 low word) to extended (r8, r10, r12) like from_exten(),
+ * temps r9, r11. Zeros and normal numbers, slow path for the rest. */
+STATIC_INLINE void fpu_emit_double_to_ext(void)
+{
+	uae_u32* zero;
+	uae_u32* done;
+
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 12, 21, 31, TRUE);	//exponent
+	zero = fpu_bc_fwd(FPU_BC_CR0_EQ);
+	comp_ppc_cmplwi(0, FPU_R(11), 0x7ff);
+	fpu_bc_slow(FPU_BC_CR0_EQ);
+	comp_ppc_addi(FPU_R(11), FPU_R(11), 16383 - 1023);
+	comp_ppc_rlwinm(FPU_R(9), FPU_R(11), 16, 1, 15, FALSE);
+	comp_ppc_rlwimi(FPU_R(9), FPU_R(8), 0, 0, 0, FALSE);		//sign
+	comp_ppc_rlwinm(FPU_R(12), FPU_R(10), 11, 0, 20, FALSE);	//mantissa low
+	comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 11, 1, 20, FALSE);	//mantissa high
+	comp_ppc_rlwimi(FPU_R(11), FPU_R(10), 11, 21, 31, FALSE);
+	comp_ppc_oris(FPU_R(11), FPU_R(11), 0x8000);
+	comp_ppc_mr(FPU_R(8), FPU_R(9), FALSE);
+	comp_ppc_mr(FPU_R(10), FPU_R(11), FALSE);
+	done = fpu_b_fwd();
+
+	fpu_patch(zero);
+	//Exponent 0: only zeros, denormals to the slow path
+	comp_ppc_rlwinm(FPU_R(9), FPU_R(8), 0, 1, 31, FALSE);
+	comp_ppc_or(FPU_R(9), FPU_R(9), FPU_R(10), TRUE);
+	fpu_bc_slow(FPU_BC_CR0_NE);
+	comp_ppc_rlwinm(FPU_R(8), FPU_R(8), 0, 0, 0, FALSE);
+	comp_ppc_li(FPU_R(10), 0);
+	comp_ppc_li(FPU_R(12), 0);
+	fpu_patch(done);
+}
+
+//Loads the raw operand: r8 (high word / integer / single), r10 (low word of a double),
+//extended: r8, r10, r12
+STATIC_INLINE void fpu_emit_load_raw(const struct comp_fpu_insn* d)
+{
+	switch (d->eamode)
+	{
+	case COMP_FPU_EA_DREG:
+		comp_ppc_lwz(FPU_R(8), FPU_OFF_REG(d->eareg), PPCR_REGS_BASE_MAPPED);
+		break;
+	case COMP_FPU_EA_IMM:
+		comp_ppc_liw(FPU_R(8), d->imm[0]);
+		if (d->fmt == COMP_FPU_FMT_D || d->fmt == COMP_FPU_FMT_X)
+			comp_ppc_liw(FPU_R(10), d->imm[1]);
+		if (d->fmt == COMP_FPU_FMT_X)
+			comp_ppc_liw(FPU_R(12), d->imm[2]);
+		break;
+	default:
+		fpu_emit_address(d);
+		{
+			int count = d->fmt == COMP_FPU_FMT_D ? 2 : d->fmt == COMP_FPU_FMT_X ? 3 : 1;
+			int size = count > 1 ? 4 : d->bytes;
+			if (d->spec_mem)
+			{
+				comp_ppc_stw(FPU_R(5), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+				helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(0, count, size, 0, 0));
+				comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+						(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_rd) + JIT_MEM_BOUNCE_MID));
+			}
+			else
+			{
+				helper_emit_checked_map(FPU_R(5), FPU_R(6), FPU_R(7), JIT_MAP_READ, count, size);
+			}
+		}
+		switch (d->fmt)
+		{
+		case COMP_FPU_FMT_X:
+			comp_ppc_lwz(FPU_R(12), 8, FPU_R(6));
+			/* fall through */
+		case COMP_FPU_FMT_D:
+			comp_ppc_lwz(FPU_R(8), 0, FPU_R(6));
+			comp_ppc_lwz(FPU_R(10), 4, FPU_R(6));
+			break;
+		case COMP_FPU_FMT_W:
+			comp_ppc_lhz(FPU_R(8), 0, FPU_R(6));
+			break;
+		case COMP_FPU_FMT_B:
+			comp_ppc_lbz(FPU_R(8), 0, FPU_R(6));
+			break;
+		default:
+			comp_ppc_lwz(FPU_R(8), 0, FPU_R(6));
+			break;
+		}
+		break;
+	}
+}
+
+//Loads the source operand of opclass 2 into f1 (slow path for the special values,
+//zero too if nonzero is set: the divisor)
+STATIC_INLINE void fpu_emit_load_source(const struct comp_fpu_insn* d, int nonzero)
+{
+	fpu_emit_load_raw(d);
+
+	//Convert to double in f1
+	switch (d->fmt)
+	{
+	case COMP_FPU_FMT_X:
+		fpu_emit_ext_to_double();
+		/* fall through */
+	case COMP_FPU_FMT_D:
+		if (nonzero)
+			fpu_check_double(FPU_R(8), FPU_R(9));
+		else
+			fpu_check_double_z(FPU_R(8), FPU_R(10), FPU_R(9));
+		comp_ppc_stw(FPU_R(8), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_stw(FPU_R(10), FPU_OFF_TMP + 4, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_lfd(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		break;
+	case COMP_FPU_FMT_S:
+		if (nonzero)
+			fpu_check_single(FPU_R(8), FPU_R(9));
+		else
+			fpu_check_single_z(FPU_R(8), FPU_R(9));
+		comp_ppc_stw(FPU_R(8), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_lfs(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		break;
+	default:
+		//Integer: sign extend, convert through 2^52 + 2^31 (0 gives +0)
+		if (d->fmt == COMP_FPU_FMT_W)
+			comp_ppc_extsh(FPU_R(8), FPU_R(8), FALSE);
+		else if (d->fmt == COMP_FPU_FMT_B)
+			comp_ppc_extsb(FPU_R(8), FPU_R(8), FALSE);
+		if (nonzero)
+		{
+			comp_ppc_cmplwi(0, FPU_R(8), 0);
+			fpu_bc_slow(FPU_BC_CR0_EQ);
+		}
+		comp_ppc_xoris(FPU_R(9), FPU_R(8), 0x8000);
+		comp_ppc_lis(FPU_R(11), 0x4330);
+		comp_ppc_stw(FPU_R(11), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_stw(FPU_R(9), FPU_OFF_TMP + 4, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_lfd(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+		comp_ppc_liw(FPU_R(11), (uae_u32) &jit_fpu_int_magic);
+		comp_ppc_lfd(0, 0, FPU_R(11));
+		comp_ppc_fsub(1, 1, 0);
+		break;
+	}
+}
+
+STATIC_INLINE int fpu_op_monadic(int op)
+{
+	switch (op)
+	{
+	case 0x00: case 0x40: case 0x44:
+	case 0x01: case 0x03:
+	case 0x04: case 0x41: case 0x45:
+	case 0x18: case 0x58: case 0x5c:
+	case 0x1a: case 0x5a: case 0x5e:
+		return TRUE;
+	}
+	return FALSE;
+}
+
+STATIC_INLINE int fpu_op_dyadic(int op)
+{
+	return (op & 0x30) == 0x20;
+}
+
+//The operations compiled for opclass 0 and 2
+STATIC_INLINE int fpu_op_supported(int op)
+{
+	switch (op)
+	{
+	case 0x00: case 0x40: case 0x44:	//FMOVE, FSMOVE, FDMOVE
+	case 0x01:							//FINT
+	case 0x03:							//FINTRZ
+	case 0x04: case 0x41: case 0x45:	//FSQRT, FSSQRT, FDSQRT
+	case 0x18: case 0x58: case 0x5c:	//FABS, FSABS, FDABS
+	case 0x1a: case 0x5a: case 0x5e:	//FNEG, FSNEG, FDNEG
+	case 0x20: case 0x60: case 0x64:	//FDIV, FSDIV, FDDIV
+	case 0x22: case 0x62: case 0x66:	//FADD, FSADD, FDADD
+	case 0x23: case 0x63: case 0x67:	//FMUL, FSMUL, FDMUL
+	case 0x28: case 0x68: case 0x6c:	//FSUB, FSSUB, FDSUB
+	case 0x38:				//FCMP
+	case 0x3a:				//FTST
+		return TRUE;
+	}
+	return FALSE;
+}
+
+/* d8(An,Xn) / d8(PC,Xn), brief or full extension format (68020+), like
+ * get_disp_ea_020(). pcrel: PC relative (base = address of the extension
+ * word). Returns the length of the extension words. */
+static int fpu_decode_index(struct comp_fpu_insn* d, uae_u16* ext, int pcrel)
+{
+	uae_u16 w = do_get_mem_word(ext);
+	uae_u16* p = ext + 1;
+	uae_u32 base = pcrel ? d->pc + 4 : 0;
+
+	d->eamode = COMP_FPU_EA_INDEX;
+	d->idxreg = (w >> 12) & 15;
+	d->idxword = (w & 0x800) == 0;
+	d->scale = (w >> 9) & 3;
+
+	if (!(w & 0x100))
+	{
+		d->pcrel = pcrel;
+		d->disp = base + (uae_s8)(w & 0xff);
+		return 2;
+	}
+
+	//Full format: base suppress, index suppress, base and outer displacement
+	if (w & 0x80)
+	{
+		d->pcrel = TRUE;	//no base register
+		base = 0;
+	}
+	else
+	{
+		d->pcrel = pcrel;
+	}
+	d->idxsup = (w & 0x40) != 0;
+	d->disp = base;
+	switch ((w >> 4) & 3)
+	{
+	case 2:
+		d->disp += (uae_s16) do_get_mem_word(p);
+		p++;
+		break;
+	case 3:
+		d->disp += (do_get_mem_word(p) << 16) | do_get_mem_word(p + 1);
+		p += 2;
+		break;
+	}
+	switch (w & 3)
+	{
+	case 2:
+		d->od = (uae_s16) do_get_mem_word(p);
+		p++;
+		break;
+	case 3:
+		d->od = (do_get_mem_word(p) << 16) | do_get_mem_word(p + 1);
+		p += 2;
+		break;
+	}
+	if (w & 3)
+		d->memind = (w & 4) ? 2 : 1;
+	return (p - ext) * 2;
+}
+
+/**
+ * Decodes an FPU data instruction. Returns FALSE if it is not compiled
+ * (it is then executed by the interpreter, as before).
+ */
+int comp_fpu_decode(const cpu_history* h, struct comp_fpu_insn* d)
+{
+	static const uae_u8 fmt_bytes[8] = { 4, 4, 12, 0, 2, 8, 1, 0 };
+	uae_u16* loc = h->location;
+	uae_u16* ext = loc + 2;
+	uae_u16 opcode = do_get_mem_word(loc);
+	uae_u16 extra = do_get_mem_word(loc + 1);
+	int mode = (opcode >> 3) & 7;
+	int reg = opcode & 7;
+	int len = 4;
+
+	//FPU present (68020/68030 + 68881/68882 or 68040), not the 68060 (its FPU can be disabled in PCR)
+	if (!jit_fpu_enabled || (currprefs.cpu_level != 3 && currprefs.cpu_level != 4))
+		return FALSE;
+	if ((opcode & 0xffc0) != 0xf200)
+		return FALSE;
+
+	memset(d, 0, sizeof(*d));
+	d->opcode = opcode;
+	d->extra = extra;
+	d->pc = h->pc;
+	d->location = (uae_u32) loc;
+	d->opclass = extra >> 13;
+	d->op = extra & 0x7f;
+	d->fpreg = (extra >> 7) & 7;
+
+	switch (d->opclass)
+	{
+	case 0:
+		if ((opcode & 0x3f) != 0 || !fpu_op_supported(d->op))
+			return FALSE;
+		d->eamode = COMP_FPU_EA_FPREG;
+		d->srcfp = (extra >> 10) & 7;
+		break;
+	case 2:
+	case 3:
+	case 4:
+	case 5:
+	case 6:
+	case 7:
+		if (d->opclass >= 6)
+		{
+			//FMOVEM.X with a static register list
+			if ((extra & 0x0800) || (extra & 0xff) == 0)
+				return FALSE;
+			d->fmt = COMP_FPU_FMT_X;
+		}
+		else if (d->opclass >= 4)
+		{
+			//FMOVE(M).L <ea>,FPCR/FPSR/FPIAR and back: at least one register
+			//(none means FPIAR on the 68881, left to the interpreter)
+			d->ctrlmask = (extra >> 10) & 7;
+			if ((extra & 0x03ff) || d->ctrlmask == 0)
+				return FALSE;
+			d->nregs = (d->ctrlmask & 1) + ((d->ctrlmask >> 1) & 1) + ((d->ctrlmask >> 2) & 1);
+			//Dn: one register only (otherwise a line F exception)
+			if (mode == 0 && d->nregs != 1)
+				return FALSE;
+			d->fmt = COMP_FPU_FMT_L;
+		}
+		else
+		{
+			d->fmt = (extra >> 10) & 7;
+		}
+		d->bytes = fmt_bytes[d->fmt];
+		if (d->bytes == 0)
+			return FALSE;	//extended, packed, FMOVECR
+		if (d->opclass == 2 && !fpu_op_supported(d->op))
+			return FALSE;
+		d->eareg = reg;
+		switch (mode)
+		{
+		case 0:
+			if (d->bytes > 4)
+				return FALSE;	//D, X
+			d->eamode = COMP_FPU_EA_DREG;
+			break;
+		case 2:
+			d->eamode = COMP_FPU_EA_IND;
+			break;
+		case 3:
+		case 4:
+			d->eamode = mode == 3 ? COMP_FPU_EA_POSTINC : COMP_FPU_EA_PREDEC;
+			d->incr = (reg == 7 && d->bytes == 1) ? 2 : d->bytes;
+			break;
+		case 5:
+			d->eamode = COMP_FPU_EA_DISP;
+			d->disp = (uae_s16) do_get_mem_word(ext);
+			len += 2;
+			break;
+		case 6:
+			//d8(An,Xn) and the full extension formats
+			len += fpu_decode_index(d, ext, FALSE);
+			break;
+		case 7:
+			switch (reg)
+			{
+			case 0:	//abs.W
+				d->eamode = COMP_FPU_EA_ABS;
+				d->disp = (uae_s16) do_get_mem_word(ext);
+				len += 2;
+				break;
+			case 1:	//abs.L
+				d->eamode = COMP_FPU_EA_ABS;
+				d->disp = (do_get_mem_word(ext) << 16) | do_get_mem_word(ext + 1);
+				len += 4;
+				break;
+			case 2:	//d16(PC): relative to the extension word
+				if (d->opclass & 1)		//destination
+					return FALSE;
+				d->eamode = COMP_FPU_EA_ABS;
+				d->disp = d->pc + 4 + (uae_s16) do_get_mem_word(ext);
+				len += 2;
+				break;
+			case 3:	//d8(PC,Xn) and the full formats: relative to the extension word
+				if (d->opclass & 1)
+					return FALSE;
+				len += fpu_decode_index(d, ext, TRUE);
+				break;
+			case 4:	//#imm
+				if ((d->opclass & 1) || d->opclass == 6)
+					return FALSE;
+				d->eamode = COMP_FPU_EA_IMM;
+				switch (d->fmt)
+				{
+				case COMP_FPU_FMT_X:
+					d->imm[0] = (do_get_mem_word(ext) << 16) | do_get_mem_word(ext + 1);
+					d->imm[1] = (do_get_mem_word(ext + 2) << 16) | do_get_mem_word(ext + 3);
+					d->imm[2] = (do_get_mem_word(ext + 4) << 16) | do_get_mem_word(ext + 5);
+					len += 12;
+					break;
+				case COMP_FPU_FMT_D:
+					d->imm[1] = (do_get_mem_word(ext + 2) << 16) | do_get_mem_word(ext + 3);
+					/* fall through */
+				case COMP_FPU_FMT_L:
+				case COMP_FPU_FMT_S:
+					d->imm[0] = (do_get_mem_word(ext) << 16) | do_get_mem_word(ext + 1);
+					len += d->fmt == COMP_FPU_FMT_D ? 8 : 4;
+					break;
+				case COMP_FPU_FMT_W:
+					d->imm[0] = (uae_u32)(uae_s32)(uae_s16) do_get_mem_word(ext);
+					len += 2;
+					break;
+				case COMP_FPU_FMT_B:
+					d->imm[0] = (uae_u32)(uae_s32)(uae_s8)(do_get_mem_word(ext) & 0xff);
+					len += 2;
+					break;
+				}
+				break;
+			default:
+				return FALSE;
+			}
+			break;
+		default:
+			return FALSE;	//An
+		}
+		break;
+	default:
+		return FALSE;	//FMOVE(M) control registers, FMOVEM
+	}
+
+	if (d->opclass == 4 || d->opclass == 5)
+	{
+		//One long per control register
+		if (d->eamode == COMP_FPU_EA_POSTINC || d->eamode == COMP_FPU_EA_PREDEC)
+			d->incr = 4 * d->nregs;
+		if (d->eamode == COMP_FPU_EA_IMM && d->nregs > 1)
+		{
+			int i;
+			for (i = 1; i < d->nregs; i++)
+				d->imm[i] = (do_get_mem_word(ext + 2 * i) << 16) | do_get_mem_word(ext + 2 * i + 1);
+			len += 4 * (d->nregs - 1);
+		}
+	}
+
+	if (d->opclass >= 6)
+	{
+		//FMOVEM.X: no (An)+ to memory, no -(An) from memory. The register order
+		//comes from the list mode (the 68040 loads in postincrement order), the
+		//68040 swaps the first and last word when storing with a list mode that
+		//does not match -(An) (see fpp.c).
+		int incr = ((extra >> 11) & 3) == 0 ? -1 : 1;
+		int list = extra & 0xff;
+
+		if ((d->opclass == 7 && d->eamode == COMP_FPU_EA_POSTINC)
+				|| (d->opclass == 6 && d->eamode == COMP_FPU_EA_PREDEC))
+			return FALSE;
+		if (d->opclass == 6 && currprefs.cpu_level >= 4)
+			incr = 1;
+		d->nregs = 0;
+		while (list)
+		{
+			int j = 7;
+			while (!(list & (1 << j)))
+				j--;
+			d->movem_regs[d->nregs++] = incr < 0 ? j : 7 - j;
+			list &= ~(1 << j);
+		}
+		d->movem_swap = d->opclass == 7 && currprefs.cpu_level == 4
+				&& ((incr < 0) != (d->eamode == COMP_FPU_EA_PREDEC));
+		d->incr = 12 * d->nregs;
+	}
+
+	d->next_location = d->location + len;
+
+	if (fpu_is_memory(d))
+	{
+		if (d->memind)
+			d->spec_ind = comp_is_spec_memory_read_long(h->pc, h->specmem);
+		if (d->opclass & 1)
+			d->spec_mem = comp_is_spec_memory_write_long(h->pc, h->specmem);
+		else
+			d->spec_mem = comp_is_spec_memory_read_long(h->pc, h->specmem);
+	}
+
+	return TRUE;
+}
+
+int comp_fpu_supported(const cpu_history* h)
+{
+	struct comp_fpu_insn d;
+	return comp_fpu_decode(h, &d);
+}
+
+void comp_macroblock_impl_fpu(union comp_compiler_mb_union* mb);
+
+void comp_macroblock_push_fpu(const struct comp_fpu_insn* insn)
+{
+	//The compiled code works on the Regs structure: write back and release every mapping
+	comp_flush_temp_registers(TRUE);
+
+	//Depends on every register and flag (the slow path saves the flags), never removed
+	comp_mb_init(mb,
+				comp_macroblock_impl_fpu,
+				COMP_COMPILER_MACROBLOCK_REG_ALL | COMP_COMPILER_MACROBLOCK_INTERNAL_FLAG_ALL | COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+				COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM);
+	mb->fpu.insn = *insn;
+}
+
+/**
+ * Instruction compiler for the FPU data instructions (F200-F23F), see comp_fpu_decode()
+ */
+void comp_opcode_FPU(const cpu_history* history, struct comptbl* props) REGPARAM
+{
+	struct comp_fpu_insn d;
+
+	if (!comp_fpu_decode(history, &d))
+	{
+		//compile_block() checks comp_fpu_supported() first, this must not happen
+		write_log("JIT error: FPU instruction %04x can not be compiled\n", do_get_mem_word(history->location));
+		comp_compile_error();
+		return;
+	}
+	comp_macroblock_push_fpu(&d);
+}
+
+/**
+ * FBF.W (FNOP is FBF.W with displacement 0): never branches and changes nothing
+ * on the 68881/68882 and the 68040 (no BSUN for this condition), so nothing is
+ * compiled and it does not end the block. Only in the instruction table if
+ * comp_fpu_nop_allowed().
+ */
+void comp_opcode_FPU_NOP(const cpu_history* history, struct comptbl* props) REGPARAM
+{
+}
+
+int comp_fpu_nop_allowed(void)
+{
+	return jit_fpu_enabled && (currprefs.cpu_level == 3 || currprefs.cpu_level == 4);
+}
+
+/**
+ * FBcc.W (F281-F2BF) and FBcc.L (F2C0-F2FF): ends the block like Bcc. The
+ * condition is looked up for the FPSR condition codes in a 16 bit mask made
+ * from the interpreter's hardware tables (fpp_cond_mask), the IEEE nonaware
+ * conditions (bit 4) set BSUN and IOP on NaN like fpp_cond(). Only in the
+ * instruction table if comp_fpu_nop_allowed() (FPU present, not the 68060).
+ */
+extern uae_u32 fpp_cond_mask (int condition);
+extern double fpp_jit_sqrt (int op, double src);
+
+void comp_macroblock_impl_fbcc(union comp_compiler_mb_union* mb);
+
+void comp_opcode_FPU_FBCC(const cpu_history* history, struct comptbl* props) REGPARAM
+{
+	uae_u16* loc = history->location;
+	uae_u16 opcode = do_get_mem_word(loc);
+	int condition = opcode & 0x3f;
+	uae_s32 disp;
+	uae_u32 skip;
+
+	if (opcode & 0x40)
+	{
+		disp = (uae_s32)((do_get_mem_word(loc + 1) << 16) | do_get_mem_word(loc + 2));
+		skip = history->pc + 6;
+	}
+	else
+	{
+		disp = (uae_s16) do_get_mem_word(loc + 1);
+		skip = history->pc + 4;
+	}
+
+	//The code works with raw registers: write back and release every mapping
+	comp_flush_temp_registers(TRUE);
+
+	comp_mb_init(mb,
+				comp_macroblock_impl_fbcc,
+				COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM,
+				COMP_COMPILER_MACROBLOCK_REG_NO_OPTIM);
+	mb->fbcc.mask = fpp_cond_mask(condition);
+	mb->fbcc.bsun = (condition & 0x10) != 0;
+	mb->fbcc.target = history->pc + 2 + disp;
+	mb->fbcc.skip = skip;
+}
+
+void comp_macroblock_impl_fbcc(union comp_compiler_mb_union* mb)
+{
+	uae_u32* not_taken;
+	uae_u32* store;
+
+	comp_ppc_lwz(FPU_R(9), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+
+	if (mb->fbcc.bsun)
+	{
+		//NaN: FPSR |= BSUN | AE_IOP
+		uae_u32* no_nan;
+		comp_ppc_andis(FPU_R(12), FPU_R(9), 0x0100);
+		no_nan = fpu_bc_fwd(FPU_BC_CR0_EQ);
+		comp_ppc_ori(FPU_R(12), FPU_R(9), 0x8080);
+		comp_ppc_stw(FPU_R(12), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		fpu_patch(no_nan);
+	}
+
+	//taken = (mask >> condition codes) & 1
+	comp_ppc_rlwinm(FPU_R(10), FPU_R(9), 8, 28, 31, FALSE);
+	comp_ppc_liw(FPU_R(11), mb->fbcc.mask);
+	comp_ppc_srw(FPU_R(11), FPU_R(11), FPU_R(10), FALSE);
+	comp_ppc_andi(FPU_R(11), FPU_R(11), 1);
+	not_taken = fpu_bc_fwd(FPU_BC_CR0_EQ);
+	comp_ppc_liw(FPU_R(3), mb->fbcc.target);
+	store = fpu_b_fwd();
+	fpu_patch(not_taken);
+	comp_ppc_liw(FPU_R(3), mb->fbcc.skip);
+	fpu_patch(store);
+
+	//PC, its host address (like the Bcc code)
+	comp_ppc_stw(FPU_R(3), (uae_u16) COMP_GET_OFFSET_IN_REGS(pc), PPCR_REGS_BASE_MAPPED);
+	helper_map_physical_mem(FPU_R(3), FPU_R(3), FPU_R(4));
+	comp_ppc_stw(FPU_R(3), (uae_u16) COMP_GET_OFFSET_IN_REGS(pc_p), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_stw(FPU_R(3), (uae_u16) COMP_GET_OFFSET_IN_REGS(pc_oldp), PPCR_REGS_BASE_MAPPED);
+}
+
+/* Writes r8 (and r10 for a double) to the destination of FMOVE <ea> (opclass 3
+ * and 5). Long, single and double are written as longs, word and byte as such. */
+STATIC_INLINE void fpu_emit_store(const struct comp_fpu_insn* d)
+{
+	int count = d->fmt == COMP_FPU_FMT_D ? 2 : d->fmt == COMP_FPU_FMT_X ? 3 : 1;
+	int size = d->fmt == COMP_FPU_FMT_W ? 2 : d->fmt == COMP_FPU_FMT_B ? 1 : 4;
+
+	if (d->eamode == COMP_FPU_EA_DREG)
+	{
+		//Word and byte change only the low part of Dn
+		if (size == 2)
+			comp_ppc_sth(FPU_R(8), FPU_OFF_REG(d->eareg) + 2, PPCR_REGS_BASE_MAPPED);
+		else if (size == 1)
+			comp_ppc_stb(FPU_R(8), FPU_OFF_REG(d->eareg) + 3, PPCR_REGS_BASE_MAPPED);
+		else
+			comp_ppc_stw(FPU_R(8), FPU_OFF_REG(d->eareg), PPCR_REGS_BASE_MAPPED);
+		return;
+	}
+
+	fpu_emit_address(d);
+	if (d->spec_mem)
+		comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+				(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_wr) + JIT_MEM_BOUNCE_MID));
+	else
+		helper_emit_checked_map(FPU_R(5), FPU_R(6), FPU_R(7), JIT_MAP_WRITE, 0, 0);
+	if (size == 2)
+		comp_ppc_sth(FPU_R(8), 0, FPU_R(6));
+	else if (size == 1)
+		comp_ppc_stb(FPU_R(8), 0, FPU_R(6));
+	else
+		comp_ppc_stw(FPU_R(8), 0, FPU_R(6));
+	if (count >= 2)
+		comp_ppc_stw(FPU_R(10), 4, FPU_R(6));
+	if (count == 3)
+		comp_ppc_stw(FPU_R(12), 8, FPU_R(6));
+	if (d->spec_mem)
+	{
+		comp_ppc_stw(FPU_R(5), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+		helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, count, size, 0, size));
+	}
+	else
+	{
+		//The direct write is done when CR7 EQ is clear
+		uae_u32* skip = fpu_bc_fwd(PPC_B_CR7_NE);
+		helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, count, size, 0, size));
+		fpu_patch(skip);
+	}
+	fpu_emit_areg_update(d);
+}
+
+/* Rounding precision handling of an operation: 0 = never single, 1 = always
+ * single (FSxxx), 2 = single if FPCR says so (bits 7-6 = 01). For 2 this emits
+ * the test and returns the branch that skips the single precision code. */
+STATIC_INLINE uae_u32* fpu_if_single(int mode)
+{
+	if (mode != 2)
+		return NULL;
+	comp_ppc_rlwinm(FPU_R(12), FPU_R(4), 0, 24, 25, FALSE);
+	comp_ppc_cmplwi(0, FPU_R(12), 0x40);
+	return fpu_bc_fwd(FPU_BC_CR0_NE);
+}
+
+void comp_macroblock_impl_fpu(union comp_compiler_mb_union* mb)
+{
+	const struct comp_fpu_insn* d = &mb->fpu.insn;
+	uae_u32* to_end;
+	uae_u32* stay;
+	int i;
+
+	fpu_slow_count = 0;
+
+	//FPCR: no exception enabled, any rounding mode and precision
+	//(the 68040's lowest 4 bits do not matter), it stays in r4
+	comp_ppc_lwz(FPU_R(4), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpcr), PPCR_REGS_BASE_MAPPED);
+	if (d->opclass < 4)
+	{
+		comp_ppc_andi(FPU_R(9), FPU_R(4), 0xff00);
+		fpu_bc_slow(FPU_BC_CR0_NE);
+	}
+
+	if (d->opclass >= 6)
+	{
+		//FMOVEM.X: first everything that can fail (conversions, into jit_fp_stage),
+		//then the writes. r5 = the lowest address ((An) for -(An): An - 12 * n).
+		int n = d->nregs;
+		int k;
+		uae_u32 mask = 0;
+
+		for (k = 0; k < n; k++)
+			mask |= 1 << d->movem_regs[k];
+
+		fpu_emit_address(d);
+
+		if (d->opclass == 7)
+		{
+			//68040: T0 traces it, the interpreter does that
+			if (currprefs.cpu_level == 4)
+			{
+				comp_ppc_lbz(FPU_R(9), (uae_u16) COMP_GET_OFFSET_IN_REGS(t0), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_cmplwi(0, FPU_R(9), 0);
+				fpu_bc_slow(FPU_BC_CR0_NE);
+			}
+			//A register with the 80 bits from FMOVEM: interpreter
+			comp_ppc_liw(FPU_R(12), (uae_u32) &fp_exten_valid);
+			comp_ppc_lbz(FPU_R(11), 0, FPU_R(12));
+			comp_ppc_andi(FPU_R(11), FPU_R(11), (uae_u16) mask);
+			fpu_bc_slow(FPU_BC_CR0_NE);
+
+			for (k = 0; k < n; k++)
+			{
+				comp_ppc_lwz(FPU_R(8), FPU_OFF_FP(d->movem_regs[k]), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->movem_regs[k]) + 4, PPCR_REGS_BASE_MAPPED);
+				fpu_emit_double_to_ext();
+				comp_ppc_stw(FPU_R(8), FPU_OFF_STAGE(k * 3), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(10), FPU_OFF_STAGE(k * 3 + 1), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(12), FPU_OFF_STAGE(k * 3 + 2), PPCR_REGS_BASE_MAPPED);
+			}
+
+			//No slow path from here
+			for (k = 0; k < n; k++)
+			{
+				int off = d->eamode == COMP_FPU_EA_PREDEC ? (n - 1 - k) * 12 : k * 12;
+				int first = d->movem_swap ? 2 : 0;
+
+				comp_ppc_addi(FPU_R(4), FPU_R(5), (uae_u16) off);
+				if (d->spec_mem)
+					comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+							(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_wr) + JIT_MEM_BOUNCE_MID));
+				else
+					helper_emit_checked_map(FPU_R(4), FPU_R(6), FPU_R(7), JIT_MAP_WRITE, 0, 0);
+				comp_ppc_lwz(FPU_R(8), FPU_OFF_STAGE(k * 3 + first), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_STAGE(k * 3 + 1), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(12), FPU_OFF_STAGE(k * 3 + 2 - first), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(8), 0, FPU_R(6));
+				comp_ppc_stw(FPU_R(10), 4, FPU_R(6));
+				comp_ppc_stw(FPU_R(12), 8, FPU_R(6));
+				if (d->spec_mem)
+				{
+					comp_ppc_stw(FPU_R(4), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+					helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, 3, 4, 0, 4));
+				}
+				else
+				{
+					uae_u32* skip = fpu_bc_fwd(PPC_B_CR7_NE);
+					helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, 3, 4, 0, 4));
+					fpu_patch(skip);
+				}
+			}
+		}
+		else
+		{
+			for (k = 0; k < n; k++)
+			{
+				comp_ppc_addi(FPU_R(4), FPU_R(5), (uae_u16)(k * 12));
+				if (d->spec_mem)
+				{
+					comp_ppc_stw(FPU_R(4), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+					helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(0, 3, 4, 0, 0));
+					comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+							(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_rd) + JIT_MEM_BOUNCE_MID));
+				}
+				else
+				{
+					helper_emit_checked_map(FPU_R(4), FPU_R(6), FPU_R(7), JIT_MAP_READ, 3, 4);
+				}
+				comp_ppc_lwz(FPU_R(8), 0, FPU_R(6));
+				comp_ppc_lwz(FPU_R(10), 4, FPU_R(6));
+				comp_ppc_lwz(FPU_R(12), 8, FPU_R(6));
+				fpu_emit_ext_to_double();
+				comp_ppc_stw(FPU_R(8), FPU_OFF_STAGE(k * 2), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(10), FPU_OFF_STAGE(k * 2 + 1), PPCR_REGS_BASE_MAPPED);
+			}
+
+			//No slow path from here
+			for (k = 0; k < n; k++)
+			{
+				comp_ppc_lwz(FPU_R(8), FPU_OFF_STAGE(k * 2), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_STAGE(k * 2 + 1), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(8), FPU_OFF_FP(d->movem_regs[k]), PPCR_REGS_BASE_MAPPED);
+				comp_ppc_stw(FPU_R(10), FPU_OFF_FP(d->movem_regs[k]) + 4, PPCR_REGS_BASE_MAPPED);
+			}
+			//The loaded values are exact doubles: no 80 bit copies
+			comp_ppc_liw(FPU_R(12), (uae_u32) &fp_exten_valid);
+			comp_ppc_lbz(FPU_R(11), 0, FPU_R(12));
+			comp_ppc_andi(FPU_R(11), FPU_R(11), (uae_u16)(~mask & 0xff));
+			comp_ppc_stb(FPU_R(11), 0, FPU_R(12));
+		}
+		fpu_emit_areg_update(d);
+	}
+	else if (d->opclass == 4)
+	{
+		//FMOVE(M).L <ea>,FPCR/FPSR/FPIAR: the values in r8, r10, r12 (in the
+		//order FPCR, FPSR, FPIAR, one long each, ascending addresses)
+		static const int valreg[3] = { 8, 10, 12 };
+		int k = 0;
+
+		switch (d->eamode)
+		{
+		case COMP_FPU_EA_DREG:
+			comp_ppc_lwz(FPU_R(8), FPU_OFF_REG(d->eareg), PPCR_REGS_BASE_MAPPED);
+			break;
+		case COMP_FPU_EA_IMM:
+			for (k = 0; k < d->nregs; k++)
+				comp_ppc_liw(FPU_R(valreg[k]), d->imm[k]);
+			break;
+		default:
+			fpu_emit_address(d);
+			if (d->spec_mem)
+			{
+				comp_ppc_stw(FPU_R(5), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+				helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(0, d->nregs, 4, 0, 0));
+				comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+						(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_rd) + JIT_MEM_BOUNCE_MID));
+			}
+			else
+			{
+				helper_emit_checked_map(FPU_R(5), FPU_R(6), FPU_R(7), JIT_MAP_READ, d->nregs, 4);
+			}
+			for (k = 0; k < d->nregs; k++)
+				comp_ppc_lwz(FPU_R(valreg[k]), k * 4, FPU_R(6));
+			break;
+		}
+
+		//Only the bits that exist (FPCR_MASK, set_fpsr())
+		k = 0;
+		if (d->ctrlmask & 4)
+		{
+			if (currprefs.cpu_level == 4)
+				comp_ppc_rlwinm(FPU_R(valreg[k]), FPU_R(valreg[k]), 0, 16, 31, FALSE);
+			else
+				comp_ppc_rlwinm(FPU_R(valreg[k]), FPU_R(valreg[k]), 0, 16, 27, FALSE);
+			comp_ppc_stw(FPU_R(valreg[k]), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpcr), PPCR_REGS_BASE_MAPPED);
+			k++;
+		}
+		if (d->ctrlmask & 2)
+		{
+			comp_ppc_rlwinm(FPU_R(valreg[k]), FPU_R(valreg[k]), 0, 4, 28, FALSE);
+			comp_ppc_stw(FPU_R(valreg[k]), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+			k++;
+		}
+		if (d->ctrlmask & 1)
+			comp_ppc_stw(FPU_R(valreg[k]), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpiar), PPCR_REGS_BASE_MAPPED);
+		fpu_emit_areg_update(d);
+	}
+	else if (d->opclass == 5)
+	{
+		//FMOVE(M).L FPCR/FPSR/FPIAR,<ea>. The 68040 traces it to memory in T0
+		//mode: interpreter.
+		static const int valreg[3] = { 8, 10, 12 };
+		int k = 0;
+
+		if (currprefs.cpu_level == 4 && d->eamode != COMP_FPU_EA_DREG)
+		{
+			comp_ppc_lbz(FPU_R(9), (uae_u16) COMP_GET_OFFSET_IN_REGS(t0), PPCR_REGS_BASE_MAPPED);
+			comp_ppc_cmplwi(0, FPU_R(9), 0);
+			fpu_bc_slow(FPU_BC_CR0_NE);
+		}
+		if (d->ctrlmask & 4)
+			comp_ppc_mr(FPU_R(valreg[k++]), FPU_R(4), FALSE);
+		if (d->ctrlmask & 2)
+			comp_ppc_lwz(FPU_R(valreg[k++]), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		if (d->ctrlmask & 1)
+			comp_ppc_lwz(FPU_R(valreg[k++]), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpiar), PPCR_REGS_BASE_MAPPED);
+
+		if (d->eamode == COMP_FPU_EA_DREG)
+		{
+			comp_ppc_stw(FPU_R(8), FPU_OFF_REG(d->eareg), PPCR_REGS_BASE_MAPPED);
+		}
+		else
+		{
+			fpu_emit_address(d);
+			if (d->spec_mem)
+				comp_ppc_addi(FPU_R(6), PPCR_REGS_BASE_MAPPED,
+						(uae_u16)(COMP_GET_OFFSET_IN_REGS(jit_mem_bounce_wr) + JIT_MEM_BOUNCE_MID));
+			else
+				helper_emit_checked_map(FPU_R(5), FPU_R(6), FPU_R(7), JIT_MAP_WRITE, 0, 0);
+			for (k = 0; k < d->nregs; k++)
+				comp_ppc_stw(FPU_R(valreg[k]), k * 4, FPU_R(6));
+			if (d->spec_mem)
+			{
+				comp_ppc_stw(FPU_R(5), (uae_u16) COMP_GET_OFFSET_IN_REGS(jit_mem_addr), PPCR_REGS_BASE_MAPPED);
+				helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, d->nregs, 4, 0, 4));
+			}
+			else
+			{
+				uae_u32* skip = fpu_bc_fwd(PPC_B_CR7_NE);
+				helper_call_jit_mem_slow_stub(JIT_MEM_SLOW_PARAM(1, d->nregs, 4, 0, 4));
+				fpu_patch(skip);
+			}
+			fpu_emit_areg_update(d);
+		}
+	}
+	else if (d->opclass == 3)
+	{
+		//FMOVE FPn,<ea>: r8 (r10) = the converted value
+		comp_ppc_lwz(FPU_R(8), FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+		switch (d->fmt)
+		{
+		case COMP_FPU_FMT_D:
+			comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->fpreg) + 4, PPCR_REGS_BASE_MAPPED);
+			fpu_check_double_z(FPU_R(8), FPU_R(10), FPU_R(9));
+			break;
+		case COMP_FPU_FMT_X:
+			//from_exten() of the double, the FMOVEM copy of the 80 bits is not used
+			comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->fpreg) + 4, PPCR_REGS_BASE_MAPPED);
+			fpu_emit_double_to_ext();
+			break;
+		case COMP_FPU_FMT_S:
+			//No exception: zero or 2^-124 <= |x| < 2^127 (exponent 0x383..0x47d)
+			{
+				uae_u32* ok;
+				comp_ppc_rlwinm(FPU_R(9), FPU_R(8), 12, 21, 31, FALSE);
+				comp_ppc_addi(FPU_R(9), FPU_R(9), (uae_u16) -0x383);
+				comp_ppc_cmplwi(0, FPU_R(9), 0x47d - 0x383);
+				ok = fpu_bc_fwd(PPC_B_CR_TMP0_LE);
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->fpreg) + 4, PPCR_REGS_BASE_MAPPED);
+				comp_ppc_rlwinm(FPU_R(9), FPU_R(8), 0, 1, 31, FALSE);
+				comp_ppc_or(FPU_R(9), FPU_R(9), FPU_R(10), TRUE);
+				fpu_bc_slow(FPU_BC_CR0_NE);
+				fpu_patch(ok);
+			}
+			comp_ppc_lfd(1, FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+			fpu_set_rounding();
+			comp_ppc_frsp(1, 1);
+			fpu_restore_rounding();
+			comp_ppc_stfs(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+			comp_ppc_lwz(FPU_R(8), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+			break;
+		default:	//L, W, B
+			//No exception: |x| < 127, 32767, 2147483647 (like the interpreter's
+			//fpp_move_out_exceptions, NaN fails the compare too), rounded in the
+			//FPCR mode (nearest: to even) like the interpreter. Word and byte use
+			//the low part.
+			comp_ppc_lfd(1, FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+			comp_ppc_liw(FPU_R(9), (uae_u32) &jit_fpu_int_limit[
+					d->fmt == COMP_FPU_FMT_B ? 0 : d->fmt == COMP_FPU_FMT_W ? 1 : 2]);
+			comp_ppc_lfd(2, 0, FPU_R(9));
+			comp_ppc_fabs(0, 1);
+			comp_ppc_fcmpu(1, 0, 2);
+			fpu_bc_slow(0x0084);			//not cr1 LT
+			fpu_set_rounding();
+			comp_ppc_fctiw(1, 1);
+			fpu_restore_rounding();
+			comp_ppc_stfd(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+			comp_ppc_lwz(FPU_R(8), FPU_OFF_TMP + 4, PPCR_REGS_BASE_MAPPED);
+			break;
+		}
+
+		//No slow path from here: write the value
+		fpu_emit_store(d);
+
+		//Clear the exception status byte, the condition codes stay
+		comp_ppc_lwz(FPU_R(11), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_lis(FPU_R(12), 0x0fff);
+		comp_ppc_ori(FPU_R(12), FPU_R(12), 0x00f8);
+		comp_ppc_and(FPU_R(11), FPU_R(11), FPU_R(12), FALSE);
+		comp_ppc_stw(FPU_R(11), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		fpu_emit_fpiar(d);
+	}
+	else
+	{
+		int op = d->op;
+		int cmp = op == 0x38;
+		int tst = op == 0x3a;
+		int dyadic = fpu_op_dyadic(op);
+		int division = op == 0x20 || op == 0x60 || op == 0x64;			//FDIV, FSDIV, FDDIV
+		int multiplication = op == 0x23 || op == 0x63 || op == 0x67;	//FMUL, FSMUL, FDMUL
+		int fintrz = op == 0x03;
+		int fint = op == 0x01;
+		int sqrtop = op == 0x04 || op == 0x41 || op == 0x45;
+		//Single precision (see fpu_if_single): FSxxx always, FDxxx never, the others per FPCR.
+		//prec: round the result to single, range: then the result must lie inside the
+		//single range (otherwise the interpreter works out the exception flags).
+		//FINTRZ ignores the precision, but the range test still applies to it.
+		int range = (op & 0x40) ? !(op & 0x04) : 2;
+		int prec = (fintrz || fint || sqrtop) ? 0 : range;	//FSQRT: rounded by fpp_jit_sqrt()
+
+		//Source in f1, its raw (high) word in r8
+		if (d->eamode == COMP_FPU_EA_FPREG)
+		{
+			comp_ppc_lwz(FPU_R(8), FPU_OFF_FP(d->srcfp), PPCR_REGS_BASE_MAPPED);
+			if (division)
+			{
+				fpu_check_double(FPU_R(8), FPU_R(9));
+			}
+			else
+			{
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->srcfp) + 4, PPCR_REGS_BASE_MAPPED);
+				fpu_check_double_z(FPU_R(8), FPU_R(10), FPU_R(9));
+			}
+			comp_ppc_lfd(1, FPU_OFF_FP(d->srcfp), PPCR_REGS_BASE_MAPPED);
+		}
+		else
+		{
+			fpu_emit_load_source(d, division);
+		}
+
+		//Destination in f2, its high word in r9
+		if (dyadic || cmp)
+		{
+			comp_ppc_lwz(FPU_R(9), FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+			comp_ppc_lwz(FPU_R(10), FPU_OFF_FP(d->fpreg) + 4, PPCR_REGS_BASE_MAPPED);
+			fpu_check_double_z(FPU_R(9), FPU_R(10), FPU_R(11));
+			comp_ppc_lfd(2, FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+		}
+
+		//r9 = condition codes (N/Z), f3 = result
+		if (cmp)
+		{
+			uae_u32* skip;
+
+			//dst - src: Z if equal, N if dst < src (no NaN here)
+			comp_ppc_fcmpu(1, 2, 1);
+
+			//Two zeros: the interpreter sets N from the sign of dst, leave it to that
+			comp_ppc_rlwinm(FPU_R(11), FPU_R(9), 0, 1, 11, TRUE);
+			skip = fpu_bc_fwd(FPU_BC_CR0_NE);
+			fpu_bc_slow(PPC_B_CR_TMP1_EQ);
+			fpu_patch(skip);
+
+			comp_ppc_mfcr(FPU_R(12));
+			comp_ppc_rlwinm(FPU_R(9), FPU_R(12), 0, 4, 4, FALSE);	//cr1 LT -> 0x08000000
+			comp_ppc_rlwinm(FPU_R(11), FPU_R(12), 1, 5, 5, FALSE);	//cr1 EQ -> 0x04000000
+			comp_ppc_or(FPU_R(9), FPU_R(9), FPU_R(11), FALSE);
+		}
+		else if (tst)
+		{
+			//N: the sign of the source, Z: zero source
+			comp_ppc_rlwinm(FPU_R(9), FPU_R(8), 28, 4, 4, FALSE);
+			switch (d->eamode == COMP_FPU_EA_FPREG ? COMP_FPU_FMT_D : d->fmt)
+			{
+			case COMP_FPU_FMT_X:	//converted to a double already
+			case COMP_FPU_FMT_D:
+				fpu_emit_z_from_double(FPU_R(8), FPU_R(11));
+				break;
+			case COMP_FPU_FMT_S:
+				{
+					uae_u32* skip;
+					comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 0, 1, 8, TRUE);
+					skip = fpu_bc_fwd(FPU_BC_CR0_NE);
+					comp_ppc_oris(FPU_R(9), FPU_R(9), 0x0400);
+					fpu_patch(skip);
+				}
+				break;
+			default:
+				{
+					uae_u32* skip;
+					comp_ppc_cmplwi(0, FPU_R(8), 0);
+					skip = fpu_bc_fwd(FPU_BC_CR0_NE);
+					comp_ppc_oris(FPU_R(9), FPU_R(9), 0x0400);
+					fpu_patch(skip);
+				}
+				break;
+			}
+		}
+		else
+		{
+			//The dyadic operations and the rounding to single use the FPCR mode
+			//(FMOVE/FABS/FNEG are exact, FINTRZ rounds toward zero by itself)
+			int rounds = dyadic || prec;
+			if (rounds)
+				fpu_set_rounding();
+			switch (op)
+			{
+			case 0x00: case 0x40: case 0x44: comp_ppc_fmr(3, 1); break;
+			case 0x18: case 0x58: case 0x5c: comp_ppc_fabs(3, 1); break;
+			case 0x1a: case 0x5a: case 0x5e: comp_ppc_fneg(3, 1); break;
+			case 0x20: case 0x60: case 0x64: comp_ppc_fdiv(3, 2, 1); break;
+			case 0x22: case 0x62: case 0x66: comp_ppc_fadd(3, 2, 1); break;
+			case 0x23: case 0x63: case 0x67: comp_ppc_fmul(3, 2, 1); break;
+			case 0x28: case 0x68: case 0x6c: comp_ppc_fsub(3, 2, 1); break;
+			case 0x01:
+				{
+					//FINT in the FPCR rounding mode like fp_round_int(): |x| >= 2^52
+					//is an integer already, a zero stays (with its sign), 0 < |x| < 1
+					//can give a zero with flags: interpreter. Otherwise x + 2^52 - 2^52
+					//(x - 2^52 + 2^52 for negative x) rounds it in the host FPU's mode.
+					uae_u32* big;
+					uae_u32* small;
+					uae_u32* done;
+					uae_u32* positive;
+
+					comp_ppc_stfd(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+					comp_ppc_lwz(FPU_R(12), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+					comp_ppc_rlwinm(FPU_R(11), FPU_R(12), 12, 21, 31, FALSE);
+					comp_ppc_cmplwi(0, FPU_R(11), 0x433);
+					big = fpu_bc_fwd(0x0080);			//bge
+					comp_ppc_cmplwi(0, FPU_R(11), 0x3ff);
+					small = fpu_bc_fwd(0x0180);			//blt
+					comp_ppc_liw(FPU_R(11), (uae_u32) &jit_fpu_2p52);
+					comp_ppc_lfd(0, 0, FPU_R(11));
+					comp_ppc_andis(FPU_R(11), FPU_R(12), 0x8000);
+					positive = fpu_bc_fwd(FPU_BC_CR0_EQ);
+					comp_ppc_fneg(0, 0);
+					fpu_patch(positive);
+					fpu_set_rounding();
+					comp_ppc_fadd(3, 1, 0);
+					comp_ppc_fsub(3, 3, 0);
+					fpu_restore_rounding();
+					done = fpu_b_fwd();
+					fpu_patch(small);
+					comp_ppc_cmplwi(0, FPU_R(11), 0);
+					fpu_bc_slow(FPU_BC_CR0_NE);
+					fpu_patch(big);
+					comp_ppc_fmr(3, 1);
+					fpu_patch(done);
+				}
+				break;
+			case 0x04: case 0x41: case 0x45:
+				//FSQRT: a negative number is an operand error (NaN): interpreter.
+				//fpp_jit_sqrt() is the interpreter's own calculation. The call
+				//destroys the volatile registers: FPCR is loaded again.
+				comp_ppc_fsub(0, 1, 1);				//+0 (f1 is finite)
+				comp_ppc_fcmpu(1, 1, 0);
+				fpu_bc_slow(0x0184);				//cr1 LT
+				if (fpu_is_memory(d))		//r5: the address for the (An)+/-(An) update
+					comp_ppc_stw(FPU_R(5), FPU_OFF_TMP + 12, PPCR_REGS_BASE_MAPPED);
+				comp_ppc_li(PPCR_PARAM1_MAPPED, op);
+				comp_ppc_call(PPCR_SPECTMP_MAPPED, (uae_uintptr) fpp_jit_sqrt);
+				comp_ppc_fmr(3, 1);
+				comp_ppc_lwz(FPU_R(4), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpcr), PPCR_REGS_BASE_MAPPED);
+				if (fpu_is_memory(d))
+					comp_ppc_lwz(FPU_R(5), FPU_OFF_TMP + 12, PPCR_REGS_BASE_MAPPED);
+				break;
+			case 0x03:
+				{
+					//FINTRZ: |x| >= 2^52 is an integer already, a zero stays (with its
+					//sign), 0 < |x| < 1 gives a zero with flags: interpreter. Otherwise
+					//(|x| + 2^52 - 2^52 toward zero) with the sign of x.
+					uae_u32* big;
+					uae_u32* small;
+					uae_u32* done;
+					uae_u32* positive;
+
+					comp_ppc_stfd(1, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+					comp_ppc_lwz(FPU_R(12), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+					comp_ppc_rlwinm(FPU_R(11), FPU_R(12), 12, 21, 31, FALSE);
+					comp_ppc_cmplwi(0, FPU_R(11), 0x433);
+					big = fpu_bc_fwd(0x0080);			//bge
+					comp_ppc_cmplwi(0, FPU_R(11), 0x3ff);
+					small = fpu_bc_fwd(0x0180);			//blt
+					comp_ppc_liw(FPU_R(11), (uae_u32) &jit_fpu_2p52);
+					comp_ppc_lfd(0, 0, FPU_R(11));
+					comp_ppc_fabs(3, 1);
+					comp_ppc_mtfsfi(7, 1);
+					comp_ppc_fadd(3, 3, 0);
+					comp_ppc_fsub(3, 3, 0);
+					comp_ppc_mtfsfi(7, 0);
+					comp_ppc_andis(FPU_R(11), FPU_R(12), 0x8000);
+					positive = fpu_bc_fwd(FPU_BC_CR0_EQ);
+					comp_ppc_fneg(3, 3);
+					fpu_patch(positive);
+					done = fpu_b_fwd();
+					fpu_patch(small);
+					comp_ppc_cmplwi(0, FPU_R(11), 0);
+					fpu_bc_slow(FPU_BC_CR0_NE);
+					fpu_patch(big);
+					comp_ppc_fmr(3, 1);
+					fpu_patch(done);
+				}
+				break;
+			}
+			if (prec)
+			{
+				uae_u32* skip = fpu_if_single(prec);
+				comp_ppc_fmr(4, 3);		//the double result, for the zero test below
+				comp_ppc_frsp(3, 3);
+				if (skip)
+					fpu_patch(skip);
+			}
+			if (rounds)
+				fpu_restore_rounding();
+			if (dyadic)
+			{
+				//The result must be zero or normal too
+				comp_ppc_stfd(3, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(8), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+				comp_ppc_lwz(FPU_R(10), FPU_OFF_TMP + 4, PPCR_REGS_BASE_MAPPED);
+				fpu_check_double_z(FPU_R(8), FPU_R(10), FPU_R(11));
+
+				//FMUL/FDIV: a zero result is exact only from a zero operand,
+				//otherwise it underflowed (UNFL, INEX for the interpreter)
+				if (division || multiplication)
+				{
+					uae_u32* ok_nonzero;
+					uae_u32* ok_dst;
+					uae_u32* ok_src = NULL;
+
+					comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 0, 1, 11, TRUE);
+					ok_nonzero = fpu_bc_fwd(FPU_BC_CR0_NE);
+					comp_ppc_fsub(0, 1, 1);				//+0 (f1 is finite)
+					comp_ppc_fcmpu(1, 2, 0);
+					ok_dst = fpu_bc_fwd(PPC_B_CR_TMP1_EQ);
+					if (multiplication)
+					{
+						comp_ppc_fcmpu(1, 1, 0);
+						ok_src = fpu_bc_fwd(PPC_B_CR_TMP1_EQ);
+					}
+					fpu_bc_slow(0x0280);				//branch always
+					fpu_patch(ok_nonzero);
+					fpu_patch(ok_dst);
+					if (ok_src)
+						fpu_patch(ok_src);
+				}
+			}
+
+			//Single precision: 2^-125 <= |result| < 2^127 (exponent 0x382..0x47d),
+			//like the interpreter's FLT_MIN/FLT_MAX test. A zero is fine if it is
+			//exact: the interpreter's exception code finds no flags then. It is
+			//exact if the double result was zero already (FINTRZ: always, a
+			//nonzero source below 1 went to the slow path).
+			if (range)
+			{
+				uae_u32* skip;
+				uae_u32* nonzero;
+				uae_u32* ok;
+				if (!dyadic)
+				{
+					comp_ppc_stfd(3, FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+					comp_ppc_lwz(FPU_R(8), FPU_OFF_TMP, PPCR_REGS_BASE_MAPPED);
+				}
+				skip = fpu_if_single(range);
+				comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 0, 1, 11, TRUE);
+				nonzero = fpu_bc_fwd(FPU_BC_CR0_NE);
+				if (prec)
+				{
+					//Zero after rounding to single: was the double zero? (f4 is finite)
+					comp_ppc_fsub(0, 4, 4);
+					comp_ppc_fcmpu(1, 4, 0);
+					fpu_bc_slow(0x0086);			//cr1 NE
+				}
+				ok = fpu_b_fwd();
+				fpu_patch(nonzero);
+				comp_ppc_rlwinm(FPU_R(11), FPU_R(8), 12, 21, 31, FALSE);
+				comp_ppc_addi(FPU_R(11), FPU_R(11), (uae_u16) -0x382);
+				comp_ppc_cmplwi(0, FPU_R(11), 0x47d - 0x382);
+				fpu_bc_slow(FPU_BC_CR0_GT);
+				fpu_patch(ok);
+				if (skip)
+					fpu_patch(skip);
+			}
+
+			//No slow path from here: store the result
+			comp_ppc_stfd(3, FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+			if (!dyadic)
+				comp_ppc_lwz(FPU_R(8), FPU_OFF_FP(d->fpreg), PPCR_REGS_BASE_MAPPED);
+			comp_ppc_rlwinm(FPU_R(9), FPU_R(8), 28, 4, 4, FALSE);	//N: sign of the result
+			fpu_emit_z_from_double(FPU_R(8), FPU_R(11));			//Z: zero result
+
+			//The register no longer holds what FMOVEM loaded
+			comp_ppc_liw(FPU_R(12), (uae_u32) &fp_exten_valid);
+			comp_ppc_lbz(FPU_R(11), 0, FPU_R(12));
+			comp_ppc_andi(FPU_R(11), FPU_R(11), (uae_u16)(~(1 << d->fpreg) & 0xff));
+			comp_ppc_stb(FPU_R(11), 0, FPU_R(12));
+		}
+
+		//FPSR: clear the condition codes and the exception status byte, set the new condition codes
+		comp_ppc_lwz(FPU_R(11), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		comp_ppc_lis(FPU_R(12), 0x00ff);
+		comp_ppc_ori(FPU_R(12), FPU_R(12), 0x00f8);
+		comp_ppc_and(FPU_R(11), FPU_R(11), FPU_R(12), FALSE);
+		comp_ppc_or(FPU_R(11), FPU_R(11), FPU_R(9), FALSE);
+		comp_ppc_stw(FPU_R(11), (uae_u16) COMP_GET_OFFSET_IN_REGS(fpsr), PPCR_REGS_BASE_MAPPED);
+		fpu_emit_fpiar(d);
+		fpu_emit_areg_update(d);
+	}
+
+	to_end = fpu_b_fwd();
+
+	//Slow path: the interpreter executes the whole instruction
+	for (i = 0; i < fpu_slow_count; i++)
+		fpu_patch(fpu_slow_branch[i]);
+
+	comp_ppc_save_flags();
+	comp_ppc_load_pc(d->pc, d->location);
+
+	comp_ppc_liw(PPCR_PARAM1_MAPPED, d->opcode);
+	comp_ppc_mr(PPCR_PARAM2_MAPPED, PPCR_REGS_BASE_MAPPED, FALSE);
+	comp_ppc_call(PPCR_SPECTMP_MAPPED, (uae_uintptr) cpufunctbl[d->opcode]);
+
+	//An exception (PC is not at the next instruction): leave the block
+	comp_ppc_lwz(FPU_R(3), (uae_u16) COMP_GET_OFFSET_IN_REGS(pc_p), PPCR_REGS_BASE_MAPPED);
+	comp_ppc_liw(FPU_R(4), d->next_location);
+	comp_ppc_cmplw(0, FPU_R(3), FPU_R(4));
+	stay = fpu_bc_fwd(FPU_BC_CR0_EQ);
+	comp_ppc_return_from_block(scaled_cycles(50000));
+	fpu_patch(stay);
+
+	fpu_patch(to_end);
 }

@@ -34,8 +34,13 @@
 
 /* RGB formats announced to rtg.library.  32-bit is offered as BGRA
  * (like WinUAE does) since P96 has palette emulation problems with
- * ARGB32 boards, see InitPicasso96().  */
-#define P96_HOST_FORMATS (RGBFF_CLUT | RGBFF_R5G6B5PC | RGBFF_R5G5B5PC | RGBFF_B8G8R8A8)
+ * ARGB32 boards, see InitPicasso96().  16-bit is big-endian (CyberGraphX
+ * RGB16/RGB15), as on the PPC-era cards (CyberVision PPC, BVision PPC):
+ * software that writes pixels itself assumes it (the WarpOS demo
+ * "PowerUp" copies big-endian R5G6B5 texels straight to the screen), and
+ * it is the host's own byte order.  The PC formats used before swapped
+ * the bytes of every such pixel. */
+#define P96_HOST_FORMATS (RGBFF_CLUT | RGBFF_R5G6B5 | RGBFF_R5G5B5 | RGBFF_B8G8R8A8)
 
 /* Full refresh interval (in frames) used while the JIT is active.  JIT
  * compiled code may write into the RTG frame buffer without going through
@@ -51,7 +56,8 @@ static struct {
     int      alloc_bytes;
 
     int      active;        /* RTG display switched on                    */
-    int      full_refresh;
+    int      full_refresh;  /* present everything (the host lost it)    */
+    int      check_all;     /* convert everything, present what changed   */
     int      dirty_first;
     int      dirty_last;
     int      frame_counter;
@@ -82,6 +88,7 @@ static void p96_reset_dirty (void)
     p96.dirty_first = 0x7fffffff;
     p96.dirty_last  = -1;
     p96.full_refresh = 0;
+    p96.check_all = 0;
 }
 
 static void p96_free_buffer (void)
@@ -319,8 +326,18 @@ void MorphP96_SpriteShow (int on)
 
 /* Convert the visible lines first..last (display relative) into the host
  * buffer.  Returns the number of lines converted. */
-static int p96_convert_lines (int first, int last)
+/* One converted row, compared with the frame buffer's before it is
+ * written: only rows that changed are presented (uploading to the host is
+ * what costs). Rows wider than this are written without comparing. */
+#define P96_ROW_MAX 4096
+static uae_u32 p96_row[P96_ROW_MAX];
+
+/* Converts the lines first..last into the frame buffer; *pfirst/*plast
+ * become the lines that changed (all of them if force). The number of
+ * changed lines. */
+static int p96_convert_lines (int *pfirst, int *plast, int force)
 {
+    int first = *pfirst, last = *plast, changed_first = -1, changed_last = -1;
     struct picasso96_state_struct *st = &picasso96_state;
     uae_u32 format = st->RGBFormat;
     int bpp = p96_bytes_per_pixel (format);
@@ -337,12 +354,23 @@ static int p96_convert_lines (int first, int last)
 
     if (p96_is_16bit (format) && !p96_build_rgbx16 (format))
 	bpp = 0;
+    /* A screen narrower than the mode (a 320 wide screen in a 640 wide
+     * mode): only its own row is shown, the rest is black, instead of
+     * running on into the next rows. */
+    if (bpp && st->BytesPerRow) {
+	int rowpix = st->BytesPerRow / bpp - st->XOffset;
+	if (width > rowpix)
+	    width = rowpix > 0 ? rowpix : 0;
+    }
 
     for (y = first; y <= last; y++) {
-	uae_u32 *dst = (uae_u32 *)((uae_u8 *)p96.buffer + y * p96.pitch);
+	uae_u32 *row = (uae_u32 *)((uae_u8 *)p96.buffer + y * p96.pitch);
+	int compare = !force && p96.width <= P96_ROW_MAX;
+	uae_u32 *dst = compare ? p96_row : row;
 	int ok = 0;
 
-	if (bpp && st->BytesPerRow && gfxmemory && y < st->Height
+	if (bpp && width > 0 && st->BytesPerRow && gfxmemory && y < st->Height
+	    && (!st->VirtualHeight || y + st->YOffset < st->VirtualHeight)
 	    && st->Address >= gfxmem_start) {
 	    uae_u32 off = (st->Address - gfxmem_start)
 			  + (uae_u32)(y + st->YOffset) * st->BytesPerRow
@@ -357,11 +385,21 @@ static int p96_convert_lines (int first, int last)
 	    }
 	}
 	if (!ok)
-	    memset (dst, 0, p96.pitch);
+	    memset (dst, 0, p96.width * 4);
 	if (sprite)
 	    p96_sprite_row (dst, y, p96.width);
+	if (compare) {
+	    if (!memcmp (row, dst, p96.width * 4))
+		continue;
+	    memcpy (row, dst, p96.width * 4);
+	}
+	if (changed_first < 0)
+	    changed_first = y;
+	changed_last = y;
     }
-    return last - first + 1;
+    *pfirst = changed_first;
+    *plast = changed_last;
+    return changed_first < 0 ? 0 : changed_last - changed_first + 1;
 }
 
 /****************************************************************************/
@@ -399,8 +437,9 @@ void MorphP96_Shutdown (void)
  * pending line.  Converts and presents the dirty part of the screen. */
 void gfx_flush_picasso (void)
 {
-    int first, last;
+    int first, last, force, pictures;
 
+    pictures = MorphUAE_RtgOverlayVsync ();
     if (!MorphP96_IsActive ())
 	return;
 
@@ -412,10 +451,11 @@ void gfx_flush_picasso (void)
 
     if (currprefs.cachesize && ++p96.frame_counter >= P96_JIT_REFRESH_FRAMES) {
 	p96.frame_counter = 0;
-	p96.full_refresh = 1;
+	p96.check_all = 1;
     }
 
-    if (p96.full_refresh) {
+    force = p96.full_refresh;
+    if (p96.full_refresh || p96.check_all) {
 	first = 0;
 	last  = p96.height - 1;
     } else {
@@ -424,15 +464,24 @@ void gfx_flush_picasso (void)
     }
     p96_reset_dirty ();
 
-    if (last < first)
+    if (last < first) {
+	if (pictures)
+	    MorphUAE_P96Present (0, 0);
 	return;
+    }
     if (last >= p96.height)
 	last = p96.height - 1;
     if (first < 0)
 	first = 0;
 
-    if (p96_convert_lines (first, last) > 0)
+    /* Only the lines that changed go to the host, unless it lost the
+     * picture (full_refresh): invalidations may be speculative (the JIT's
+     * once a second, native PPC code's every frame).  A new 3D picture
+     * needs a present of its own with the TinyGL renderer. */
+    if (p96_convert_lines (&first, &last, force) > 0)
 	MorphUAE_P96Present (first, last);
+    else if (pictures)
+	MorphUAE_P96Present (0, 0);
 }
 
 /****************************************************************************/
@@ -440,10 +489,13 @@ void gfx_flush_picasso (void)
 
 /* Resolutions offered to the Amiga.  Modes larger than the Workbench
  * screen are skipped (they would only be shown scaled down).  320x240 is
- * left out: programs that pick it are shown very small on today's
- * monitors, without it they get 640x400 or larger.  */
+ * offered for CyberGraphX demos; morphos-win.c shows modes up to 400x300
+ * at 2x (or more) so they are not tiny.  */
 static const struct { int w, h; } p96_resolutions[] = {
-    /* {  320,  240 }, */ {  640,  400 }, {  640,  480 }, {  640,  512 },
+    /* 320x240: CyberGraphX/WarpOS demos ask BestCModeIDTagList for it;
+     * without it they got 640x400 and showed a 320-wide screen on a
+     * 640-wide display (two lines side by side: "PowerUp"). */
+    {  320,  240 }, {  640,  400 }, {  640,  480 }, {  640,  512 },
     {  800,  480 }, {  800,  600 }, { 1024,  600 }, { 1024,  768 },
     { 1152,  864 }, { 1280,  720 }, { 1280,  800 }, { 1280, 1024 },
     { 1366,  768 }, { 1440,  900 }, { 1600,  900 }, { 1600, 1200 },
@@ -561,6 +613,11 @@ void gfx_set_picasso_modeinfo (int w, int h, int depth, int rgbfmt)
 {
     int changed = (w != p96.width || h != p96.height);
 
+    /* Also called on every SetPanning (each flip of a double buffered
+     * screen): the 3D pictures go only with a new size. */
+    if (changed)
+	MorphUAE_RtgOverlayClear ();
+
     write_log ("P96: Mode %dx%d, %d bit, RGB format %d\n", w, h, depth, rgbfmt);
 
     picasso_vidinfo.width     = w;
@@ -596,6 +653,8 @@ void gfx_set_picasso_baseaddr (uaecptr a)
 void gfx_set_picasso_state (int on)
 {
     on = on ? 1 : 0;
+    if (on != p96.active)
+	MorphUAE_RtgOverlayClear ();
     if (on == p96.active)
 	return;
 

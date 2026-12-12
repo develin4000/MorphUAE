@@ -484,14 +484,39 @@ static uae_u32 REGPARAM2 bsdsocklib_Open (TrapContext *context)
     return result;
 }
 
+/* Whether sb is a socket base still open (in the socketbases list). */
+static int socketbase_open (struct socketbase *sb)
+{
+    struct socketbase *nsb;
+    int found = 0;
+
+    locksigqueue ();
+    for (nsb = socketbases; nsb && !found; nsb = nsb->next)
+	found = nsb == sb;
+    unlocksigqueue ();
+    return found;
+}
+
 static uae_u32 REGPARAM2 bsdsocklib_Close (TrapContext *context)
 {
     int opencount;
 
     uae_u32 base = m68k_areg (&context->regs, 6);
     uae_u32 negsize = get_word (base + 16);
+    struct socketbase *sb = get_socketbase (context);
+
+    /* A program that closes the library twice (68k GLQuake on exit,
+     * 2026-12-10) gave its freed base again: its socket base was freed
+     * twice (MorphOS: TLSF_FreePooled on 0xefefefeb) and Exec would free
+     * the base's memory twice.  Ignored. */
+    if (!sb || !socketbase_open (sb)) {
+	write_log ("bsdsocket: CloseLibrary(0x%08lx) of a base that is not open: ignored\n",
+		   (unsigned long) base);
+	return 0;
+    }
 
     free_socketbase (context);
+    put_pointer (base + offsetof (struct UAEBSDBase, sb), NULL);
 
     put_word (SockLibBase + 32, opencount = get_word (SockLibBase + 32) - 1);
 

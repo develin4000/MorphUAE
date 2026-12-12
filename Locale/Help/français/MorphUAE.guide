@@ -1,0 +1,1071 @@
+@DATABASE "MorphUAE.guide"
+@(c) "2025-2026 Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.0 (12-12-26) par Stefan Blixth, OnyxSoft"
+@INDEX "Index"
+@NODE "Main" "MorphUAE - Documentation"
+@NEXT "intro"
+
+ @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+
+ - Documentation utilisateur - (traduit par IA)
+
+ @{" Introduction  " LINK "intro"   } - Qu'est-ce que MorphUAE ?
+ @{" Configuration " LINK "req"     } - De quoi a-t-il besoin pour fonctionner ?
+ @{" Installation  " LINK "install" } - Comment l'installer.
+
+ @{" Utilisation   " LINK "usage"   } - Comment utiliser MorphUAE.
+       |
+       +-------- - @{" Fenêtre principale " LINK "usage-main"     }
+       +-------- - @{" Réglages           " LINK "usage-settings" }
+       +-------- - @{" PowerPC            " LINK "usage-ppc"      }
+       +-------- - @{" Support 3D         " LINK "usage-3d"       }
+       +-------- - @{" CLI / Shell        " LINK "usage-shell"    }
+       +-------- - @{" Tooltypes          " LINK "usage-tooltype" }
+       +-------- - @{" Ambient            " LINK "usage-ambient"  }
+       +-------- - @{" Raccourcis         " LINK "usage-hotkeys"  }
+       +-------- - @{" ARexx              " LINK "usage-arexx"    }
+
+ @{" FAQ           " LINK "faq"     } - Foire aux questions.
+
+ @{" Nouveautés ?  " LINK "news"    } - Quoi de neuf dans cette version ?
+ @{" Historique    " LINK "history" } - L'histoire de ce programme.
+ @{" Avenir        " LINK "future"  } - Que voit-on dans la boule de cristal ?
+ @{" Copyright     " LINK "copy"    } - Le jargon juridique..
+
+ @{" Auteur        " LINK "author"  } - La personne derrière ce programme.
+ @{" Remerciements " LINK "thanks"  } - Toutes mes amitiés à..
+
+ @{" Dons          " LINK "donate"  } - Soutenez OnyxSoft
+
+@ENDNODE
+
+@NODE "intro" "MorphUAE - Introduction"
+@PREV "main"
+@NEXT "req"
+
+ @{b}@{u}Introduction@{uu}@{ub}
+
+ MorphUAE est une variante améliorée de l'émulateur E-UAE, conçue
+ spécialement pour MorphOS.
+
+ Vous vous dites peut-être : n'existe-t-il pas déjà un portage d'E-UAE pour
+ MorphOS ? ... et la réponse est bien sûr oui ! Cependant, la version
+ portée par Fabien Coeurjoly a été mise à jour pour la dernière fois il y a
+ plus de 10 ans.
+
+ E-UAE gère sa configuration à la manière d'Un*x, c'est-à-dire avec des
+ fichiers texte. Il n'a pas non plus de support MUI : ce n'est qu'une
+ simple fenêtre Intuition.
+
+ Voilà donc l'idée à l'origine de MorphUAE. Ajoutez-y une utilisation
+ améliorée et plus simple, avec quelques nouvelles fonctions en plus.
+
+@ENDNODE
+
+@NODE "req" "MorphUAE - Configuration requise"
+@PREV "intro"
+@NEXT "install"
+
+ @{b}@{u}Configuration requise@{uu}@{ub}
+
+ Ce programme a besoin de ce qui suit pour fonctionner :
+
+ · MorphOS 3.x ou supérieur
+ · Affichage TrueColour / 24 bits
+ · ROM Kickstart Amiga (pour une meilleure compatibilité)
+
+@ENDNODE
+
+@NODE "install" "MorphUAE - Installation"
+@PREV "req"
+@NEXT "usage"
+
+ @{b}@{u}Installation@{uu}@{ub}
+
+ Ce programme ne nécessite aucune installation, c'est pourquoi il n'est
+ fourni avec aucun script d'installation. Placez-le simplement où vous
+ voulez et lancez-le depuis là ! =)
+
+ Placez vos fichiers Kickstart Amiga dans le tiroir nommé @{b}Kickstarts@{ub}
+ Les noms par défaut utilisés par l'émulateur sont les suivants :-
+
+ @{b}Kick1.rom@{ub} : matériel OCS
+ @{b}Kick2.rom@{ub} : matériel ECS
+ @{b}Kick3.rom@{ub} : matériel AGA
+ @{b}rom.key@{ub}   : votre fichier clé AmigaForever/Cloanto
+ . . . . . . . . . . . (si vous avez des fichiers ROM chiffrés)
+
+ Le nom peut cependant être quelconque et se modifie dans la fenêtre des
+ réglages pour chaque type de machine. Si vous nommez les fichiers comme
+ dans la liste ci-dessus, l'émulateur devrait fonctionner directement, sans
+ rien changer.
+
+ MorphUAE est fourni avec des images ROM AROS m68k, utilisées si aucun vrai
+ Kickstart Amiga n'est trouvé. Il s'agit d'une réimplémentation du
+ Kickstart officiel des Amiga m68k. Elle n'est pas parfaite, mais devrait
+ fonctionner "assez bien" dans la plupart des cas. Pour une meilleure
+ compatibilité, il vaut toujours mieux utiliser une vraie ROM Kickstart
+ Amiga.
+
+@ENDNODE
+
+@NODE "usage" "MorphUAE - Utilisation"
+@PREV "install"
+@NEXT "faq"
+
+ @{b}@{u}Utilisation@{uu}@{ub}
+
+ L'interface de ce programme se compose de quelques champs/éléments,
+ brièvement expliqués ci-dessous...
+
+  @{" Fenêtre principale " LINK "usage-main"     }
+  @{" Réglages           " LINK "usage-settings" }
+  @{" PowerPC            " LINK "usage-ppc"      }
+  @{" Support 3D         " LINK "usage-3d"       }
+  @{" CLI / Shell        " LINK "usage-shell"    }
+  @{" Tooltypes          " LINK "usage-tooltype" }
+  @{" Ambient            " LINK "usage-ambient"  }
+  @{" Raccourcis         " LINK "usage-hotkeys"  }
+  @{" ARexx              " LINK "usage-arexx"    }
+
+@ENDNODE
+
+@NODE "usage-main" "MorphUAE - Fenêtre principale"
+@PREV "usage"
+@NEXT "usage-settings"
+
+ @{b}· Fenêtre principale :@{ub}
+
+   La première chose que vous voyez au lancement de l'émulateur est la
+   fenêtre principale. Elle se compose surtout d'une zone d'affichage pour
+   les graphismes émulés, avec une barre d'outils en dessous.
+
+
+ @{b}· Barre d'outils :@{ub}
+
+   Depuis cette barre d'outils, vous pouvez modifier les réglages de
+   l'émulateur et contrôler son comportement. Elle se compose de plusieurs
+   symboles cliquables, décrits ci-dessous.
+
+
+    @{b}· Réglages :@{ub}
+
+      Ce bouton ouvre la fenêtre des réglages pour modifier facilement vos
+      différentes configurations.
+
+
+    @{b}· Réinitialiser :@{ub}
+
+      Ce bouton réinitialise l'émulateur de façon douce ou dure (selon ce
+      que vous avez choisi dans l'onglet General de la fenêtre des
+      réglages). Un clic sur ce bouton affiche un menu contextuel où vous
+      pouvez choisir une réinitialisation normale, ou réinitialiser en
+      passant à un type de machine précis.
+
+
+    @{b}· Plein écran :@{ub}
+
+      Ce bouton ouvre une fenêtre en plein écran et met les graphismes à
+      l'échelle pour la remplir. La barre d'outils disparaît et seule
+      l'image est affichée. Pour revenir en mode fenêtre, utilisez le
+      raccourci (bascule) : @{b}lalt+enter@{ub}
+
+
+    @{b}· Moteur de rendu :@{ub}
+
+      Ce bouton ouvre un menu contextuel qui permet de changer de moteur de
+      rendu immédiatement, sans redémarrer l'émulation. Les choix sont
+      WritePixelArray, Overlay et TinyGL, les mêmes que l'option Type de
+      rendu de l'onglet General de la fenêtre des réglages (voir
+      @{"Réglages" LINK "usage-settings"}). Le moteur utilisé est coché.
+      Overlay et TinyGL sont désactivés s'ils ne sont pas disponibles sur
+      votre système.
+
+      La fenêtre des réglages suit ce choix. Il est conservé pour cette
+      session ; cliquez sur Enregistrer dans la fenêtre des réglages pour
+      le garder au prochain démarrage.
+
+
+    @{b}· Capture d'écran :@{ub}
+
+      Ce bouton réalise une capture d'écran de ce qui est actuellement
+      affiché dans la fenêtre principale. Par défaut, l'image est
+      enregistrée dans @{b}RAM:@{ub} sous le nom @{b}MorphUAE-Screenshot.png@{ub}.
+
+
+    @{b}· Pause/Reprise :@{ub}
+
+      Ce bouton met en pause ou reprend l'émulation selon son état actuel.
+      Une émulation en pause se reconnaît au titre de la fenêtre, qui
+      devient : @{b}MorphUAE - En pause@{ub}
+
+
+    @{b}· À propos :@{ub}
+
+      Ce bouton ouvre la fenêtre À propos...
+
+
+    @{b}· Sélecteur des ports joystick 0 et 1 :@{ub}
+
+      Vous pouvez changer ici le port joystick émulé pendant l'émulation.
+      C'est comme si vous remplaciez virtuellement la souris par un
+      joystick, ou l'inverse.
+
+      Les choix sont Souris, Joystick 0, Joystick 1, Clavier 1-3 et
+      CD32 Joypad.
+
+
+    @{b}· Enregistrer/Charger l'état :@{ub}
+
+      Un clic ici affiche un menu contextuel qui permet de charger ou
+      d'enregistrer l'état actuel de la machine. Très pratique si vous devez
+      quitter votre jeu à ce moment-là mais voulez le reprendre plus tard.
+
+
+    @{b}· Éjecter les images disque :@{ub}
+
+      Éjecte toutes les images disque ajoutées/montées dans DF0-DF3.
+
+
+    @{b}· Images disque / Voyants :@{ub}
+
+      Ces boutons représentent les images disque et indiquent les
+      opérations de lecture/écriture lorsqu'elles sont actives.
+      Ils sont nommés de gauche à droite : DF0, DF1, DF2, DF3.
+      Un clic sur l'un d'eux ouvre un sélecteur ASL pour choisir le fichier
+      .ADF à monter/utiliser dans l'émulateur.
+
+      Si vous glissez-déposez des fichiers ADF dans la fenêtre principale,
+      l'émulateur les monte dans les lecteurs de disquette (4 au maximum).
+      Cela permet de changer rapidement de disquette.
+
+@ENDNODE
+
+@NODE "usage-settings" "MorphUAE - Réglages"
+@PREV "usage-main"
+@NEXT "usage-ppc"
+
+ @{b}Réglages :@{ub}
+
+   Cette fenêtre se compose de plusieurs onglets qui permettent de
+   configurer les réglages généraux de l'émulateur ou ceux propres à un type
+   de machine.
+
+   Tous les onglets de réglages ont un bouton "Réglages par défaut" - si
+   vous voulez revenir à l'état d'origine des réglages.
+
+    @{b}· Onglet General :@{ub}
+
+      Le bouton @{b}Type de machine@{ub} permet de choisir quel onglet sera
+      utilisé comme machine émulée par défaut au démarrage.
+      Chaque onglet propose des options pour choisir des ROM Kickstart
+      précises et d'autres paramètres propres à la machine.
+      Ce choix peut être remplacé par des options CLI/Shell si besoin.
+
+     @{b} Son@{ub} permet de régler la qualité du son émulé, ou de le
+      désactiver complètement.
+
+     @{b} Périphériques E/S@{ub} permet de choisir le type de périphérique
+      émulé à brancher sur le port souris/joystick. Vous pouvez aussi y
+      régler la vitesse du lecteur de disquette émulé. Certains jeux/démos
+      peuvent avoir des problèmes avec des vitesses plus élevées que la
+      normale ; vérifiez donc ce réglage si de tels problèmes surviennent.
+
+     @{b} Graphismes@{ub} Vous pouvez régler ici la précision de l'affichage
+      des graphismes émulés. Si votre machine peine sur les passages
+      graphiquement lourds, avec un son haché ou une lenteur générale, c'est
+      un bon "terrain de jeu" pour "affiner" les réglages et obtenir de
+      meilleurs résultats.
+
+      Cette section permet aussi de régler le type de rendu de la zone
+      d'affichage. Il existe actuellement WritePixelArray (par défaut),
+      Overlay et TinyGL. Avec Overlay et TinyGL, vous pouvez redimensionner
+      librement la fenêtre du programme.
+
+
+    @{b}· Onglet OCS :@{ub}
+
+      Ce type de machine émule les premières générations d'Amiga, avec le
+      chipset OCS, moins de mémoire et une ROM Kickstart 1.x.
+      Machines typiques : A500/A1000/A2000 (MC68000)
+
+      Dans le sous-onglet @{b}Processeur@{ub}, "Vitesse du CPU" peut valoir
+      @{b}Réelle@{ub} ou @{b}Max@{ub}. Réelle fait tourner le processeur à la
+      vitesse de la machine d'origine, ce qui donne la meilleure
+      compatibilité avec les jeux et démos qui dépendent d'une
+      synchronisation exacte. Max le fait tourner aussi vite que possible
+      sur la machine hôte.
+      Par défaut : @{b}Réelle@{ub}.
+
+
+    @{b}· Onglet ECS :@{ub}
+
+      Ce type de machine ressemble beaucoup aux réglages OCS, mais utilise le
+      chipset ECS (et vous pouvez choisir d'émuler ECS Agnus, Denise ou les
+      deux). ROM Kickstart 2.x.
+      Machines typiques : A500+/A600 (MC68000).
+
+      Dans le sous-onglet @{b}Processeur@{ub}, "Vitesse du CPU" peut valoir
+      @{b}Réelle@{ub} ou @{b}Max@{ub}. Réelle fait tourner le processeur à la
+      vitesse de la machine d'origine, ce qui donne la meilleure
+      compatibilité avec les jeux et démos qui dépendent d'une
+      synchronisation exacte. Max le fait tourner aussi vite que possible
+      sur la machine hôte.
+      Par défaut : @{b}Réelle@{ub}.
+
+
+    @{b}· Onglet AGA :@{ub}
+
+      Il s'agit de la dernière génération d'Amiga, avec le chipset AGA et
+      par défaut 2 Mo de mémoire CHIP, plus 1 à 8 Mo de mémoire FAST en
+      option. ROM Kickstart 3.x.
+      Machine typique : A1200. (MC68EC020, sans FPU)
+
+      Dans le sous-onglet @{b}Processeur@{ub}, "Vitesse du CPU" peut valoir
+      @{b}Réelle@{ub} ou @{b}Max@{ub}. Réelle fait tourner le processeur à la
+      vitesse de la machine d'origine, ce qui donne la meilleure
+      compatibilité avec les jeux et démos qui dépendent d'une
+      synchronisation exacte. Max le fait tourner aussi vite que possible
+      sur la machine hôte.
+      Par défaut : @{b}Réelle@{ub}.
+
+
+    @{b}· Onglet Custom :@{ub}
+
+      Avec ce type de machine, vous pouvez configurer la machine émulée à
+      peu près comme vous le voulez. Vous pouvez ajouter jusqu'à 2 disques
+      durs virtuels (un chemin sur le système hôte d'où les fichiers peuvent
+      être facilement copiés dans les deux sens). Le nom du périphérique et
+      le nom du volume sont utilisés dans l'environnement émulé. Vous pouvez
+      choisir le processeur émulé (68020, 68020 + FPU, 68040 ou 68060).
+      Le 68020 seul n'a pas de coprocesseur mathématique, "68020 + FPU"
+      ajoute un 68881/68882 (FPU) ; les 68040 et 68060 ont leur FPU intégré.
+      Tous utilisent des adresses 32 bits, la mémoire Zorro III et RTG peut
+      donc être utilisée avec chacun d'eux.
+      Une option permet aussi d'activer ou de désactiver le compilateur JIT
+      PPC, avec plusieurs tailles de cache. Elle peut causer des problèmes
+      pendant l'émulation, mais aussi l'accélérer énormément. Cela dépend
+      beaucoup des programmes utilisés dans l'émulation.
+      "Accès mémoire JIT" définit comment le code compilé par le JIT lit et
+      écrit la mémoire émulée (utilisé seulement quand le JIT est actif) :
+        Sûr         - chaque accès passe par l'émulateur. Le plus compatible.
+        Rapide      - les programmes accèdent directement à la RAM, le code
+                      de la ROM Kickstart reste sûr.
+        Très rapide - tout le code accède directement à la RAM.
+      Si un programme présente des défauts ou se comporte mal avec Rapide
+      ou Très rapide, revenez à Sûr.
+
+
+   @{b}· Boutons Utiliser, Enregistrer ou Annuler :@{ub}
+
+     @{b}Utiliser@{ub} stocke tous les réglages dans ENV: (non conservés à la
+         sortie) et redémarre l'émulateur AVEC les nouveaux réglages.
+
+     @{b}Enregistrer & utiliser@{ub} ENREGISTRE tous les réglages dans ENV et
+                ENVARC et redémarre l'émulateur avec les nouveaux réglages.
+
+     @{b}Enregistrer@{ub} ENREGISTRE les réglages dans ENVARC: (utilisés au
+          démarrage). Les réglages ENREGISTRÉS sont utilisés au prochain
+          redémarrage du système.
+
+     @{b}Annuler@{ub} ferme simplement la fenêtre des réglages.
+
+
+@ENDNODE
+
+@NODE "usage-ppc" "MorphUAE - Support PowerPC"
+@PREV "usage-settings"
+@NEXT "usage-3d"
+
+ @{b}@{u}Support PowerPC (WarpOS et PowerUP)@{uu}@{ub}
+
+   MorphUAE peut émuler une carte CyberStorm PPC ou Blizzard PPC. Le code
+   PPC des programmes WarpOS et PowerUP s'exécute nativement sur le
+   processeur de MorphOS, grâce à @{b}ppcnative.library@{ub} côté MorphOS et à
+   des bibliothèques de remplacement côté Amiga. Seules la mémoire et
+   l'identité de la carte sont émulées : les programmes qui programment
+   directement le matériel de la carte, ou qui ont besoin du noyau
+   WarpOS/PowerUP d'origine (comme AmigaOS 4), ne fonctionneront pas.
+
+
+ @{b}· Réglages (onglet Custom) :@{ub}
+
+    1. Sur la page @{b}Processeur@{ub}, choisissez un 68040 ou un 68060 (les
+       vraies cartes en avaient un), puis @{b}Carte PPC@{ub} : CyberStorm PPC
+       ou Blizzard PPC, et @{b}Mémoire PPC@{ub} : 32-256 Mo (la CyberStorm PPC
+       utilise 128 Mo au maximum).
+
+    2. Sur la page @{b}Divers@{ub}, cochez @{b}Code natif (uaenative)@{ub}. Sans
+       cela, il n'y a pas de carte PPC.
+
+    3. Vérifiez que @{b}ppcnative.library@{ub} se trouve dans le tiroir
+       @{b}Libs@{ub} à côté de MorphUAE (ou dans LIBS: de MorphOS).
+
+    4. Cliquez sur @{b}Utiliser@{ub} ou @{b}Enregistrer & utiliser@{ub}. L'Amiga
+       émulé dispose maintenant de la mémoire de la carte et affiche la
+       carte dans des outils comme ShowConfig.
+
+
+ @{b}· Installation côté Amiga :@{ub}
+
+    Depuis le tiroir @{b}Amiga@{ub} fourni avec MorphUAE, copiez ces fichiers
+    dans le système Amiga émulé :
+
+      powerpc.library  ->  LIBS:   (WarpOS)
+      ppc.library      ->  LIBS:   (PowerUP)
+      PPCRun           ->  C:
+
+    N'installez pas les bibliothèques et noyaux WarpOS ou PowerUP
+    d'origine ; si l'installateur d'un programme remplace ces
+    bibliothèques, copiez-les à nouveau.
+
+
+ @{b}· Lancer des programmes :@{ub}
+
+    Les programmes @{b}WarpOS@{ub} se lancent normalement, depuis le Shell ou
+    le Workbench.
+
+    Les programmes @{b}PowerUP@{ub} (fichiers ELF) se lancent avec :
+
+      PPCRun <programme> [arguments]
+
+    Pour lancer les programmes PowerUP directement depuis le Shell et le
+    Workbench, ajoutez cette ligne à @{b}S:User-Startup@{ub} :
+
+      PPCRun INSTALL
+
+    Le fichier ELF doit avoir le bit d'exécution activé
+    (Protect <programme> +e).
+
+
+ @{b}· Bon à savoir :@{ub}
+
+    · @{b}PPCNativeLog.txt@{ub} à côté de MorphUAE journalise ce que fait le
+      côté PPC. La variable MorphOS @{b}PPCNative/Log@{ub} réglée sur
+      @{b}OFF@{ub} le désactive.
+    · Si un programme PPC plante, ppcnative.library reste en mémoire
+      jusqu'au redémarrage de MorphOS.
+    · La mémoire de la carte n'est pas enregistrée dans les sauvegardes
+      d'état (savestates).
+    · Un exemple de configuration avec une CyberStorm PPC,
+      @{b}CyberStormPPC.conf@{ub}, peut être lancé depuis le Shell :
+      MorphUAE -f CyberStormPPC.conf
+
+@ENDNODE
+
+@NODE "usage-3d" "MorphUAE - Support 3D"
+@PREV "usage-ppc"
+@NEXT "usage-shell"
+
+ @{b}@{u}Support 3D (Warp3D, StormMesa, MiniGL et OpenGL ES 2)@{uu}@{ub}
+
+   Les programmes Amiga qui utilisent @{b}Warp3D@{ub}, @{b}agl@{ub} (StormMesa),
+   @{b}MiniGL@{ub} ou @{b}ogles2@{ub} bénéficient de la 3D accélérée par le
+   matériel : des bibliothèques de remplacement côté Amiga transmettent le
+   dessin à @{b}quarktexng.library@{ub} sous MorphOS, qui le dessine avec
+   TinyGL sur la carte graphique.
+
+
+ @{b}· Réglages :@{ub}
+
+    1. Utilisez l'onglet @{b}Custom@{ub} et réglez @{b}Mémoire RTG@{ub} sur sa page
+       @{b}Mémoire@{ub} (par exemple 16 ou 32 Mo) : les programmes 3D dessinent
+       sur un écran RTG (Picasso96).
+
+    2. Sur la page @{b}Divers@{ub}, cochez @{b}Code natif (uaenative)@{ub}.
+
+    3. Vérifiez que @{b}quarktexng.library@{ub} se trouve dans le tiroir
+       @{b}Libs@{ub} à côté de MorphUAE (ou dans LIBS: de MorphOS).
+
+    4. Cliquez sur @{b}Utiliser@{ub} ou @{b}Enregistrer & utiliser@{ub}.
+
+
+ @{b}· Installation côté Amiga :@{ub}
+
+    L'Amiga émulé a besoin de Picasso96 avec le moniteur @{b}uaegfx@{ub}
+    installé. Copiez ensuite ces fichiers depuis le tiroir @{b}Amiga@{ub}
+    fourni avec MorphUAE dans @{b}LIBS:@{ub} du système émulé :
+
+      Warp3D.library   (Warp3D)
+      agl.library      (StormMesa)
+      minigl.library   (MiniGL)
+      ogles2.library   (OpenGL ES 2)
+
+    Elles remplacent les bibliothèques qu'apportent un programme ou son
+    installateur ; si un installateur y place ses propres versions,
+    copiez à nouveau celles-ci.
+
+
+ @{b}· Moteurs de rendu :@{ub}
+
+    Les graphismes 3D sont affichés avec tous les moteurs de rendu.
+    @{b}TinyGL@{ub} les affiche directement, même quand la fenêtre est mise à
+    l'échelle, et c'est le plus rapide. @{b}WritePixelArray@{ub} les affiche
+    directement quand l'image n'est pas mise à l'échelle. Sinon, et
+    toujours avec @{b}Overlay@{ub}, chaque image est d'abord relue depuis la
+    carte graphique, ce qui est plus lent.
+
+
+ @{b}· Bon à savoir :@{ub}
+
+    · @{b}QuarkTexNGLog.txt@{ub} à côté de MorphUAE journalise ce que fait le
+      côté 3D.
+
+@ENDNODE
+
+@NODE "usage-shell" "MorphUAE - CLI / Shell"
+@PREV "usage-3d"
+@NEXT "usage-tooltype"
+
+ @{b}CLI/Shell :@{ub}
+
+    @{b}-ocs@{ub} : Remplace les réglages par défaut et utilise ceux de
+           l'@{b}onglet OCS@{ub} de la fenêtre des réglages.
+
+    @{b}-ecs@{ub} : Remplace les réglages par défaut et utilise ceux de
+           l'@{b}onglet ECS@{ub} de la fenêtre des réglages.
+
+    @{b}-aga@{ub} : Remplace les réglages par défaut et utilise ceux de
+           l'@{b}onglet AGA@{ub} de la fenêtre des réglages.
+
+    @{b}-custom@{ub} : Remplace les réglages par défaut et utilise ceux de
+              l'@{b}onglet Custom@{ub} de la fenêtre des réglages.
+
+    @{b}-nochecksum@{ub} : Ignore la somme de contrôle d'un fichier
+                  Kickstart/ROM, que certaines ROM faites maison ne passent
+                  pas, un peu comme une ROM de diagnostic.
+
+    @{b}-fullscreen@{ub} : Lance l'émulateur en plein écran.
+
+    @{b}-overscan@{ub} : Utilise une résolution overscan pour l'affichage.
+
+    @{b}-ntsc@{ub} : Utilise l'émulateur en mode NTSC.
+
+    @{b}-notoolbar@{ub} : Masque la barre d'outils dès le départ.
+
+
+    @{b}-0 <fichier ADF>@{ub} : Insère une image disque ADF dans DF0: au démarrage.
+    @{b}-1 <fichier ADF>@{ub} : Insère une image disque ADF dans DF1: au démarrage.
+    @{b}-2 <fichier ADF>@{ub} : Insère une image disque ADF dans DF2: au démarrage.
+    @{b}-3 <fichier ADF>@{ub} : Insère une image disque ADF dans DF3: au démarrage.
+
+@ENDNODE
+
+@NODE "usage-tooltype" "MorphUAE - Tooltypes"
+@PREV "usage-shell"
+@NEXT "usage-ambient"
+
+ @{b}Tooltypes :@{ub}
+
+    @{b}OCS@{ub} : Remplace les réglages par défaut et utilise ce qui est
+          configuré dans l'@{b}onglet OCS@{ub} de la fenêtre des réglages.
+
+    @{b}ECS@{ub} : Remplace les réglages par défaut et utilise ce qui est
+          configuré dans l'@{b}onglet ECS@{ub} de la fenêtre des réglages.
+
+    @{b}AGA@{ub} : Remplace les réglages par défaut et utilise ce qui est
+          configuré dans l'@{b}onglet AGA@{ub} de la fenêtre des réglages.
+
+    @{b}CUSTOM@{ub} : Remplace les réglages par défaut et utilise ce qui est
+             configuré dans l'@{b}onglet Custom@{ub} de la fenêtre des réglages.
+
+    @{b}FULLSCREEN@{ub} : Lance l'émulateur en plein écran.
+
+    @{b}OVERSCAN@{ub} : Utilise une résolution overscan pour l'affichage.
+
+    @{b}DOUBLEBUFFER@{ub} : Utilise le double tampon pour l'image affichée.
+
+    @{b}NTSC@{ub} : Utilise l'émulateur en mode NTSC.
+
+    @{b}NOTOOLBAR@{ub} : Masque la barre d'outils dès le départ.
+
+@ENDNODE
+
+@NODE "usage-ambient" "MorphUAE - Ambient"
+@PREV "usage-tooltype"
+@NEXT "usage-hotkeys"
+
+ @{b}Ambient :@{ub}
+
+   Pour lancer et charger automatiquement une image disque ADF depuis
+   Ambient sous MorphOS, allez dans le menu Settings d'Ambient.
+
+   Settings
+      |
+      +- Ambient...
+
+   Dans la fenêtre des réglages d'Ambient, repérez l'option "Mime" dans le
+   panneau de gauche. Cherchez 'adf' pour trouver le type "x-adf", puis
+   double-cliquez dessus.
+
+   · Ajoutez un nouveau type d'événement et donnez-lui un nom adapté.
+   · Changez le type en @{b}AmigaDOS@{ub}
+   · Réglez le type d'événement sur : DoubleClick
+   · Cochez l'option "Change working directory to destination"
+
+   · Ajoutez la ligne suivante dans le champ associé :
+
+   @{b}run >NIL: Work:Emulators/MorphUAE/MorphUAE -0 %sp@{ub}
+
+   Vous devrez peut-être adapter cette ligne à l'emplacement de MorphUAE.
+   ( ce n'est qu'un exemple )
+
+@ENDNODE
+
+@NODE "usage-hotkeys" "MorphUAE - Raccourcis"
+@PREV "usage-ambient"
+@NEXT "usage-arexx"
+
+ @{b}· Raccourcis de la barre d'outils :@{ub}
+
+    · Réinitialiser . . . . . : @{b}ctrl+lalt+r@{ub}
+    · Plein écran/Fenêtre . . : @{b}lalt+enter@{ub} ( bascule )
+    · Capture d'écran . . . . : @{b}ctrl+lalt+s@{ub}
+    · Pause/Reprise . . . . . : @{b}ctrl+lalt+p@{ub}
+    · Éjecter les images  . . : @{b}ctrl+lalt+e@{ub}
+    · Insérer une image DF0 . : @{b}ctrl+lalt+1@{ub}
+    · Insérer une image DF1 . : @{b}ctrl+lalt+2@{ub}
+    · Insérer une image DF2 . : @{b}ctrl+lalt+3@{ub}
+    · Insérer une image DF3 . : @{b}ctrl+lalt+4@{ub}
+
+ @{b}· Autres raccourcis :@{ub}
+
+    · Barre d'outils (MARCHE/ARRÊT) : @{b}ctrl+lalt+t@{ub}
+    · Quitter l'émulateur . . . . . : @{b}ctrl+lalt+q@{ub}
+
+@ENDNODE
+
+@NODE "usage-arexx" "MorphUAE - ARexx"
+@PREV "usage-hotkeys"
+@NEXT "faq"
+
+ @{b}ARexx :@{ub}
+
+   · Pas encore implémenté...
+
+@ENDNODE
+
+
+@NODE "faq" "MorphUAE - FAQ"
+@PREV "usageprefs"
+@NEXT "news"
+
+@{b}@{u}FAQ - Foire aux questions@{uu}@{ub}
+
+* @{b}Q = Question@{ub}
+* @{b}R = Réponse@{ub}
+
+-------------------------------------------------------------------------------
+Q - Où trouver des fichiers ROM Amiga ?
+
+R - Le plus simple est d'acheter une licence sur www.amigaforever.com
+    Le moins cher est de les obtenir pour Android (via Google Play) :
+    https://play.google.com/store/apps/details?id=com.cloanto.amigaforever.essentials
+
+    Si vous avez déjà un vrai Amiga, vous pouvez extraire directement le
+    contenu de son Kickstart et l'utiliser dans l'émulateur. Plusieurs
+    outils existent sur Aminet pour cela.
+
+
+Q - La zone d'affichage n'a pas les bonnes couleurs et les graphismes ont
+    l'air bizarres ?
+
+R - Cet émulateur A BESOIN d'une résolution 24 bits pour fonctionner
+    correctement.
+
+
+Q - En plein écran, les graphismes ne sont pas aussi "grands" que prévu,
+    pourquoi ?
+
+R - Ajoutez un mode d'écran 24/32 bits en 640 x 512 pixels dans les
+    préférences du moniteur : l'écran devrait alors être mieux rempli.
+
+
+Q - Puis-je utiliser le pilote P96 pour les logiciels RTG avec MorphUAE ?
+
+R - Oui. MorphUAE émule la carte graphique Picasso96 "uaegfx".
+    1. Choisissez la configuration Custom, un processeur 68020/040/060, et
+       réglez "Mémoire RTG" sur 4 Mo ou plus (16 Mo pour du 1920x1080 en
+       32 bits).
+    2. Installez Picasso96 (2.x, depuis Aminet) sur l'Amiga émulé et
+       choisissez la carte "uaegfx" quand l'installateur demande la carte
+       graphique.
+    3. Choisissez l'un des modes d'écran "uaegfx:" dans les préférences
+       ScreenMode. Des modes 8, 15/16 et 32 bits jusqu'à la taille de
+       votre écran Workbench sont proposés. Dans une fenêtre, l'écran RTG
+       est affiché en 1:1 (réduit s'il ne tient pas), avec Overlay/TinyGL
+       il est mis à l'échelle de la fenêtre, et en plein écran il est
+       centré ou mis à l'échelle de l'écran.
+-------------------------------------------------------------------------------
+
+
+@ENDNODE
+
+@NODE "news" "MorphUAE - Nouveautés ?"
+@PREV "usage"
+@NEXT "history"
+
+ @{b}@{u}Nouveautés@{uu}@{ub}
+
+ · Émulation de cartes PowerPC : CyberStorm PPC et Blizzard PPC, avec
+   jusqu'à 256 Mo de mémoire PPC (onglet Custom). Les programmes WarpOS et
+   PowerUP s'exécutent nativement sur le processeur de MorphOS grâce à
+   ppcnative.library.
+ · Les programmes PowerUP peuvent être lancés directement depuis le Shell
+   ou le Workbench.
+ · Support de uaenative.library (option "Code natif").
+ · 3D accélérée par le matériel pour l'Amiga émulé (QuarkTex NG) : le
+   dessin de Warp3D, agl, MiniGL et ogles2 est transmis à MorphOS et rendu
+   avec TinyGL.
+ · Les graphismes 3D sont affichés avec tous les moteurs de rendu ; le
+   moteur TinyGL les dessine et les met à l'échelle directement.
+ · Moteur TinyGL : la fenêtre suit la taille de l'écran RTG, garde sa
+   taille en quittant le plein écran et démarre sans mise à l'échelle.
+ · Les petits modes d'écran RTG (jusqu'à 400x300) sont affichés en taille
+   double.
+ · Mise à jour plus rapide de l'affichage RTG : seules les lignes
+   modifiées sont redessinées.
+ · Nouveau bouton dans la barre d'outils pour changer de moteur de rendu
+   (WritePixelArray, Overlay ou TinyGL) à la volée.
+ · Les menus des ports joystick de la barre d'outils montrent le choix
+   actuel, et les réglages suivent les choix faits dans la barre.
+ · Les options bsdsocket et "Code natif" se trouvent maintenant sous
+   Custom > Divers et sont réinitialisées par l'onglet Custom.
+ · La vitesse CPU "Réelle" de la machine AGA correspond maintenant à un
+   A1200 (68020 à 14 MHz) au lieu d'un A500 à 7 MHz.
+ · La fréquence sonore "System Default" est maintenant reprise des
+   réglages AHI, et 48 kHz est pris en charge.
+ · Un fichier de configuration donné avec -f est maintenant utilisé tel
+   quel (-oldconf n'est plus nécessaire). Un exemple, CyberStormPPC.conf,
+   est fourni.
+ · Ajout d'instructions FPU manquantes au compilateur JIT.
+ · Le JIT du FPU peut être activé/désactivé au choix.
+ · "Accès mémoire JIT" a 3 réglages : Sûr, Rapide et Très rapide
+ · Vitesse CPU (Réelle/Max) au choix pour les machines OCS, ECS et AGA.
+ · Émulation de la manette CD32.
+ · Correction : le JIT restait actif après le passage de Custom (avec JIT)
+   à une autre machine, ou après sa désactivation, jusqu'au redémarrage de
+   MorphUAE.
+ · Correction d'un dépassement de mémoire dans les tampons sonores avec
+   certains réglages du son.
+ · Correction d'un plantage quand un programme fermait deux fois
+   bsdsocket.library.
+
+@ENDNODE
+
+@NODE "history" "MorphUAE - Historique"
+@PREV "news"
+@NEXT "future"
+
+ @{b}@{u}Historique@{uu}@{ub}
+
+
+ 12-déc-2026 - Cinquième version publique (2.0)
+
+ * Émulation de cartes PowerPC : CyberStorm PPC et Blizzard PPC, avec
+   jusqu'à 256 Mo de mémoire PPC (onglet Custom). Les programmes WarpOS et
+   PowerUP s'exécutent nativement sur le processeur de MorphOS grâce à
+   ppcnative.library.
+ * Les programmes PowerUP peuvent être lancés directement depuis le Shell
+   ou le Workbench.
+ * Support de uaenative.library (option "Code natif").
+ * 3D accélérée par le matériel pour l'Amiga émulé (QuarkTex NG) : le
+   dessin de Warp3D, agl, MiniGL et ogles2 est transmis à MorphOS et rendu
+   avec TinyGL.
+ * Les graphismes 3D sont affichés avec tous les moteurs de rendu ; le
+   moteur TinyGL les dessine et les met à l'échelle directement.
+ * Moteur TinyGL : la fenêtre suit la taille de l'écran RTG, garde sa
+   taille en quittant le plein écran et démarre sans mise à l'échelle.
+ * Les petits modes d'écran RTG (jusqu'à 400x300) sont affichés en taille
+   double.
+ * Mise à jour plus rapide de l'affichage RTG : seules les lignes
+   modifiées sont redessinées.
+ * Nouveau bouton dans la barre d'outils pour changer de moteur de rendu
+   (WritePixelArray, Overlay ou TinyGL) à la volée.
+ * Les menus des ports joystick de la barre d'outils montrent le choix
+   actuel, et les réglages suivent les choix faits dans la barre.
+ * Les options bsdsocket et "Code natif" se trouvent maintenant sous
+   Custom > Divers et sont réinitialisées par l'onglet Custom.
+ * La vitesse CPU "Réelle" de la machine AGA correspond maintenant à un
+   A1200 (68020 à 14 MHz) au lieu d'un A500 à 7 MHz.
+ * La fréquence sonore "System Default" est maintenant reprise des
+   réglages AHI, et 48 kHz est pris en charge.
+ * Un fichier de configuration donné avec -f est maintenant utilisé tel
+   quel (-oldconf n'est plus nécessaire). Un exemple, CyberStormPPC.conf,
+   est fourni.
+ * Ajout d'instructions FPU manquantes au compilateur JIT.
+ * Le JIT du FPU peut être activé/désactivé au choix.
+ * "Accès mémoire JIT" a 3 réglages : Sûr, Rapide et Très rapide
+ * Vitesse CPU (Réelle/Max) au choix pour les machines OCS, ECS et AGA.
+ * Émulation de la manette CD32.
+ * Correction : le JIT restait actif après le passage de Custom (avec JIT)
+   à une autre machine, ou après sa désactivation, jusqu'au redémarrage de
+   MorphUAE.
+ * Correction d'un dépassement de mémoire dans les tampons sonores avec
+   certains réglages du son.
+ * Correction d'un plantage quand un programme fermait deux fois
+   bsdsocket.library.
+
+
+ 02-déc-2026 - Quatrième version publique (1.3)
+
+ * Refonte complète du CPU/FPU/JIT pour correspondre à WinUAE et offrir la
+   meilleure compatibilité.
+ * Gestion de la souris magique ajoutée (depuis WinUAE).
+ * Extension RTG (Picasso96) ajoutée (depuis WinUAE).
+ * Support de TinyGL.
+ * Nouvelle conception de la fenêtre des réglages.
+ * Tiroir des captures d'écran au choix. (Suggéré par jPV)
+ * Traduction espagnole incluse (par Lizard Gut)
+ * Glisser-déposer un fichier d'état (.uss) sur la fenêtre le charge
+   directement.
+ * Le clavier peut maintenant servir de joystick émulé (Périphériques E/S).
+ * Le titre de la fenêtre indique maintenant le type de machine utilisé.
+ * Cliquer sur "Utiliser" dans les réglages ne réinitialise l'émulateur
+   que si c'est nécessaire.
+ * Catalogues générés : dansk, suomi, français, deutsch, greek,
+   magyar, italiano, norsk, polski & português
+
+
+ 07-oct-2026 - Troisième version publique (1.2)
+
+ * Support d'Overlay. (Merci à rzookol)
+ * Ajout d'un tooltype et d'un argument CLI pour démarrer la fenêtre sans
+   barre d'outils.
+ * Ajout d'un tooltype et d'un argument CLI pour démarrer l'émulateur en
+   mode NTSC.
+ * Les voyants des images s'allument en ROUGE pendant l'écriture.
+   (Suggéré par jPV)
+ * Ajout d'une option pour régler la latence du son et utiliser la
+   fréquence propre au système.
+ * Remplacement des boutons cycliques de la barre d'outils pour le choix
+   souris/joystick.
+ * Le nombre de voyants des lecteurs de disquette correspond maintenant à
+   ce qui est affiché dans les réglages.
+ * Le nombre de lecteurs de disquette par défaut est maintenant de 4.
+ * Une version spéciale pour les machines G5 est maintenant fournie.
+
+
+ 19-août-2026 - Deuxième version publique (1.1)
+
+
+ * Les sélecteurs de fichiers retiennent maintenant le fichier ADF et le
+   chemin choisis pour chaque lecteur. (Suggéré par jPV)
+
+ * Glisser-déposer plusieurs images ADF les répartit sur plusieurs
+   lecteurs. (Suggéré par jPV)
+
+ * Le voyant d'une image ADF s'affiche maintenant en BLEU si une image y
+   est montée. (Suggéré par jPV)
+
+ * Ajout d'une option CLI/Shell pour la résolution overscan (-overscan).
+
+ * Le bouton de réinitialisation peut maintenant aussi changer le type de
+   machine, via un menu contextuel. (Suggéré par bitRocky)
+
+ * L'image ADF active est aussi affichée dans le titre de la fenêtre.
+   (Suggéré par bitRocky)
+
+ * Les périphériques virtuels montés n'étaient pas entièrement libérés en
+   changeant de type de machine.
+
+ * Les tooltypes permettent de modifier le comportement de l'émulation.
+
+ * Les états (savestates) peuvent maintenant être enregistrés ou chargés
+   depuis l'interface.
+
+
+ · 23-juil-2026
+
+   * Première version publique de MorphUAE (1.0)
+
+
+@ENDNODE
+
+@NODE "future" "MorphUAE - Avenir"
+@PREV "history"
+@NEXT "copy"
+
+ @{b}@{u}Avenir@{uu}@{ub}
+
+ · Support ARexx
+ · Meilleure compatibilité avec les puces custom
+
+ · ... Les suggestions sont les bienvenues =)
+
+@ENDNODE
+
+@NODE "copy" "MorphUAE - Copyright et avertissement"
+@PREV "future"
+@NEXT "author"
+
+ @{b}@{u}Copyright et avertissement@{uu}@{ub}
+
+ MorphUAE est totalement gratuit (FreeWare), mais les @{"dons" LINK "donate"}
+ sont toujours les bienvenus. Si vous aimez le programme, l'@{"auteur" LINK "author"}
+ serait très heureux que vous le lui disiez par e-mail ou par carte
+ postale... ;-)
+
+ L'autorisation est accordée de faire et de distribuer des copies
+ conformes de ce programme, à condition que la mention de copyright et la
+ présente autorisation soient conservées sur toutes les copies.
+
+ Aucune garantie d'aucune sorte n'est donnée quant à la fiabilité à 100%
+ des programmes décrits dans ce document. Vous utilisez ce matériel à vos
+ propres risques. L'auteur ne peut être tenu responsable des dommages
+ causés par l'utilisation de ce programme.
+
+ Ce paquet est librement distribuable, mais le droit d'auteur s'applique
+ toujours. Vous pouvez donc le copier librement tant que vous ne demandez
+ pas plus qu'une somme symbolique pour la copie.
+
+ L'autorisation est accordée d'inclure ce paquet dans des collections du
+ domaine public, sur Aminet (CD), etc., etc.. Le paquet peut être déposé
+ sur des BBS ou des serveurs FTP.
+
+@ENDNODE
+
+@NODE "author" "MorphUAE - À propos de l'auteur"
+@PREV "copy"
+@NEXT "thanks"
+
+ @{b}@{u}À propos de l'auteur@{uu}@{ub}
+
+ Je m'appelle Stefan Blixth, je suis programmeur/ingénieur électricien à
+ Karlstad, en Suède.
+
+ Si vous voulez me contacter au sujet de ce programme (ou de tout autre
+ programme que j'ai fait), le mieux est de le faire par e-mail. Si vous
+ avez des commentaires, avez trouvé des bogues ou voulez vous plaindre,
+ n'hésitez pas à utiliser l'adresse suivante :
+
+ E-mail personnel : @{b}stefan@onyxsoft.se@{ub}
+
+ Vous pouvez aussi me trouver sur le serveur Discord de MorphOS :
+ @{b}https://discord.com/invite/B8dT7z8JJD@{ub}
+ J'y utilise le pseudonyme : "Develin4k"
+
+ Si vous voulez m'envoyer une carte postale, mon adresse est :
+
+ @{b}Stefan Blixth
+ Spånga 433
+ 655 94 Karlstad
+ Sweden@{ub}
+
+ Si d'autres programmes de moi et/ou du reste de l'équipe vous
+ intéressent, vous trouverez toute la logithèque d'OnyxSoft à l'adresse
+ suivante :
+
+ @{b}www.onyxsoft.se@{ub}
+
+ ...Et mes projets open source sont sur la page suivante :
+ @{b}github.com/develin4000@{ub}
+
+@ENDNODE
+
+@NODE "thanks" "MorphUAE - Remerciements.."
+@PREV "author"
+@NEXT "donate"
+
+ @{b}@{u}Remerciements@{uu}@{ub}
+
+ Je tiens à remercier les personnes/groupes suivants, qui m'ont permis de
+ créer ce programme.
+
+ @{b}L'équipe MorphOS@{ub}
+ Pour avoir créé le meilleur système qui soit, je l'adore !
+
+ @{b}L'équipe de développement d'AROS@{ub}
+ Pour un OS aussi sympa, et un remplaçant libre du Kickstart !
+
+ @{b}Frank 'cyfm' Mariak@{ub}
+ Pour son aide sur CyberGraphX, le mode plein écran et bien plus !
+
+ @{b}Dave 'skateman' Koelman@{ub}
+ Pour m'avoir accueilli dans la "famille Mirari", et pour la traduction
+ néerlandaise =)
+
+ @{b}Grzegorz Kraszewski@{ub}
+ Pour le framework Reggae utilisé pour enregistrer les captures d'écran.
+
+ @{b}Stefan Stuntz@{ub}
+ Pour la superbe Magic User Interface (MUI).
+
+ @{b}Guido 'Geit' Mersmann@{ub}
+ Pour l'excellent SimpleCat.
+
+ @{b}Neil Pearson@{ub}
+ Pour la relecture et la correction de ce manuel.
+
+ @{b}Michal 'rzookol' Zukowski@{ub}
+ Pour son aide sur le code Overlay.
+
+ @{b}Victor 'Lizard Gut' Gutierrez@{ub}
+ Pour la traduction espagnole du manuel et du programme.
+
+ @{b}Robert Konrad@{ub}
+ Pour le QuarkTex d'origine.
+
+ @{b}Serkan DURSUN@{ub}
+ Pour l'implémentation de QuarkTex NG.
+
+ @{b}Dennis Boon@{ub}
+ Pour le projet SonnetAmiga, base de l'enveloppe WarpOS, et pour
+ PiStorm3D.
+
+@ENDNODE
+
+@NODE "donate" "MorphUAE - Dons"
+@PREV "thanks"
+
+ @{b}@{u}Les dons sont les bienvenus@{uu}@{ub}
+
+ Chez OnyxSoft, nous publions des logiciels gratuits depuis 1995 et nous
+ continuons avec le plus grand enthousiasme, et des ambitions pour l'avenir
+ des plateformes de type Amiga.
+
+ C'est bien sûr quelque chose que nous voulons continuer à faire.
+ Tous nos titres sont entièrement gratuits, sans fonctions bridées, etc..
+
+ Nous avons ouvert un compte PayPal, car de nombreux utilisateurs nous ont
+ demandé comment nous faire un don (pour nous motiver encore plus et faire
+ que nos logiciels continuent à "couler").
+
+ Pour nous envoyer un don, utilisez l'adresse e-mail suivante :
+
+ @{b}donate@onyxsoft.se@{ub}
+
+
+ Merci pour votre soutien !
+
+
+@ENDNODE
+
+@NODE "Index" "Index de cette documentation"
+
+ @{b}@{u}Index (A-Z)@{uu}@{ub}
+
+ @{" À propos de l'auteur         " LINK "author"         }
+ @{" Avenir                       " LINK "future"         }
+ @{" Configuration requise        " LINK "req"            }
+ @{" Copyright                    " LINK "copy"           }
+ @{" Dons                         " LINK "donate"         }
+ @{" FAQ                          " LINK "faq"            }
+ @{" Fonctions                    " LINK "intro"          }
+ @{" Historique                   " LINK "history"        }
+ @{" Installation                 " LINK "install"        }
+ @{" Introduction                 " LINK "intro"          }
+ @{" Nouveautés ?                 " LINK "news"           }
+ @{" Page principale              " LINK "main"           }
+ @{" Remerciements                " LINK "thanks"         }
+ @{" Utilisation                  " LINK "usage"          }
+ @{" Utilisation - Ambient        " LINK "usage-ambient"  }
+ @{" Utilisation - ARexx          " LINK "usage-arexx"    }
+ @{" Utilisation - CLI / Shell    " LINK "usage-shell"    }
+ @{" Utilisation - Fenêtre princ. " LINK "usage-main"     }
+ @{" Utilisation - PowerPC        " LINK "usage-ppc"      }
+ @{" Utilisation - Raccourcis     " LINK "usage-hotkeys"  }
+ @{" Utilisation - Réglages       " LINK "usage-settings" }
+ @{" Utilisation - Support 3D     " LINK "usage-3d"       }
+ @{" Utilisation - Tooltypes      " LINK "usage-tooltype" }
+@ENDNODE

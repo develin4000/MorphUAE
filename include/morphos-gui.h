@@ -48,21 +48,28 @@ static Object *but_tmp_joy1 = NULL;
 
 static Object *but_ocs_chipmem = NULL;
 static Object *but_ocs_fastmem = NULL;
+static Object *but_ocs_speed = NULL;
 
 static Object *but_ecs_mode = NULL;
 static Object *but_ecs_chipmem = NULL;
 static Object *but_ecs_fastmem = NULL;
+static Object *but_ecs_speed = NULL;
 
 static Object *but_aga_fastmem = NULL;
+static Object *but_aga_speed = NULL;
 
 static Object *but_cus_cpu = NULL;
 static Object *but_cus_speed = NULL;
 static Object *but_cus_jit = NULL;
+static Object *but_cus_jitmem = NULL;
+static Object *chk_cus_jitfpu = NULL;   // JIT FPU on/off
 static Object *but_cus_chipset = NULL;
 static Object *but_cus_chipmem = NULL;
 static Object *but_cus_fastmem = NULL;
 static Object *but_cus_zorromem = NULL;
 static Object *but_cus_rtgmem = NULL;
+static Object *but_cus_ppccard = NULL;  // PPC card (ppcboard.c)
+static Object *but_cus_ppcmem = NULL;   // its memory
 
 static const char *Pages[]   = { "General", "OCS", "ECS", "AGA", "Custom", NULL };
 
@@ -129,7 +136,15 @@ enum
    ID_PRFS_GEN_MAGICMOUSE,
    ID_PRFS_GEN_MAGICCURSOR,
    ID_PRFS_CUS_RTGMEM,
-   ID_PRFS_GEN_BSDSOCKET
+   ID_PRFS_GEN_BSDSOCKET,
+   ID_PRFS_CUS_JITMEM,
+   ID_PRFS_OCS_SPEED,   // New IDs must be appended here so saved prefs keep their IDs
+   ID_PRFS_ECS_SPEED,
+   ID_PRFS_AGA_SPEED,
+   ID_PRFS_CUS_JITFPU,
+   ID_PRFS_GEN_NATIVECODE,
+   ID_PRFS_CUS_PPCCARD,
+   ID_PRFS_CUS_PPCMEM
 };
 
 
@@ -140,6 +155,7 @@ static char *cyc_list_renderer[]  = { "WritePixelArray", "Overlay", "TinyGL", NU
 static char *cyc_list_floppynum[] = { "1", "2", "3", "4", NULL};
 static Object *gen_sshotdir_str = NULL;   // (Path string)
 static Object *chk_gen_bsdsocket = NULL;  // bsdsocket.library emulation
+static Object *chk_gen_nativecode = NULL; // uaenative.library (native code)
 static Object *chk_gen_magicmouse = NULL; // Magic mouse
 APTR gen_sshotdir;
 
@@ -181,5 +197,8 @@ static char *cyc_cus_chipmem[]  = { "0.5 Mb", "1 Mb", "2 Mb", NULL };
 static char *cyc_cus_fastmem[]  = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", NULL };
 static char *cyc_cus_zorromem[]  = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "16 Mb", "32 Mb", "64 Mb", "128 Mb", "256 Mb", NULL };
 static char *cyc_cus_rtgmem[]    = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "16 Mb", "32 Mb", NULL };
+/* In PPC_CARD_* order; [0] is localized at start. */
+static char *cyc_cus_ppccard[]   = { "None", "CyberStorm PPC", "Blizzard PPC", NULL };
+static char *cyc_cus_ppcmem[]    = { "32 Mb", "64 Mb", "128 Mb", "256 Mb", NULL };
 
 #endif /* MORPHOSGUI_H_ */

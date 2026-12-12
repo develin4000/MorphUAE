@@ -73,6 +73,15 @@ typedef void comp_compiler_macroblock_func (union comp_compiler_mb_union*) REGPA
 //All registers in one constant
 #define COMP_COMPILER_MACROBLOCK_REG_ALL	((1ULL << COMP_COMPILER_MACROBLOCK_INTERNAL_FLAGS_START) - 1)
 
+//Every register except the flags: 68k data/address registers, non-volatile
+//temporaries, R0 and all temporary registers (bits 28..62).
+//Used as input dependency of direct memory access macroblocks.
+#define COMP_COMPILER_MACROBLOCK_DIRECT_MEM_BARRIER \
+	((COMP_COMPILER_MACROBLOCK_REG_ALL & ~COMP_COMPILER_MACROBLOCK_REG_FLAG_ALL) | \
+	 COMP_COMPILER_MACROBLOCK_REG_NONVOL0 | COMP_COMPILER_MACROBLOCK_REG_NONVOL1 | \
+	 COMP_COMPILER_MACROBLOCK_TMP_REG_SPEC | \
+	 (((1ULL << COMP_COMPILER_MACROBLOCK_CONTROL_FLAGS_START) - 1) & ~((1ULL << COMP_COMPILER_MACROBLOCK_TMP_REGS_START) - 1)))
+
 //All flag registers in one constant
 #define COMP_COMPILER_MACROBLOCK_REG_FLAG_ALL	((1ULL << COMP_COMPILER_MACROBLOCK_REGS_START) - 1)
 
@@ -129,6 +138,9 @@ void comp_macroblock_push_load_memory_word(uae_u64 regsin, uae_u64 regsout, comp
 void comp_macroblock_push_load_memory_word_extended(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg base_reg, uae_u16 offset);
 void comp_macroblock_push_load_memory_byte(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg output_reg, comp_ppc_reg base_reg, uae_u16 offset);
 void comp_macroblock_push_map_physical_mem(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg);
+void comp_macroblock_push_map_physical_mem_read(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg, uae_u8 count, uae_u8 size);
+void comp_macroblock_push_map_physical_mem_write(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg dest_mem_reg, comp_ppc_reg source_reg);
+void comp_macroblock_push_commit_memory_write(uae_u8 count, uae_u8 size, int first, int step);
 void comp_macroblock_push_save_memory_spec(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg source_reg, comp_ppc_reg dest_mem_reg, uae_u8 size);
 void comp_macroblock_push_save_memory_long(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg source_reg, comp_ppc_reg base_reg, uae_u16 offset);
 void comp_macroblock_push_save_memory_word(uae_u64 regsin, uae_u64 regsout, comp_ppc_reg source_reg, comp_ppc_reg base_reg, uae_u16 offset);

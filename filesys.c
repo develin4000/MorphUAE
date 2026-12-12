@@ -3342,6 +3342,14 @@ static uae_u32 REGPARAM2 exter_int_helper (TrapContext *context)
 	 */
 
 	/* First, check signals/messages */
+	{
+	    uae_u32 task, mask;
+	    if (uae_SignalAsyncNext (&task, &mask)) {
+		m68k_areg (&context->regs, 1) = task;
+		m68k_dreg (&context->regs, 1) = mask;
+		return 2;
+	    }
+	}
 	while (comm_pipe_has_data (&native2amiga_pending)) {
 	    int cmd = read_comm_pipe_int_blocking (&native2amiga_pending);
 	    switch (cmd) {

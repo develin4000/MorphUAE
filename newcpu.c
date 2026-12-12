@@ -28,7 +28,9 @@
 
 //JIT compiled code executed indicators
 uae_u32 jit_indicator_compiled_executed = 0;
+
 uae_u32 jit_indicator_interpreted_executed = 0;
+
 #include "compemu.h"
 
 
@@ -213,6 +215,38 @@ void fill_prefetch_slow (struct regstruct *regs)
 
 unsigned long cycles_mask, cycles_val;
 
+/* "Real" speed with a 68020 or better (the AGA tab's A1200).
+ *
+ * There is only one set of instruction timings, the 68000's, so "Real"
+ * charged a 68EC020 like a 7 MHz A500. An A1200's 68EC020 runs at
+ * 14.18 MHz, twice the A500's clock, so its instructions are charged
+ * cycles_mult/256 of the 68000 cycles. 128 (1/2) is the clock ratio
+ * alone; a 68020 also needs fewer clocks per instruction, which is
+ * calibrated against a real A1200 (SysInfo).
+ *
+ * For calibrating without a rebuild: ENV:MorphUAE_RealCPUPercent, the
+ * cost of a 68020 instruction in percent of the 68000's (10-100). */
+#define REAL_020_PERCENT 50
+
+static unsigned long cycles_mult = 256;     /* 256 = unchanged */
+
+static int real_020_percent (void)
+{
+    static int percent;
+
+    if (!percent) {
+	char *v = getenv ("MorphUAE_RealCPUPercent");
+	percent = REAL_020_PERCENT;
+	if (v) {
+	    int p = atoi (v);
+	    if (p >= 10 && p <= 100)
+		percent = p;
+	}
+	write_log ("CPU: \"Real\" speed with a 68020+ costs %d%% of the 68000's cycles\n", percent);
+    }
+    return percent;
+}
+
 static void update_68k_cycles (void)
 {
     cycles_mask = 0;
@@ -221,6 +255,9 @@ static void update_68k_cycles (void)
 	cycles_mask = 0xFFFFFFFF;
 	cycles_val = 0;
     }
+    cycles_mult = 256;
+    if (currprefs.m68k_speed == 0 && currprefs.cpu_level >= 2)
+	cycles_mult = real_020_percent () * 256 / 100;
 }
 
 void check_prefs_changed_cpu (void)
@@ -237,6 +274,7 @@ void check_prefs_changed_cpu (void)
 	currprefs.cpu_cycle_exact = changed_prefs.cpu_cycle_exact;
 	currprefs.blitter_cycle_exact = changed_prefs.cpu_cycle_exact;
 	build_cpufunctbl ();
+	update_68k_cycles ();   /* cycles_mult depends on the CPU */
 
 	/* Force opcode handler loop to exit. We don't want it to
 	 * carry on running with the old opcode handler table. */
@@ -2279,6 +2317,18 @@ static void m68k_run_2a (void)
 			handler = (compiled_handler*)exec_nostats_callback;
 		} else {
 			handler = (compiled_handler*)cache_tags[cacheline(regs.pc_p)].handler;
+			if (handler == NULL)
+			{
+				//Should never happen: a cache line without handler. Run the
+				//code interpreted instead of jumping to address 0.
+				static int null_handler_reported = 0;
+				if (!null_handler_reported)
+				{
+					null_handler_reported = 1;
+					write_log("JIT: NULL block handler at PC %08x (%p), running interpreted\n", m68k_getpc(&regs), regs.pc_p);
+				}
+				handler = (compiled_handler*)execute_normal_callback;
+			}
 			if ((handler != (compiled_handler*)execute_normal_callback) &&
 							(handler != (compiled_handler*)exec_nostats_callback))
 			{
@@ -2318,6 +2368,7 @@ static void m68k_run_2p (void)
     struct regstruct *r = &regs;
     unsigned long cycles_mask_local = cycles_mask;
     unsigned long cycles_val_local  = cycles_val;
+    unsigned long cycles_mult_local = cycles_mult;
 
     prefetch_pc = m68k_getpc (r);
     prefetch = get_long (prefetch_pc);
@@ -2339,6 +2390,7 @@ static void m68k_run_2p (void)
 	cycles = (*cpufunctbl[opcode])(opcode, r);
 	cycles &= cycles_mask_local;
 	cycles |= cycles_val_local;
+	cycles = (cycles * cycles_mult_local) >> 8;
 	do_cycles (cycles);
 	if (r->spcflags) {
 	    if (do_specialties (cycles, r))
@@ -2353,6 +2405,7 @@ static void m68k_run_2 (void)
     struct regstruct *r = &regs;
     unsigned long cycles_mask_local = cycles_mask;
     unsigned long cycles_val_local  = cycles_val;
+    unsigned long cycles_mult_local = cycles_mult;
 
     for (;;) {
 	unsigned long cycles;
@@ -2363,6 +2416,7 @@ static void m68k_run_2 (void)
 
 	cycles &= cycles_mask_local;
 	cycles |= cycles_val_local;
+	cycles = (cycles * cycles_mult_local) >> 8;
 	do_cycles (cycles);
 	if (r->spcflags) {
 	    if (do_specialties (cycles, r))

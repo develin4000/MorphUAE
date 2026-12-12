@@ -53,13 +53,45 @@ static size_t rom_filepos;
 
 addrbank *mem_banks[MEMORY_BANKS];
 
-/* This has two functions. It either holds a host address that, when added
-   to the 68k address, gives the host address corresponding to that 68k
-   address (in which case the value in this array is even), OR it holds the
-   same value as mem_banks, for those banks that have baseaddr==0. In that
-   case, bit 0 is set (the memory access routines will take care of it).  */
+/* Used by the JIT for direct memory access: holds a host address that, when
+   added to the 68k address, gives the host address corresponding to that 68k
+   address. For banks with baseaddr==0 (custom chips, CIAs, unmapped space)
+   it points into jit_sink_mem, so a wrongly compiled direct access hits a
+   scratch buffer instead of random host memory (see put_mem_bank). */
 
 uae_u8 *baseaddr[MEMORY_BANKS];
+uae_u8 jit_sink_mem[JIT_SINK_SIZE] __attribute__((aligned(32)));
+
+uae_u8 *jit_direct_read[MEMORY_BANKS];
+uae_u8 *jit_direct_write[MEMORY_BANKS];
+
+extern addrbank z3fastmem_bank;
+extern addrbank bogomem_bank, a3000mem_bank, kickram_bank, extendedkickmem_bank;
+#ifdef WITH_PPCBOARD
+extern addrbank ppcmem_bank;	/* the PPC card's memory (ppcboard.c) */
+#endif
+
+/* Decide whether the JIT may access a bank directly (see memory.h).
+ * Only plain RAM can be written directly; ROM can be read directly.
+ * Everything else always goes through the bank handlers. */
+void jit_direct_set_bank (int bankidx, addrbank *b, uae_u32 realstart)
+{
+    int rd = 0, wr = 0;
+
+    if (b->baseaddr) {
+	if (b == &chipmem_bank || b == &bogomem_bank || b == &a3000mem_bank
+	    || b == &fastmem_bank || b == &z3fastmem_bank
+#ifdef WITH_PPCBOARD
+	    || b == &ppcmem_bank
+#endif
+	    )
+	    rd = wr = 1;
+	else if (b == &kickmem_bank || b == &kickram_bank || b == &extendedkickmem_bank)
+	    rd = 1;
+    }
+    jit_direct_read[bankidx]  = rd ? b->baseaddr - realstart : JIT_DIRECT_NONE;
+    jit_direct_write[bankidx] = wr ? b->baseaddr - realstart : JIT_DIRECT_NONE;
+}
 
 uae_u32 chipmem_mask, kickmem_mask, extendedkickmem_mask, bogomem_mask, a3000mem_mask;
 
@@ -1470,7 +1502,7 @@ void map_banks (addrbank *bank, int start, int size, int realsize)
     addrbank *orgbank = bank;
     uae_u32 realstart = start;
 
-    flush_icache (1);		/* Sure don't want to keep any old mappings around! */
+    flush_icache (0);		/* Sure don't want to keep any old mappings around! (0 = always a hard flush) */
 
     if (!realsize)
 	realsize = size << 16;

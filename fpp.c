@@ -267,7 +267,7 @@ static fptype fp_mod_rem (fptype x, fptype y, int ieee, uae_u32 *quot)
  */
 static uae_u32 fp_exten_raw[8][3];
 static fptype fp_exten_val[8];
-static uae_u8 fp_exten_valid;
+uae_u8 fp_exten_valid;	/* not static: the JIT FPU code clears the bits too */
 
 static void fmovem_load_exten (struct regstruct *regs, int r, uae_u32 wrd1, uae_u32 wrd2, uae_u32 wrd3)
 {
@@ -1212,6 +1212,39 @@ STATIC_INLINE int fpp_cond (uae_u32 opcode, int contition)
 	regs.fpsr |= FPSR_BSUN | FPSR_AE_IOP;
     /* bit 5 of the condition is ignored, 0x20-0x3f act like 0x00-0x1f */
     return table[((regs.fpsr >> 24) & 15) * 32 + (contition & 0x1f)];
+}
+
+/* For the JIT: FSQRT (op 0x04), FSSQRT (0x41), FDSQRT (0x45) of a positive
+ * number or a zero, exactly like fpp_opp(): sqrt() in the FPCR rounding mode,
+ * then rounded to single for FSSQRT or with FPCR single precision */
+double fpp_jit_sqrt (int op, double src)
+{
+    fpp_rounding_mode rounding = get_rounding_mode (&regs);
+    fptype r;
+
+    if (rounding != FPP_ROUND_TO_NEAREST)
+	fesetround (rounding == FPP_ROUND_TO_ZERO ? FE_TOWARDZERO :
+		    rounding == FPP_ROUND_DOWN ? FE_DOWNWARD : FE_UPWARD);
+    r = sqrt (src);
+    if ((op & 0x40) ? !(op & 0x04) : get_rounding_precision (&regs) == FPP_SINGLE_PRECISION)
+	r = (float)r;
+    if (rounding != FPP_ROUND_TO_NEAREST)
+	fesetround (FE_TONEAREST);
+    return r;
+}
+
+/* For the JIT (FBcc): bit k is the condition result for the FPSR condition
+ * codes k ((fpsr >> 24) & 15), from the same hardware tables as fpp_cond() */
+uae_u32 fpp_cond_mask (int condition)
+{
+    const uae_u8 *table = currprefs.cpu_level >= 4 ? condition_table_040_060 : condition_table_6888x;
+    uae_u32 mask = 0;
+    int k;
+
+    for (k = 0; k < 16; k++)
+	if (table[k * 32 + (condition & 0x1f)])
+	    mask |= 1 << k;
+    return mask;
 }
 
 /* 68060 with the FPU disabled in PCR: F-line exception, PC = instruction */

@@ -1,0 +1,1050 @@
+@DATABASE "MorphUAE.guide"
+@(c) "2025-2026 Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.0 (12-12-26) Stefan Blixth, OnyxSoft"
+@INDEX "Index"
+@NODE "Main" "MorphUAE - Dokumentáció"
+@NEXT "intro"
+
+ @{b}MorphUAE 2.0@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
+
+ - Felhasználói dokumentáció - (MI-fordítás)
+
+ @{" Bevezetés     " LINK "intro"   } - Mi a MorphUAE ?
+ @{" Követelmények " LINK "req"     } - Mi kell a futtatásához ?
+ @{" Telepítés     " LINK "install" } - Hogyan kell telepíteni.
+
+ @{" Használat     " LINK "usage"   } - Hogyan használd a MorphUAE-t.
+       |
+       +-------- - @{" Fõablak        " LINK "usage-main"     }
+       +-------- - @{" Beállítások    " LINK "usage-settings" }
+       +-------- - @{" PowerPC        " LINK "usage-ppc"      }
+       +-------- - @{" 3D-támogatás   " LINK "usage-3d"       }
+       +-------- - @{" CLI / Shell    " LINK "usage-shell"    }
+       +-------- - @{" Tooltype-ok    " LINK "usage-tooltype" }
+       +-------- - @{" Ambient        " LINK "usage-ambient"  }
+       +-------- - @{" Gyorsbillentyûk" LINK "usage-hotkeys"  }
+       +-------- - @{" ARexx          " LINK "usage-arexx"    }
+
+ @{" GYIK          " LINK "faq"     } - Gyakran ismételt kérdések.
+
+ @{" Újdonságok ?  " LINK "news"    } - Mi új ebben a verzióban?
+ @{" Történet      " LINK "history" } - A program története.
+ @{" Jövõ          " LINK "future"  } - Mit látunk a kristálygömbben?
+ @{" Szerzõi jog   " LINK "copy"    } - Jogi tudnivalók..
+
+ @{" Szerzõ        " LINK "author"  } - A program mögött álló személy.
+ @{" Köszönet..    " LINK "thanks"  } - Legjobb üdvözletem..
+
+ @{" Adományok     " LINK "donate"  } - Támogasd az OnyxSoftot
+
+@ENDNODE
+
+@NODE "intro" "MorphUAE - Bevezetés"
+@PREV "main"
+@NEXT "req"
+
+ @{b}@{u}Bevezetés@{uu}@{ub}
+
+ A MorphUAE az E-UAE emulátor továbbfejlesztett változata, kifejezetten
+ MorphOS-re készítve.
+
+ Talán azt gondolod: nincs már E-UAE port MorphOS-re ? ... és a válasz
+ természetesen igen! A Fabien Coeurjoly által készített portot azonban
+ utoljára több mint 10 éve frissítették.
+
+ Az E-UAE nagyon Un*x-szerûen kezeli a beállításait, azok ugyanis
+ szövegfájlok. Nincs benne MUI-támogatás sem, így csak egy egyszerû
+ Intuition-ablak.
+
+ Ez volt tehát a MorphUAE születésének alapötlete. Ehhez jön még egy jobb
+ és egyszerûbb felhasználói élmény, néhány új extra funkcióval.
+
+@ENDNODE
+
+@NODE "req" "MorphUAE - Követelmények"
+@PREV "intro"
+@NEXT "install"
+
+ @{b}@{u}Követelmények@{uu}@{ub}
+
+ A program futtatásához a következõk kellenek :
+
+ - MorphOS 3.x vagy újabb
+ - TrueColour / 24 bites grafika
+ - Amiga Kickstart ROM-ok (a legjobb kompatibilitásért)
+
+@ENDNODE
+
+@NODE "install" "MorphUAE - Telepítés"
+@PREV "req"
+@NEXT "usage"
+
+ @{b}@{u}Telepítés@{uu}@{ub}
+
+ A programot nem kell telepíteni, ezért telepítõszkript sem jár hozzá.
+ Csak tedd oda, ahová szeretnéd, és onnan indítsd! =)
+
+ Tedd az Amiga Kickstart fájljaidat a @{b}Kickstarts@{ub} nevû fiókba.
+ Az emulátor által használt alapértelmezett nevek a következõk:-
+
+ @{b}Kick1.rom@{ub} : OCS alapú hardver
+ @{b}Kick2.rom@{ub} : ECS alapú hardver
+ @{b}Kick3.rom@{ub} : AGA alapú hardver
+ @{b}rom.key@{ub}   : Az AmigaForever/Cloanto kulcsfájlod
+ . . . . . . . . . . . (ha titkosított ROM-fájljaid vannak)
+
+ A név azonban bármi lehet, és géptípusonként módosítható a beállítások
+ ablakban. Ha a fájlokat a fenti lista szerint nevezed el, az emulátor
+ azonnal mûködik, semmit sem kell módosítani.
+
+ A MorphUAE-hez AROS m68k ROM-képfájlok is tartoznak, amelyeket akkor
+ használ, ha nem talál valódi Amiga Kickstartot. Ez a hivatalos m68k
+ Amiga Kickstart újraírt változata. Nem tökéletes, de a legtöbb esetben
+ "elég jól" mûködik. A legjobb kompatibilitás érdekében mindig érdemes
+ valódi Amiga Kickstart ROM-ot használni.
+
+@ENDNODE
+
+@NODE "usage" "MorphUAE - Használat"
+@PREV "install"
+@NEXT "faq"
+
+ @{b}@{u}Használat@{uu}@{ub}
+
+ A program felülete néhány mezõbõl/elembõl áll, ezeket alább röviden
+ ismertetjük...
+
+  @{" Fõablak         " LINK "usage-main"     }
+  @{" Beállítások     " LINK "usage-settings" }
+  @{" PowerPC         " LINK "usage-ppc"      }
+  @{" 3D-támogatás    " LINK "usage-3d"       }
+  @{" CLI / Shell     " LINK "usage-shell"    }
+  @{" Tooltype-ok     " LINK "usage-tooltype" }
+  @{" Ambient         " LINK "usage-ambient"  }
+  @{" Gyorsbillentyûk " LINK "usage-hotkeys"  }
+  @{" ARexx           " LINK "usage-arexx"    }
+
+@ENDNODE
+
+@NODE "usage-main" "MorphUAE - Fõablak"
+@PREV "usage"
+@NEXT "usage-settings"
+
+ @{b}- Fõablak :@{ub}
+
+   Az emulátor indításakor elõször a fõablakot látod. Ez fõként az
+   emulált grafika megjelenítési területébõl áll, alatta pedig egy
+   eszköztár található.
+
+
+ @{b}- Eszköztár :@{ub}
+
+   Az eszköztárról módosíthatod az emulátor beállításait és irányíthatod
+   a mûködését. Az eszköztár kattintható ikonokból áll, ezeket alább
+   ismertetjük.
+
+
+    @{b}- Beállítások :@{ub}
+
+      Ez a gomb megnyitja a beállítások ablakot, ahol könnyen módosíthatod
+      a különféle beállításaidat.
+
+
+    @{b}- Újraindítás :@{ub}
+
+      Ez a gomb lágy vagy kemény újraindítást végez (attól függõen, mit
+      választottál a beállítások ablak General fülén). A gomb megnyomásakor
+      egy felugró menü jelenik meg, ahol normál újraindítást választhatsz,
+      vagy újraindíthatod és egyúttal adott géptípusra válthatsz.
+
+
+    @{b}- Teljes képernyõ :@{ub}
+
+      Ezzel a gombbal az emulátor teljes képernyõs ablakot nyit, és a
+      grafikát kitöltésre méretezi. Az eszköztár eltûnik, és csak a kép
+      látszik. Ha vissza akarsz térni ablakos módba, használd a
+      gyorsbillentyût (be/ki kapcsol) : @{b}lalt+enter@{ub}
+
+
+    @{b}- Megjelenítõ :@{ub}
+
+      Ez a gomb egy felugró menüt nyit, ahol azonnal válthatsz megjelenítõt,
+      az emuláció újraindítása nélkül. A választható lehetõségek:
+      WritePixelArray, Overlay és TinyGL, ugyanazok, mint a beállítások
+      ablak General fülén a Megjelenítés típusa beállításnál (lásd
+      @{"Beállítások" LINK "usage-settings"}). A használt megjelenítõ be van
+      pipálva. Az Overlay és a TinyGL le van tiltva, ha a rendszereden nem
+      érhetõ el.
+
+      A beállítások ablak követi a választást. Ez erre a munkamenetre
+      érvényes; a beállítások ablakban a Mentés gombbal a következõ
+      indításra is megtarthatod.
+
+
+    @{b}- Képernyõkép :@{ub}
+
+      Ezzel a gombbal képernyõképet készíthetsz arról, ami éppen a
+      fõablakban látható. A kép alapértelmezésként a @{b}RAM:@{ub} meghajtóra
+      kerül @{b}MorphUAE-Screenshot.png@{ub} néven.
+
+
+    @{b}- Szünet/Folytatás :@{ub}
+
+      Ez a gomb szünetelteti vagy folytatja az emulációt az aktuális
+      állapottól függõen. A szüneteltetett emulációt az ablak címérõl
+      ismerheted fel, amely erre változik: @{b}MorphUAE - Szüneteltetve@{ub}
+
+
+    @{b}- Névjegy :@{ub}
+
+      Ez a gomb megnyitja a Névjegy ablakot...
+
+
+    @{b}- 0. és 1. joystick port választó :@{ub}
+
+      Itt az emuláció futása közben változtathatod az emulált joystick
+      portot. Olyan, mintha virtuálisan joystickra cserélnéd az egeret,
+      vagy fordítva.
+
+      A választható lehetõségek: Egér, Joystick 0, Joystick 1,
+      Billentyûzet 1-3 és CD32 Joypad.
+
+
+    @{b}- Állapot mentése/betöltése :@{ub}
+
+      Ezt megnyomva egy felugró menüt kapsz, ahol betöltheted vagy
+      mentheted a gép aktuális állapotát. Nagyon hasznos, ha éppen ki kell
+      lépned a játékból, de késõbb folytatni szeretnéd.
+
+
+    @{b}- Lemezképek kiadása :@{ub}
+
+      Kiadja az összes korábban hozzáadott/csatolt lemezképet a DF0-DF3
+      meghajtókból.
+
+
+    @{b}- Lemezképek / LED-jelzõk :@{ub}
+
+      Ezek a gombok a lemezképeket jelképezik, és jelzik az olvasási/írási
+      mûveleteket, amikor azok aktívak.
+      Balról jobbra a címkéjük : DF0, DF1, DF2, DF3.
+      Bármelyiket megnyomva megnyílik egy ASL fájlválasztó, ahol
+      kiválaszthatod az emulátorban csatolni/használni kívánt .ADF fájlt.
+
+      Ha ADF fájlokat húzol a fõablakba, az emulátor csatolja õket a
+      lemezmeghajtókba (legfeljebb 4-et).
+      Így gyorsan cserélhetsz lemezt.
+
+@ENDNODE
+
+@NODE "usage-settings" "MorphUAE - Beállítások"
+@PREV "usage-main"
+@NEXT "usage-ppc"
+
+ @{b}Beállítások :@{ub}
+
+   Ez az ablak több fülbõl áll, ahol az emulátor általános beállításait
+   vagy az egyes géptípusokhoz tartozó beállításokat adhatod meg.
+
+   Minden beállítási fülön van egy "Alapértékek visszaállítása" gomb -
+   ha a beállításokat vissza akarod állítani az eredeti állapotukra.
+
+    @{b}- General fül :@{ub}
+
+      A @{b}Géptípus@{ub} gombbal választhatod ki, melyik fül legyen az
+      alapértelmezett emulált gép induláskor.
+      Minden fülön kiválaszthatod a konkrét Kickstart ROM-o(ka)t és más,
+      gépre jellemzõ paramétereket.
+      Ez a választás szükség esetén CLI/Shell kapcsolókkal felülírható.
+
+     @{b} Hang@{ub} szakaszban beállíthatod az emulált hang minõségét, vagy
+      teljesen kikapcsolhatod.
+
+     @{b} I/O eszközök@{ub} szakaszban kiválaszthatod, milyen emulált eszközt
+      szeretnél az egér-/joystick portra csatlakoztatni. Itt állíthatod be
+      az emulált floppymeghajtó sebességét is. Egyes játékoknak/demóknak
+      gondjai lehetnek a normálnál gyorsabb sebességgel, ezért érdemes ezt
+      ellenõrizni, ha ilyen problémák jelentkeznek.
+
+     @{b} Grafika@{ub} Itt állíthatod be, milyen pontosan jelenjen meg az
+      emulált grafika. Ha a géped grafikailag megterhelõ részeknél akadozó
+      hanggal vagy általános lassulással küzd, ez jó "játszótér" a jobb
+      eredmény érdekében történõ "finomhangoláshoz".
+
+      Ebben a szakaszban a megjelenítési terület típusát is beállíthatod.
+      Jelenleg a WritePixelArray (alapértelmezett), az Overlay és a TinyGL
+      érhetõ el. Az Overlay és a TinyGL használatával a program ablaka
+      szabadon méretezhetõ.
+
+
+    @{b}- OCS fül :@{ub}
+
+      Ez a géptípus az elsõ Amiga-generációk emulálására szolgál, OCS
+      chipkészlettel, kevesebb memóriával és Kickstart 1.x ROM-mal.
+      Tipikus gépek: A500/A1000/A2000 (MC68000)
+
+      A @{b}Processzor@{ub} alfülön a "CPU sebesség" @{b}Valós@{ub} vagy
+      @{b}Max@{ub} lehet. A Valós az eredeti gép sebességével futtatja a
+      processzort, ami a legjobb kompatibilitást adja a pontos idõzítésre
+      épülõ játékokkal és demókkal. A Max a lehetõ leggyorsabban futtatja
+      a processzort a gazdagépen.
+      Alapértelmezés : @{b}Valós@{ub}.
+
+
+    @{b}- ECS fül :@{ub}
+
+      Ez a géptípus nagyon hasonlít az OCS beállításokhoz, de az ECS
+      chipkészletet használja (és kiválaszthatod, hogy az ECS Agnust, a
+      Denise-t vagy mindkettõt emulálja). Kickstart 2.x ROM.
+      Tipikus gépek: A500+/A600 (MC68000).
+
+      A @{b}Processzor@{ub} alfülön a "CPU sebesség" @{b}Valós@{ub} vagy
+      @{b}Max@{ub} lehet. A Valós az eredeti gép sebességével futtatja a
+      processzort, ami a legjobb kompatibilitást adja a pontos idõzítésre
+      épülõ játékokkal és demókkal. A Max a lehetõ leggyorsabban futtatja
+      a processzort a gazdagépen.
+      Alapértelmezés : @{b}Valós@{ub}.
+
+
+    @{b}- AGA fül :@{ub}
+
+      Ez az Amigák utolsó generációja, AGA chipkészlettel, alapból 2 MB
+      CHIP memóriával és opcionálisan 1-8 MB FAST memóriával.
+      Kickstart 3.x ROM.
+      Tipikus gép: A1200. (MC68EC020, FPU nélkül)
+
+      A @{b}Processzor@{ub} alfülön a "CPU sebesség" @{b}Valós@{ub} vagy
+      @{b}Max@{ub} lehet. A Valós az eredeti gép sebességével futtatja a
+      processzort, ami a legjobb kompatibilitást adja a pontos idõzítésre
+      épülõ játékokkal és demókkal. A Max a lehetõ leggyorsabban futtatja
+      a processzort a gazdagépen.
+      Alapértelmezés : @{b}Valós@{ub}.
+
+
+    @{b}- Custom fül :@{ub}
+
+      Ezzel a géptípussal az emulált gépet szinte tetszés szerint
+      összeállíthatod. Legfeljebb 2 virtuális merevlemezt adhatsz hozzá (egy
+      útvonal a gazdarendszeren, ahonnan és ahová könnyen másolhatók a
+      fájlok). Az eszköznevet és a kötetnevet az emulált környezet használja.
+      Kiválaszthatod az emulált processzort (68020, 68020 + FPU, 68040 vagy
+      68060). A sima 68020-ban nincs matematikai társprocesszor, a
+      "68020 + FPU" egy 68881/68882-t (FPU) ad hozzá; a 68040-ben és a
+      68060-ban beépített FPU van. Mindegyik 32 bites címeket használ, így a
+      Zorro III és az RTG memória bármelyikkel használható.
+      Van egy beállítás a PPC JIT fordító be- vagy kikapcsolására is,
+      különbözõ gyorsítótár-méretekkel. Ez okozhat problémákat az emuláció
+      során, de óriási mértékben gyorsíthatja is. Ez nagyban függ attól,
+      milyen programok futnak az emulációban.
+      A "JIT memória-hozzáférés" határozza meg, hogyan olvassa és írja a
+      JIT által fordított kód az emulált memóriát (csak bekapcsolt JIT
+      esetén):
+        Biztonságos - minden hozzáférés az emulátoron keresztül megy.
+                      A legkompatibilisebb.
+        Gyors       - a programok közvetlenül érik el a RAM-ot, a Kickstart
+                      ROM kódja biztonságos marad.
+        Leggyorsabb - minden kód közvetlenül éri el a RAM-ot.
+      Ha egy program hibákat mutat vagy furcsán viselkedik Gyors vagy
+      Leggyorsabb módban, térj vissza a Biztonságosra.
+
+
+   @{b}- Használat, Mentés vagy Mégse gombok :@{ub}
+
+     @{b}Használat@{ub} minden beállítást az ENV:-be ment (kilépéskor nem
+         marad meg), és az emulátort az ÚJ beállításokkal indítja újra.
+
+     @{b}Mentés & használat@{ub} MINDEN beállítást ELMENT az ENV-be és az
+                ENVARC-ba is, és az emulátort az új beállításokkal
+                indítja újra.
+
+     @{b}Mentés@{ub} ELMENTI a beállításokat az ENVARC:-ba (induláskor
+          érvényes). Az ELMENTETT beállítások a rendszer következõ
+          újraindításakor lépnek életbe.
+
+     @{b}Mégse@{ub} csak bezárja a beállítások ablakot.
+
+
+@ENDNODE
+
+@NODE "usage-ppc" "MorphUAE - PowerPC-támogatás"
+@PREV "usage-settings"
+@NEXT "usage-3d"
+
+ @{b}@{u}PowerPC-támogatás (WarpOS és PowerUP)@{uu}@{ub}
+
+   A MorphUAE egy CyberStorm PPC vagy Blizzard PPC kártyát tud emulálni. A
+   WarpOS és PowerUP programok PPC kódja közvetlenül a MorphOS gép
+   processzorán fut, a MorphOS oldalon a @{b}ppcnative.library@{ub}, az Amiga
+   oldalon pedig helyettesítõ könyvtárak segítségével. Csak a kártya
+   memóriája és azonosítója emulált: a kártya hardverét közvetlenül
+   programozó, vagy az eredeti WarpOS/PowerUP kernelt igénylõ programok
+   (például az AmigaOS 4) nem fognak futni.
+
+
+ @{b}- Beállítások (Custom fül) :@{ub}
+
+    1. A @{b}Processzor@{ub} oldalon válassz 68040-et vagy 68060-at (a valódi
+       kártyákon ezek egyike volt), majd @{b}PPC-kártya@{ub} : CyberStorm PPC
+       vagy Blizzard PPC, és @{b}PPC-memória@{ub} : 32-256 MB (a CyberStorm
+       PPC legfeljebb 128 MB-ot használ).
+
+    2. Az @{b}Egyéb@{ub} oldalon pipáld be a @{b}Natív kód (uaenative)@{ub}
+       beállítást. Enélkül nincs PPC-kártya.
+
+    3. Gyõzõdj meg róla, hogy a @{b}ppcnative.library@{ub} a MorphUAE melletti
+       @{b}Libs@{ub} fiókban van (vagy a MorphOS LIBS: könyvtárában).
+
+    4. Nyomd meg a @{b}Használat@{ub} vagy a @{b}Mentés & használat@{ub} gombot.
+       Az emulált Amigán most már ott a kártya memóriája, és a kártya
+       látszik például a ShowConfigban.
+
+
+ @{b}- Telepítés az Amiga oldalon :@{ub}
+
+    A MorphUAE-hez mellékelt @{b}Amiga@{ub} fiókból másold be a következõ
+    fájlokat az emulált Amiga rendszerbe:
+
+      powerpc.library  ->  LIBS:   (WarpOS)
+      ppc.library      ->  LIBS:   (PowerUP)
+      PPCRun           ->  C:
+
+    Ne telepítsd az eredeti WarpOS vagy PowerUP könyvtárakat és
+    kerneleket; ha egy program telepítõje lecseréli ezeket a könyvtárakat,
+    másold be õket újra.
+
+
+ @{b}- Programok indítása :@{ub}
+
+    A @{b}WarpOS@{ub} programok a szokásos módon indulnak, Shellbõl vagy
+    Workbenchrõl.
+
+    A @{b}PowerUP@{ub} programok (ELF fájlok) így indulnak :
+
+      PPCRun <program> [argumentumok]
+
+    Ha a PowerUP programokat közvetlenül Shellbõl és Workbenchrõl szeretnéd
+    indítani, add hozzá ezt a sort az @{b}S:User-Startup@{ub} fájlhoz :
+
+      PPCRun INSTALL
+
+    Az ELF fájlon be kell állítani a végrehajtási jelzõt
+    (Protect <program> +e).
+
+
+ @{b}- Jó tudni :@{ub}
+
+    - A MorphUAE melletti @{b}PPCNativeLog.txt@{ub} naplózza a PPC oldal
+      mûködését. A @{b}PPCNative/Log@{ub} MorphOS változó @{b}OFF@{ub} értéke
+      kikapcsolja.
+    - Ha egy PPC program összeomlik, a ppcnative.library a memóriában
+      marad a MorphOS újraindításáig.
+    - A kártya memóriája nem kerül bele az állapotmentésekbe (savestate).
+    - Egy CyberStorm PPC-s példakonfiguráció, a @{b}CyberStormPPC.conf@{ub},
+      Shellbõl indítható : MorphUAE -f CyberStormPPC.conf
+
+@ENDNODE
+
+@NODE "usage-3d" "MorphUAE - 3D-támogatás"
+@PREV "usage-ppc"
+@NEXT "usage-shell"
+
+ @{b}@{u}3D-támogatás (Warp3D, StormMesa, MiniGL és OpenGL ES 2)@{uu}@{ub}
+
+   A @{b}Warp3D@{ub}-t, @{b}agl@{ub}-t (StormMesa), @{b}MiniGL@{ub}-t vagy
+   @{b}ogles2@{ub}-t használó Amiga programok hardveresen gyorsított 3D-t
+   kapnak: az Amiga oldali helyettesítõ könyvtárak a rajzolást a MorphOS
+   @{b}quarktexng.library@{ub} könyvtárának adják át, amely TinyGL-lel rajzolja
+   ki a grafikus kártyán.
+
+
+ @{b}- Beállítások :@{ub}
+
+    1. Használd a @{b}Custom@{ub} fület, és állítsd be az @{b}RTG memória@{ub}
+       értékét a @{b}Memória@{ub} oldalon (például 16 vagy 32 MB): a 3D
+       programok RTG képernyõre (Picasso96) rajzolnak.
+
+    2. Az @{b}Egyéb@{ub} oldalon pipáld be a @{b}Natív kód (uaenative)@{ub}
+       beállítást.
+
+    3. Gyõzõdj meg róla, hogy a @{b}quarktexng.library@{ub} a MorphUAE melletti
+       @{b}Libs@{ub} fiókban van (vagy a MorphOS LIBS: könyvtárában).
+
+    4. Nyomd meg a @{b}Használat@{ub} vagy a @{b}Mentés & használat@{ub} gombot.
+
+
+ @{b}- Telepítés az Amiga oldalon :@{ub}
+
+    Az emulált Amigán telepítve kell lennie a Picasso96-nak az
+    @{b}uaegfx@{ub} monitorral. Ezután másold a következõ fájlokat a
+    MorphUAE-hez mellékelt @{b}Amiga@{ub} fiókból az emulált rendszer
+    @{b}LIBS:@{ub} könyvtárába:
+
+      Warp3D.library   (Warp3D)
+      agl.library      (StormMesa)
+      minigl.library   (MiniGL)
+      ogles2.library   (OpenGL ES 2)
+
+    Ezek lecserélik a programok vagy telepítõik által hozott könyvtárakat;
+    ha egy telepítõ a saját változatait teszi oda, másold be ezeket újra.
+
+
+ @{b}- Megjelenítõk :@{ub}
+
+    A 3D grafika minden megjelenítõvel látszik. A @{b}TinyGL@{ub} közvetlenül
+    jeleníti meg, méretezett ablaknál is, és ez a leggyorsabb. A
+    @{b}WritePixelArray@{ub} közvetlenül jeleníti meg, ha a kép nincs
+    méretezve. Egyébként, és az @{b}Overlay@{ub} esetén mindig, minden képkocka
+    elõbb visszaolvasásra kerül a grafikus kártyáról, ami lassabb.
+
+
+ @{b}- Jó tudni :@{ub}
+
+    - A MorphUAE melletti @{b}QuarkTexNGLog.txt@{ub} naplózza a 3D oldal
+      mûködését.
+
+@ENDNODE
+
+@NODE "usage-shell" "MorphUAE - CLI / Shell"
+@PREV "usage-3d"
+@NEXT "usage-tooltype"
+
+ @{b}CLI/Shell :@{ub}
+
+    @{b}-ocs@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+           @{b}OCS fülén@{ub} megadottakat használja.
+
+    @{b}-ecs@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+           @{b}ECS fülén@{ub} megadottakat használja.
+
+    @{b}-aga@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+           @{b}AGA fülén@{ub} megadottakat használja.
+
+    @{b}-custom@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+              @{b}Custom fülén@{ub} megadottakat használja.
+
+    @{b}-nochecksum@{ub} : Figyelmen kívül hagyja a Kickstart/ROM fájl
+                  ellenõrzõösszegét, amelyen egyes házi készítésû ROM-ok
+                  nem mennek át, gyakorlatilag mint egy diagnosztikai ROM.
+
+    @{b}-fullscreen@{ub} : Teljes képernyõs módban indítja az emulátort.
+
+    @{b}-overscan@{ub} : Overscan felbontást használ a megjelenítéshez.
+
+    @{b}-ntsc@{ub} : NTSC módban használja az emulátort.
+
+    @{b}-notoolbar@{ub} : Indulástól elrejti az eszköztárat.
+
+
+    @{b}-0 <ADF fájl>@{ub} : Induláskor ADF lemezképet tesz a DF0: meghajtóba.
+    @{b}-1 <ADF fájl>@{ub} : Induláskor ADF lemezképet tesz a DF1: meghajtóba.
+    @{b}-2 <ADF fájl>@{ub} : Induláskor ADF lemezképet tesz a DF2: meghajtóba.
+    @{b}-3 <ADF fájl>@{ub} : Induláskor ADF lemezképet tesz a DF3: meghajtóba.
+
+@ENDNODE
+
+@NODE "usage-tooltype" "MorphUAE - Tooltype-ok"
+@PREV "usage-shell"
+@NEXT "usage-ambient"
+
+ @{b}Tooltype-ok :@{ub}
+
+    @{b}OCS@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+          @{b}OCS fülén@{ub} beállítottakat használja.
+
+    @{b}ECS@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+          @{b}ECS fülén@{ub} beállítottakat használja.
+
+    @{b}AGA@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+          @{b}AGA fülén@{ub} beállítottakat használja.
+
+    @{b}CUSTOM@{ub} : Felülírja az alapbeállításokat, és a beállítások ablak
+             @{b}Custom fülén@{ub} beállítottakat használja.
+
+    @{b}FULLSCREEN@{ub} : Teljes képernyõs módban indítja az emulátort.
+
+    @{b}OVERSCAN@{ub} : Overscan felbontást használ a megjelenítéshez.
+
+    @{b}DOUBLEBUFFER@{ub} : Dupla pufferelést használ a megjelenített képhez.
+
+    @{b}NTSC@{ub} : NTSC módban használja az emulátort.
+
+    @{b}NOTOOLBAR@{ub} : Indulástól elrejti az eszköztárat.
+
+@ENDNODE
+
+@NODE "usage-ambient" "MorphUAE - Ambient"
+@PREV "usage-tooltype"
+@NEXT "usage-hotkeys"
+
+ @{b}Ambient :@{ub}
+
+   Ha azt szeretnéd, hogy egy ADF lemezkép automatikusan elinduljon és
+   betöltõdjön a MorphOS Ambientjébõl, menj az Ambient Settings menüjébe.
+
+   Settings
+      |
+      +- Ambient...
+
+   Az Ambient beállításablakában keresd meg a bal oldali panelen a "Mime"
+   lehetõséget. Keress rá az 'adf' szóra az "x-adf" típus megtalálásához,
+   majd kattints rá duplán.
+
+   - Adj hozzá egy új eseménytípust, és nevezd el megfelelõen.
+   - Módosítsd a típust erre: @{b}AmigaDOS@{ub}
+   - Állítsd az eseménytípust erre : DoubleClick
+   - Pipáld be a "Change working directory to destination" lehetõséget
+
+   - Írd a következõ sort a hozzá tartozó mezõbe :
+
+   @{b}run >NIL: Work:Emulators/MorphUAE/MorphUAE -0 %sp@{ub}
+
+   Lehet, hogy a fenti sort módosítanod kell aszerint, hol van a MorphUAE.
+   ( ez csak egy példa )
+
+@ENDNODE
+
+@NODE "usage-hotkeys" "MorphUAE - Gyorsbillentyûk"
+@PREV "usage-ambient"
+@NEXT "usage-arexx"
+
+ @{b}- Az eszköztár gyorsbillentyûi :@{ub}
+
+    - Újraindítás . . . . . . : @{b}ctrl+lalt+r@{ub}
+    - Teljes képernyõ/Ablak . : @{b}lalt+enter@{ub} ( váltás )
+    - Képernyõkép . . . . . . : @{b}ctrl+lalt+s@{ub}
+    - Szünet/Folytatás  . . . : @{b}ctrl+lalt+p@{ub}
+    - Lemezképek kiadása  . . : @{b}ctrl+lalt+e@{ub}
+    - Lemezkép DF0-ba . . . . : @{b}ctrl+lalt+1@{ub}
+    - Lemezkép DF1-be . . . . : @{b}ctrl+lalt+2@{ub}
+    - Lemezkép DF2-be . . . . : @{b}ctrl+lalt+3@{ub}
+    - Lemezkép DF3-ba . . . . : @{b}ctrl+lalt+4@{ub}
+
+ @{b}- Egyéb gyorsbillentyûk :@{ub}
+
+    - Eszköztár (BE/KI) . . . : @{b}ctrl+lalt+t@{ub}
+    - Kilépés az emulátorból  : @{b}ctrl+lalt+q@{ub}
+
+@ENDNODE
+
+@NODE "usage-arexx" "MorphUAE - ARexx"
+@PREV "usage-hotkeys"
+@NEXT "faq"
+
+ @{b}ARexx :@{ub}
+
+   - Még nincs megvalósítva...
+
+@ENDNODE
+
+
+@NODE "faq" "MorphUAE - GYIK"
+@PREV "usageprefs"
+@NEXT "news"
+
+@{b}@{u}GYIK - Gyakran ismételt kérdések@{uu}@{ub}
+
+* @{b}K = Kérdés@{ub}
+* @{b}V = Válasz@{ub}
+
+-------------------------------------------------------------------------------
+K - Hol találok Amiga ROM fájlokat?
+
+V - A legegyszerûbb, ha licencet vásárolsz a www.amigaforever.com oldalon.
+    A legolcsóbb, ha Androidra szerzed be õket (a Google Playen) :
+    https://play.google.com/store/apps/details?id=com.cloanto.amigaforever.essentials
+
+    Ha már van valódi Amigád, közvetlenül kimentheted belõle a kickstart
+    tartalmát, és használhatod az emulátorban. Az Aminet több eszközt is
+    kínál erre.
+
+
+K - A megjelenítési terület nem a megfelelõ színeket mutatja, és a
+    grafika furcsán néz ki?
+
+V - Ennek az emulátornak 24 bites felbontás KELL ahhoz, hogy rendesen
+    mûködjön.
+
+
+K - Teljes képernyõs módban a grafika nem olyan "nagy", mint vártam,
+    miért?
+
+V - Adj hozzá a monitor beállításaiban egy 24/32 bites, 640 x 512 pixeles
+    képernyõmódot, és a kép jobban ki fogja tölteni a képernyõt.
+
+
+K - Használhatom a P96 meghajtót RTG szoftverekhez a MorphUAE-vel?
+
+V - Igen. A MorphUAE a Picasso96 "uaegfx" grafikus kártyáját emulálja.
+    1. Válaszd a Custom konfigurációt, egy 68020/040/060 processzort, és
+       állítsd az "RTG memória" értékét legalább 4 MB-ra (1920x1080-hoz
+       32 biten 16 MB).
+    2. Telepítsd a Picasso96-ot (2.x, az Aminetrõl) az emulált Amigára, és
+       válaszd az "uaegfx" kártyát, amikor a telepítõ a grafikus kártyára
+       kérdez.
+    3. Válassz egyet az "uaegfx:" képernyõmódok közül a ScreenMode
+       beállításokban. 8, 15/16 és 32 bites módok érhetõk el a Workbench
+       képernyõd méretéig. Ablakban az RTG képernyõ 1:1 arányban látszik
+       (kicsinyítve, ha nem fér el), Overlay/TinyGL esetén az ablakhoz
+       méretezõdik, teljes képernyõn pedig középre kerül vagy a
+       képernyõhöz méretezõdik.
+-------------------------------------------------------------------------------
+
+
+@ENDNODE
+
+@NODE "news" "MorphUAE - Újdonságok?"
+@PREV "usage"
+@NEXT "history"
+
+ @{b}@{u}Újdonságok@{uu}@{ub}
+
+ - PowerPC kártyák emulációja: CyberStorm PPC és Blizzard PPC, legfeljebb
+   256 MB PPC memóriával (Custom fül). A WarpOS és PowerUP programok
+   közvetlenül a MorphOS processzorán futnak a ppcnative.library
+   segítségével.
+ - A PowerUP programok közvetlenül indíthatók Shellbõl vagy Workbenchrõl.
+ - uaenative.library támogatás ("Natív kód" beállítás).
+ - Hardveresen gyorsított 3D az emulált Amigának (QuarkTex NG): a Warp3D,
+   agl, MiniGL és ogles2 rajzolás a MorphOS-hez kerül, és TinyGL jeleníti
+   meg.
+ - A 3D grafika minden megjelenítõvel látszik; a TinyGL megjelenítõ
+   közvetlenül rajzolja és méretezi.
+ - TinyGL megjelenítõ: az ablak követi az RTG képernyõ méretét, a teljes
+   képernyõbõl kilépve megtartja a méretét, és méretezés nélkül indul.
+ - A kis RTG képernyõmódok (legfeljebb 400x300) dupla méretben látszanak.
+ - Gyorsabb RTG képfrissítés: csak a megváltozott sorok rajzolódnak újra.
+ - Új eszköztárgomb a megjelenítõ (WritePixelArray, Overlay vagy TinyGL)
+   menet közbeni váltásához.
+ - Az eszköztár joystick port menüi mutatják az aktuális választást, és a
+   beállítások követik az eszköztáron tett választásokat.
+ - A bsdsocket és a "Natív kód" beállítás mostantól a Custom > Egyéb alatt
+   található, és a Custom fül visszaállítja õket.
+ - Az AGA gép "Valós" CPU sebessége most egy A1200-nak felel meg (68020,
+   14 MHz) egy 7 MHz-es A500 helyett.
+ - A "System Default" hangfrekvencia mostantól az AHI beállításokból
+   származik, és a 48 kHz is támogatott.
+ - A -f kapcsolóval megadott konfigurációs fájlt mostantól változatlanul
+   használja (a -oldconf már nem kell). Egy példa, a CyberStormPPC.conf
+   is mellékelve van.
+ - Hiányzó FPU utasítások hozzáadva a JIT fordítóhoz.
+ - Az FPU JIT tetszés szerint be-/kikapcsolható.
+ - A "JIT memória-hozzáférés" 3 beállítással rendelkezik : Biztonságos,
+   Gyors és Leggyorsabb
+ - CPU sebesség (Valós/Max) választható az OCS, ECS és AGA gépeken.
+ - CD32 joypad emuláció.
+ - Javítva: a JIT bekapcsolva maradt, ha a Custom géprõl (JIT-tel) másik
+   gépre váltottál, vagy kikapcsoltad a JIT-et, egészen a MorphUAE
+   újraindításáig.
+ - Javítva egy memória-túlcsordulás a hangpufferekben egyes
+   hangbeállításoknál.
+ - Javítva egy összeomlás, amikor egy program kétszer zárta be a
+   bsdsocket.libraryt.
+
+@ENDNODE
+
+@NODE "history" "MorphUAE - Történet"
+@PREV "news"
+@NEXT "future"
+
+ @{b}@{u}Történet@{uu}@{ub}
+
+
+ 2026.12.12. - Ötödik nyilvános kiadás (2.0)
+
+ * PowerPC kártyák emulációja: CyberStorm PPC és Blizzard PPC, legfeljebb
+   256 MB PPC memóriával (Custom fül). A WarpOS és PowerUP programok
+   közvetlenül a MorphOS processzorán futnak a ppcnative.library
+   segítségével.
+ * A PowerUP programok közvetlenül indíthatók Shellbõl vagy Workbenchrõl.
+ * uaenative.library támogatás ("Natív kód" beállítás).
+ * Hardveresen gyorsított 3D az emulált Amigának (QuarkTex NG): a Warp3D,
+   agl, MiniGL és ogles2 rajzolás a MorphOS-hez kerül, és TinyGL jeleníti
+   meg.
+ * A 3D grafika minden megjelenítõvel látszik; a TinyGL megjelenítõ
+   közvetlenül rajzolja és méretezi.
+ * TinyGL megjelenítõ: az ablak követi az RTG képernyõ méretét, a teljes
+   képernyõbõl kilépve megtartja a méretét, és méretezés nélkül indul.
+ * A kis RTG képernyõmódok (legfeljebb 400x300) dupla méretben látszanak.
+ * Gyorsabb RTG képfrissítés: csak a megváltozott sorok rajzolódnak újra.
+ * Új eszköztárgomb a megjelenítõ (WritePixelArray, Overlay vagy TinyGL)
+   menet közbeni váltásához.
+ * Az eszköztár joystick port menüi mutatják az aktuális választást, és a
+   beállítások követik az eszköztáron tett választásokat.
+ * A bsdsocket és a "Natív kód" beállítás mostantól a Custom > Egyéb alatt
+   található, és a Custom fül visszaállítja õket.
+ * Az AGA gép "Valós" CPU sebessége most egy A1200-nak felel meg (68020,
+   14 MHz) egy 7 MHz-es A500 helyett.
+ * A "System Default" hangfrekvencia mostantól az AHI beállításokból
+   származik, és a 48 kHz is támogatott.
+ * A -f kapcsolóval megadott konfigurációs fájlt mostantól változatlanul
+   használja (a -oldconf már nem kell). Egy példa, a CyberStormPPC.conf
+   is mellékelve van.
+ * Hiányzó FPU utasítások hozzáadva a JIT fordítóhoz.
+ * Az FPU JIT tetszés szerint be-/kikapcsolható.
+ * A "JIT memória-hozzáférés" 3 beállítással rendelkezik : Biztonságos,
+   Gyors és Leggyorsabb
+ * CPU sebesség (Valós/Max) választható az OCS, ECS és AGA gépeken.
+ * CD32 joypad emuláció.
+ * Javítva: a JIT bekapcsolva maradt, ha a Custom géprõl (JIT-tel) másik
+   gépre váltottál, vagy kikapcsoltad a JIT-et, egészen a MorphUAE
+   újraindításáig.
+ * Javítva egy memória-túlcsordulás a hangpufferekben egyes
+   hangbeállításoknál.
+ * Javítva egy összeomlás, amikor egy program kétszer zárta be a
+   bsdsocket.libraryt.
+
+
+ 2026.12.02. - Negyedik nyilvános kiadás (1.3)
+
+ * A CPU/FPU/JIT teljes átdolgozása a WinUAE mintájára, a legjobb
+   kompatibilitásért.
+ * Varázsegér-kezelés hozzáadva (a WinUAE-bõl).
+ * RTG (Picasso96) bõvítmény hozzáadva (a WinUAE-bõl).
+ * TinyGL támogatás.
+ * Újratervezett beállítások ablak.
+ * Választható fiók a képernyõképeknek. (jPV javaslata)
+ * Spanyol fordítás mellékelve (Lizard Gut munkája)
+ * Egy állapotfájl (.uss) ablakba húzása azonnal betölti azt.
+ * A billentyûzet mostantól emulált joystickként is használható
+   (I/O eszközök).
+ * Az ablak címe mostantól mutatja a használt géptípust.
+ * A beállításokban a "Használat" gomb csak szükség esetén indítja újra
+   az emulátort.
+ * Generált katalógusok : dansk, suomi, français, deutsch, greek,
+   magyar, italiano, norsk, polski & portugues
+
+
+ 2026.10.07. - Harmadik nyilvános kiadás (1.2)
+
+ * Overlay támogatás. (Köszönet rzookolnak)
+ * Tooltype és CLI kapcsoló az ablak eszköztár nélküli indításához.
+ * Tooltype és CLI kapcsoló az emulátor NTSC módban való indításához.
+ * A lemezképek LED-jei írás közben PIROSAN világítanak. (jPV javaslata)
+ * Beállítás a hang késleltetéséhez és a rendszer saját frekvenciájának
+   használatához.
+ * Lecserélve az eszköztár egér/joystick választó ciklusgombjai.
+ * A floppymeghajtók LED-jeinek száma mostantól megfelel a beállításokban
+   láthatónak.
+ * A floppymeghajtók alapértelmezett száma mostantól 4.
+ * Mostantól külön változat is mellékelve van G5 gépekhez.
+
+
+ 2026.08.19. - Második nyilvános kiadás (1.1)
+
+
+ * A fájlválasztók mostantól megjegyzik, melyik ADF fájl és útvonal lett
+   kiválasztva az egyes meghajtókhoz. (jPV javaslata)
+
+ * Több ADF lemezkép behúzása szétosztja õket több meghajtó között.
+   (jPV javaslata)
+
+ * Az ADF lemezkép LED-je mostantól KÉKEN világít, ha lemezkép van
+   csatolva. (jPV javaslata)
+
+ * CLI/Shell kapcsoló az overscan felbontáshoz (-overscan).
+
+ * Az újraindítás gomb mostantól felugró menübõl a géptípust is
+   válthatja. (bitRocky javaslata)
+
+ * Az aktív ADF lemezkép az ablak címében is megjelenik.
+   (bitRocky javaslata)
+
+ * A csatolt virtuális eszközök nem szabadultak fel teljesen a
+   géptípusok közötti váltáskor.
+
+ * Tooltype-okkal módosítható az emuláció viselkedése.
+
+ * Az állapotok (savestate) mostantól a felületrõl menthetõk vagy
+   tölthetõk be.
+
+
+ - 2026.07.23.
+
+   * A MorphUAE elsõ nyilvános kiadása (1.0)
+
+
+@ENDNODE
+
+@NODE "future" "MorphUAE - Jövõ"
+@PREV "history"
+@NEXT "copy"
+
+ @{b}@{u}Jövõ@{uu}@{ub}
+
+ - ARexx támogatás
+ - Jobb kompatibilitás a custom chipekkel
+
+ - ... A javaslatokat szívesen fogadom =)
+
+@ENDNODE
+
+@NODE "copy" "MorphUAE - Szerzõi jog és felelõsségkizárás"
+@PREV "future"
+@NEXT "author"
+
+ @{b}@{u}Szerzõi jog és felelõsségkizárás@{uu}@{ub}
+
+ A MorphUAE teljesen ingyenes (FreeWare), de az @{"adományokat" LINK "donate"}
+ mindig szívesen fogadjuk. Ha tetszik a program, a @{"szerzõ" LINK "author"}
+ nagyon örülne, ha e-mailben vagy képeslapon megírnád neki... ;-)
+
+ Engedélyezett a program változatlan másolatainak készítése és terjesztése,
+ feltéve, hogy a szerzõi jogi megjegyzés és ez az engedély minden
+ másolaton megmarad.
+
+ Semmilyen garancia nincs arra, hogy a dokumentumban leírt programok 100%-
+ ban megbízhatóak. Ezt az anyagot saját felelõsségedre használod. A szerzõ
+ nem vonható felelõsségre a program használatából eredõ károkért.
+
+ Ez a csomag szabadon terjeszthetõ, de a szerzõi jog továbbra is érvényes.
+ Ez azt jelenti, hogy szabadon másolhatod, amíg legfeljebb jelképes
+ másolási díjat kérsz érte.
+
+ Engedélyezett a csomag felvétele Public Domain gyûjteményekbe, Aminetre
+ (CD-k) stb., stb.. A csomag feltölthetõ BBS-ekre vagy FTP szerverekre.
+
+@ENDNODE
+
+@NODE "author" "MorphUAE - A szerzõrõl"
+@PREV "copy"
+@NEXT "thanks"
+
+ @{b}@{u}A szerzõrõl@{uu}@{ub}
+
+ A nevem Stefan Blixth, programozó/villamosmérnök vagyok a svédországi
+ Karlstadból.
+
+ Ha kapcsolatba szeretnél lépni velem ezzel a programmal (vagy bármely
+ más programommal) kapcsolatban, a legjobb az e-mail. Ha tehát
+ megjegyzésed van, hibát találtál vagy panaszod van, nyugodtan használd a
+ következõ címet :
+
+ Személyes e-mail : @{b}stefan@onyxsoft.se@{ub}
+
+ A MorphOS Discord szerverén is megtalálsz :
+ @{b}https://discord.com/invite/B8dT7z8JJD@{ub}
+ Ott a "Develin4k" becenéven találsz meg.
+
+ Ha képeslapot szeretnél küldeni, a címem :
+
+ @{b}Stefan Blixth
+ Spanga 433
+ 655 94 Karlstad
+ Sweden@{ub}
+
+ Ha érdekelnek más programjaim és/vagy a csapat többi tagjáé, az OnyxSoft
+ teljes szoftverkönyvtárát a következõ címen találod :
+
+ @{b}www.onyxsoft.se@{ub}
+
+ ...A nyílt forráskódú projektjeim pedig a következõ oldalon vannak :
+ @{b}github.com/develin4000@{ub}
+
+@ENDNODE
+
+@NODE "thanks" "MorphUAE - Köszönet.."
+@PREV "author"
+@NEXT "donate"
+
+ @{b}@{u}Köszönet@{uu}@{ub}
+
+ Szeretném megköszönni a következõ személyeknek/csoportoknak, hogy
+ lehetõvé tették számomra ennek a programnak az elkészítését.
+
+ @{b}MorphOS csapat@{ub}
+ A létezõ legjobb rendszer megalkotásáért, imádom!
+
+ @{b}AROS fejlesztõcsapat@{ub}
+ Egy ilyen menõ OS-ért és a szabadon terjeszthetõ Kickstart-pótlásért!
+
+ @{b}Frank 'cyfm' Mariak@{ub}
+ A CyberGraphX-szel, a teljes képernyõs móddal és még sok mással
+ kapcsolatos segítségért!
+
+ @{b}Dave 'skateman' Koelman@{ub}
+ Hogy a "Mirari család" része lehetek, és a holland fordításért =)
+
+ @{b}Grzegorz Kraszewski@{ub}
+ A Reggae keretrendszerért, amellyel a képernyõképek mentése történik.
+
+ @{b}Stefan Stuntz@{ub}
+ A nagyszerû Magic User Interface-ért (MUI).
+
+ @{b}Guido 'Geit' Mersmann@{ub}
+ A remek SimpleCatért.
+
+ @{b}Neil Pearson@{ub}
+ A kézikönyv átolvasásáért és javításáért.
+
+ @{b}Michal 'rzookol' Zukowski@{ub}
+ Az Overlay kóddal kapcsolatos segítségért.
+
+ @{b}Victor 'Lizard Gut' Gutierrez@{ub}
+ A kézikönyv és a program spanyol fordításáért.
+
+ @{b}Robert Konrad@{ub}
+ Az eredeti QuarkTexért.
+
+ @{b}Serkan DURSUN@{ub}
+ A QuarkTex NG megvalósításáért.
+
+ @{b}Dennis Boon@{ub}
+ A SonnetAmiga projektért, amely a WarpOS burkoló alapja, és a
+ PiStorm3D-ért.
+
+@ENDNODE
+
+@NODE "donate" "MorphUAE - Adományok"
+@PREV "thanks"
+
+ @{b}@{u}Az adományokat szívesen fogadjuk@{uu}@{ub}
+
+ Mi az OnyxSoftnál 1995 óta adunk ki ingyenes programokat, és továbbra is
+ a legnagyobb lelkesedéssel, az Amiga-szerû platform(ok) jövõjével
+ kapcsolatos ambíciókkal dolgozunk.
+
+ Ezt természetesen a jövõben is folytatni szeretnénk.
+ Minden programunk teljesen ingyenes, korlátozott funkciók nélkül stb..
+
+ Most PayPal-fiókot nyitottunk, mivel sok felhasználó kérdezte, hogyan
+ adományozhatna nekünk (hogy még jobban motiváljon minket, és
+ "folyamatosan" jöjjenek a szoftverkiadásaink).
+
+ Adományt a következõ e-mail címre küldhetsz:
+
+ @{b}donate@onyxsoft.se@{ub}
+
+
+ Köszönjük a támogatásodat!
+
+
+@ENDNODE
+
+@NODE "Index" "A dokumentáció tárgymutatója"
+
+ @{b}@{u}Tárgymutató (A-Z)@{uu}@{ub}
+
+ @{" Adományok                    " LINK "donate"         }
+ @{" Bevezetés                    " LINK "intro"          }
+ @{" Funkciók                     " LINK "intro"          }
+ @{" Fõoldal                      " LINK "main"           }
+ @{" GYIK                         " LINK "faq"            }
+ @{" Használat                    " LINK "usage"          }
+ @{" Használat - 3D-támogatás     " LINK "usage-3d"       }
+ @{" Használat - Ambient          " LINK "usage-ambient"  }
+ @{" Használat - ARexx            " LINK "usage-arexx"    }
+ @{" Használat - Beállítások      " LINK "usage-settings" }
+ @{" Használat - CLI / Shell      " LINK "usage-shell"    }
+ @{" Használat - Fõablak          " LINK "usage-main"     }
+ @{" Használat - Gyorsbillentyûk  " LINK "usage-hotkeys"  }
+ @{" Használat - PowerPC          " LINK "usage-ppc"      }
+ @{" Használat - Tooltype-ok      " LINK "usage-tooltype" }
+ @{" Jövõ                         " LINK "future"         }
+ @{" Követelmények                " LINK "req"            }
+ @{" Köszönet..                   " LINK "thanks"         }
+ @{" Szerzõ                       " LINK "author"         }
+ @{" Szerzõi jog                  " LINK "copy"           }
+ @{" Telepítés                    " LINK "install"        }
+ @{" Történet                     " LINK "history"        }
+ @{" Újdonságok ?                 " LINK "news"           }
+@ENDNODE

@@ -24,6 +24,8 @@
 smp_comm_pipe native2amiga_pending;
 static uae_sem_t n2asem;
 
+static void async_signals_reset (void);
+
 /*
  * to be called when setting up the hardware
  */
@@ -39,6 +41,7 @@ void native2amiga_install (void)
  */
 void native2amiga_startup (void)
 {
+    async_signals_reset ();
 }
 
 void uae_Cause (uaecptr interrupt)
@@ -67,6 +70,65 @@ void uae_PutMsg (uaecptr port, uaecptr msg)
     write_comm_pipe_u32 (&native2amiga_pending, msg, 1);
     do_uae_int_requested ();
     uae_sem_post (&n2asem);
+}
+
+/*
+ * Signals from host processes that are not MorphUAE's own (uaenative
+ * libraries, e.g. ppcnative.library's PPC tasks): lock-free, never blocks.
+ * Each Amiga task gets a slot; the signal bits are OR-ed into it and the
+ * EXTER interrupt (filesys.c) takes them out. uae_Signal's pipe and
+ * semaphores are made for MorphUAE's threads and hung under such use.
+ */
+#define ASYNC_SIGNAL_SLOTS 32
+static volatile uae_u32 async_task[ASYNC_SIGNAL_SLOTS];
+static volatile uae_u32 async_mask[ASYNC_SIGNAL_SLOTS];
+
+void uae_SignalAsync (uaecptr task, uae_u32 mask)
+{
+    int i;
+
+    if (!task || !mask)
+	return;
+    for (i = 0; i < ASYNC_SIGNAL_SLOTS; i++) {
+	if (async_task[i] == task
+	    || (async_task[i] == 0 && __sync_bool_compare_and_swap (&async_task[i], 0, task)))
+	    break;
+	if (async_task[i] == task)
+	    break;
+    }
+    if (i == ASYNC_SIGNAL_SLOTS) {
+	write_log ("uae_SignalAsync: no free slot, signal for task %08x lost\n", task);
+	return;
+    }
+    __sync_fetch_and_or (&async_mask[i], mask);
+    do_uae_int_requested ();
+}
+
+/* For the EXTER interrupt: the next pending asynchronous signal. */
+int uae_SignalAsyncNext (uae_u32 *task, uae_u32 *mask)
+{
+    int i;
+
+    for (i = 0; i < ASYNC_SIGNAL_SLOTS; i++) {
+	if (async_mask[i]) {
+	    uae_u32 m = __sync_lock_test_and_set (&async_mask[i], 0);
+	    if (m) {
+		*task = async_task[i];
+		*mask = m;
+		return 1;
+	    }
+	}
+    }
+    return 0;
+}
+
+static void async_signals_reset (void)
+{
+    int i;
+    for (i = 0; i < ASYNC_SIGNAL_SLOTS; i++) {
+	async_mask[i] = 0;
+	async_task[i] = 0;
+    }
 }
 
 void uae_Signal (uaecptr task, uae_u32 mask)

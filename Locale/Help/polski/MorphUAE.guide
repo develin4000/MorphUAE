@@ -1,0 +1,1047 @@
+@DATABASE "MorphUAE.guide"
+@(c) "2025-2026 Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.0 (12-12-26) Stefan Blixth, OnyxSoft"
+@INDEX "Index"
+@NODE "Main" "MorphUAE - Dokumentacja"
+@NEXT "intro"
+
+ @{b}MorphUAE 2.0@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
+
+ - Dokumentacja u¿ytkownika - (przet³umaczone przez AI)
+
+ @{" Wprowadzenie  " LINK "intro"   } - Czym jest MorphUAE ?
+ @{" Wymagania     " LINK "req"     } - Czego potrzebuje do dzia³ania ?
+ @{" Instalacja    " LINK "install" } - Jak go zainstalowaæ.
+
+ @{" Obs³uga       " LINK "usage"   } - Jak u¿ywaæ MorphUAE.
+       |
+       +-------- - @{" Okno g³ówne    " LINK "usage-main"     }
+       +-------- - @{" Ustawienia     " LINK "usage-settings" }
+       +-------- - @{" PowerPC        " LINK "usage-ppc"      }
+       +-------- - @{" Obs³uga 3D     " LINK "usage-3d"       }
+       +-------- - @{" CLI / Shell    " LINK "usage-shell"    }
+       +-------- - @{" Tooltypes      " LINK "usage-tooltype" }
+       +-------- - @{" Ambient        " LINK "usage-ambient"  }
+       +-------- - @{" Skróty klawiszowe" LINK "usage-hotkeys"}
+       +-------- - @{" ARexx          " LINK "usage-arexx"    }
+
+ @{" FAQ           " LINK "faq"     } - Czêsto zadawane pytania.
+
+ @{" Co nowego ?   " LINK "news"    } - Co nowego w tej wersji?
+ @{" Historia      " LINK "history" } - Historia tego programu.
+ @{" Przysz³o¶æ    " LINK "future"  } - Co widaæ w kryszta³owej kuli?
+ @{" Prawa autorskie" LINK "copy"   } - Prawnicze formu³ki..
+
+ @{" Autor         " LINK "author"  } - Osoba stoj±ca za programem.
+ @{" Podziêkowania " LINK "thanks"  } - Serdeczne pozdrowienia dla..
+
+ @{" Darowizny     " LINK "donate"  } - Wesprzyj OnyxSoft
+
+@ENDNODE
+
+@NODE "intro" "MorphUAE - Wprowadzenie"
+@PREV "main"
+@NEXT "req"
+
+ @{b}@{u}Wprowadzenie@{uu}@{ub}
+
+ MorphUAE to ulepszona odmiana emulatora E-UAE, stworzona specjalnie dla
+ MorphOS.
+
+ Mo¿e pomy¶lisz: czy nie ma ju¿ portu E-UAE dla MorphOS ? ... i odpowied¼
+ brzmi oczywi¶cie tak! Jednak port wykonany przez Fabiena Coeurjoly by³
+ ostatnio aktualizowany ponad 10 lat temu.
+
+ E-UAE obs³uguje konfiguracjê bardzo w stylu Un*x, czyli za pomoc± plików
+ tekstowych. Brakuje mu te¿ obs³ugi MUI, wiêc jest to zwyk³e okno
+ Intuition.
+
+ Taki by³ wiêc g³ówny pomys³, z którego narodzi³ siê MorphUAE. Do tego
+ lepsza i prostsza obs³uga oraz kilka nowych dodatkowych funkcji.
+
+@ENDNODE
+
+@NODE "req" "MorphUAE - Wymagania"
+@PREV "intro"
+@NEXT "install"
+
+ @{b}@{u}Wymagania@{uu}@{ub}
+
+ Do dzia³ania program potrzebuje :
+
+ - MorphOS 3.x lub nowszy
+ - Grafika TrueColour / 24-bitowa
+ - ROM-y Kickstart Amigi (dla najlepszej zgodno¶ci)
+
+@ENDNODE
+
+@NODE "install" "MorphUAE - Instalacja"
+@PREV "req"
+@NEXT "usage"
+
+ @{b}@{u}Instalacja@{uu}@{ub}
+
+ Program nie wymaga instalacji, dlatego nie jest dostarczany z ¿adnym
+ skryptem instalacyjnym. Po prostu umie¶æ go, gdzie chcesz, i uruchamiaj
+ stamt±d! =)
+
+ Umie¶æ pliki Kickstart Amigi w szufladzie o nazwie @{b}Kickstarts@{ub}
+ Domy¶lne nazwy u¿ywane przez emulator s± nastêpuj±ce:-
+
+ @{b}Kick1.rom@{ub} : sprzêt OCS
+ @{b}Kick2.rom@{ub} : sprzêt ECS
+ @{b}Kick3.rom@{ub} : sprzêt AGA
+ @{b}rom.key@{ub}   : Twój plik klucza AmigaForever/Cloanto
+ . . . . . . . . . . . (je¶li masz zaszyfrowane pliki ROM)
+
+ Nazwa mo¿e jednak byæ dowolna i mo¿na j± zmieniæ w oknie ustawieñ dla
+ ka¿dego typu maszyny. Je¶li nazwiesz pliki tak jak na li¶cie powy¿ej,
+ emulator od razu zadzia³a, bez potrzeby zmian.
+
+ MorphUAE zawiera obrazy ROM AROS m68k, u¿ywane wtedy, gdy nie zostan±
+ znalezione prawdziwe Kickstarty Amigi. Jest to nowa implementacja
+ oficjalnego Kickstartu dla Amig m68k. Nie jest doskona³a, ale w
+ wiêkszo¶ci przypadków powinna dzia³aæ "wystarczaj±co dobrze". Dla
+ najlepszej zgodno¶ci zawsze lepiej u¿ywaæ prawdziwego ROM-u Kickstart
+ Amigi.
+
+@ENDNODE
+
+@NODE "usage" "MorphUAE - Obs³uga"
+@PREV "install"
+@NEXT "faq"
+
+ @{b}@{u}Obs³uga@{uu}@{ub}
+
+ Interfejs programu sk³ada siê z kilku pól/elementów, które krótko
+ opisano poni¿ej...
+
+  @{" Okno g³ówne       " LINK "usage-main"     }
+  @{" Ustawienia        " LINK "usage-settings" }
+  @{" PowerPC           " LINK "usage-ppc"      }
+  @{" Obs³uga 3D        " LINK "usage-3d"       }
+  @{" CLI / Shell       " LINK "usage-shell"    }
+  @{" Tooltypes         " LINK "usage-tooltype" }
+  @{" Ambient           " LINK "usage-ambient"  }
+  @{" Skróty klawiszowe " LINK "usage-hotkeys"  }
+  @{" ARexx             " LINK "usage-arexx"    }
+
+@ENDNODE
+
+@NODE "usage-main" "MorphUAE - Okno g³ówne"
+@PREV "usage"
+@NEXT "usage-settings"
+
+ @{b}- Okno g³ówne :@{ub}
+
+   Pierwsz± rzecz±, któr± widzisz po uruchomieniu emulatora, jest okno
+   g³ówne. Sk³ada siê ono g³ównie z obszaru wy¶wietlania emulowanej
+   grafiki, pod którym znajduje siê pasek narzêdzi.
+
+
+ @{b}- Pasek narzêdzi :@{ub}
+
+   Z paska narzêdzi mo¿esz zmieniaæ ustawienia emulatora i sterowaæ jego
+   dzia³aniem. Pasek sk³ada siê z kilku klikalnych symboli opisanych
+   poni¿ej.
+
+
+    @{b}- Ustawienia :@{ub}
+
+      Ten przycisk otwiera okno ustawieñ, w którym ³atwo zmienisz ró¿ne
+      konfiguracje.
+
+
+    @{b}- Reset :@{ub}
+
+      Ten przycisk resetuje emulator w trybie miêkkim lub twardym (zale¿nie
+      od wyboru na karcie General w oknie ustawieñ). Po jego naci¶niêciu
+      pojawia siê menu podrêczne, w którym mo¿esz wybraæ zwyk³y reset lub
+      zresetowaæ i jednocze¶nie prze³±czyæ na okre¶lony typ maszyny.
+
+
+    @{b}- Pe³ny ekran :@{ub}
+
+      Po naci¶niêciu tego przycisku emulator otwiera okno pe³noekranowe i
+      skaluje grafikê tak, by je wype³ni³a. Pasek narzêdzi znika i
+      wy¶wietlany jest tylko obraz. Aby wróciæ do trybu okna, u¿yj skrótu
+      (prze³±cza) : @{b}lalt+enter@{ub}
+
+
+    @{b}- Renderer :@{ub}
+
+      Ten przycisk otwiera menu podrêczne, w którym mo¿esz od razu zmieniæ
+      renderer, bez ponownego uruchamiania emulacji. Do wyboru s±
+      WritePixelArray, Overlay i TinyGL, tak samo jak w opcji Typ
+      renderowania na karcie General okna ustawieñ (zobacz
+      @{"Ustawienia" LINK "usage-settings"}). U¿ywany renderer jest
+      zaznaczony. Overlay i TinyGL s± nieaktywne, je¶li nie s± dostêpne w
+      Twoim systemie.
+
+      Okno ustawieñ pod±¿a za wyborem. Obowi±zuje on w tej sesji; naci¶nij
+      Zapisz w oknie ustawieñ, aby zachowaæ go tak¿e przy nastêpnym
+      uruchomieniu.
+
+
+    @{b}- Zrzut ekranu :@{ub}
+
+      Ten przycisk wykonuje zrzut ekranu tego, co jest aktualnie wy¶wietlane
+      w oknie g³ównym. Obraz jest domy¶lnie zapisywany w @{b}RAM:@{ub} pod
+      nazw± @{b}MorphUAE-Screenshot.png@{ub}.
+
+
+    @{b}- Pauza/Wznów :@{ub}
+
+      Ten przycisk wstrzymuje lub wznawia emulacjê, zale¿nie od bie¿±cego
+      stanu. Wstrzyman± emulacjê poznasz po tytule okna, który zmienia siê
+      na: @{b}MorphUAE - Wstrzymano@{ub}
+
+
+    @{b}- O programie :@{ub}
+
+      Ten przycisk otwiera okno O programie...
+
+
+    @{b}- Wybór portu joysticka 0 i 1 :@{ub}
+
+      Tutaj mo¿esz zmieniæ emulowany port joysticka w trakcie emulacji.
+      Dzia³a to tak, jakby¶ wirtualnie zamieni³ mysz na joystick lub
+      odwrotnie.
+
+      Do wyboru s± Mysz, Joystick 0, Joystick 1, Klawiatura 1-3 oraz
+      CD32 Joypad.
+
+
+    @{b}- Zapisz/Wczytaj stan :@{ub}
+
+      Po naci¶niêciu pojawia siê menu podrêczne, w którym mo¿esz wczytaæ
+      lub zapisaæ bie¿±cy stan maszyny. ¦wietne, gdy musisz akurat wyj¶æ z
+      gry, a chcesz kontynuowaæ pó¼niej.
+
+
+    @{b}- Wysuñ obrazy dyskietek :@{ub}
+
+      Wysuwa wszystkie wcze¶niej dodane/zamontowane obrazy dyskietek z
+      DF0-DF3.
+
+
+    @{b}- Obrazy dyskietek / Diody LED :@{ub}
+
+      Te przyciski reprezentuj± obrazy dyskietek i pokazuj± operacje
+      odczytu/zapisu, gdy s± aktywne.
+      S± oznaczone od lewej do prawej : DF0, DF1, DF2, DF3.
+      Naci¶niêcie któregokolwiek z nich otwiera okno wyboru ASL, w którym
+      mo¿esz wybraæ plik .ADF do zamontowania/u¿ycia w emulatorze.
+
+      Je¶li przeci±gniesz pliki ADF do okna g³ównego, emulator zamontuje je
+      w stacjach dyskietek (maksymalnie 4).
+      Dziêki temu szybko zmienisz dyskietki.
+
+@ENDNODE
+
+@NODE "usage-settings" "MorphUAE - Ustawienia"
+@PREV "usage-main"
+@NEXT "usage-ppc"
+
+ @{b}Ustawienia :@{ub}
+
+   To okno sk³ada siê z kilku kart, w których mo¿esz skonfigurowaæ ogólne
+   ustawienia emulatora lub ustawienia dotycz±ce danego typu maszyny.
+
+   Wszystkie karty z ustawieniami maj± przycisk "Przywróæ domy¶lne" - na
+   wypadek, gdyby¶ chcia³ przywróciæ ustawienia do stanu pocz±tkowego.
+
+    @{b}- Karta General :@{ub}
+
+      Przycisk @{b}Typ maszyny@{ub} pozwala wybraæ, która karta bêdzie
+      domy¶ln± emulowan± maszyn± przy uruchomieniu.
+      Ka¿da karta ma opcje wyboru konkretnych ROM-ów Kickstart i innych
+      parametrów specyficznych dla maszyny.
+      W razie potrzeby ten wybór mo¿na nadpisaæ opcjami CLI/Shell.
+
+     @{b} D¼wiêk@{ub} pozwala ustawiæ jako¶æ emulowanego d¼wiêku albo
+      ca³kowicie go wy³±czyæ.
+
+     @{b} Urz±dzenia I/O@{ub} pozwala wybraæ typ emulowanego urz±dzenia
+      pod³±czonego do portu myszy/joysticka. Tutaj ustawisz te¿ szybko¶æ
+      emulowanej stacji dyskietek. Niektóre gry/dema mog± mieæ problemy z
+      szybko¶ciami wiêkszymi ni¿ normalna, wiêc warto to sprawdziæ, je¶li
+      pojawi± siê takie problemy.
+
+     @{b} Grafika@{ub} Tutaj zmienisz, jak dok³adnie wy¶wietlana jest
+      emulowana grafika. Je¶li Twój komputer ma trudno¶ci w wymagaj±cych
+      graficznie fragmentach, co objawia siê przerywanym d¼wiêkiem lub
+      ogólnym spowolnieniem, jest to dobre "pole do eksperymentów", by
+      "dostroiæ" ustawienia i uzyskaæ lepsze wyniki.
+
+      W tej sekcji ustawisz te¿ typ renderowania obszaru wy¶wietlania.
+      Obecnie dostêpne s± WritePixelArray (domy¶lny), Overlay i TinyGL.
+      Z Overlay i TinyGL mo¿esz swobodnie skalowaæ okno programu.
+
+
+    @{b}- Karta OCS :@{ub}
+
+      Ten typ maszyny emuluje pierwsze generacje Amigi, z chipsetem OCS,
+      mniejsz± ilo¶ci± pamiêci i ROM-em Kickstart 1.x.
+      Typowe maszyny to A500/A1000/A2000 (MC68000)
+
+      Na podkarcie @{b}Procesor@{ub} "Szybko¶æ CPU" mo¿na ustawiæ na
+      @{b}Rzeczywista@{ub} lub @{b}Maks.@{ub} Rzeczywista uruchamia procesor z
+      szybko¶ci± oryginalnej maszyny, co daje najlepsz± zgodno¶æ z grami i
+      demami zale¿nymi od dok³adnego taktowania. Maks. uruchamia procesor
+      tak szybko, jak to mo¿liwe na komputerze gospodarza.
+      Domy¶lnie : @{b}Rzeczywista@{ub}.
+
+
+    @{b}- Karta ECS :@{ub}
+
+      Ten typ maszyny jest bardzo podobny do ustawieñ OCS, ale u¿ywa
+      chipsetu ECS (i mo¿esz wybraæ, czy emulowaæ ECS Agnus, Denise czy
+      oba). ROM Kickstart 2.x.
+      Typowe maszyny to A500+/A600 (MC68000).
+
+      Na podkarcie @{b}Procesor@{ub} "Szybko¶æ CPU" mo¿na ustawiæ na
+      @{b}Rzeczywista@{ub} lub @{b}Maks.@{ub} Rzeczywista uruchamia procesor z
+      szybko¶ci± oryginalnej maszyny, co daje najlepsz± zgodno¶æ z grami i
+      demami zale¿nymi od dok³adnego taktowania. Maks. uruchamia procesor
+      tak szybko, jak to mo¿liwe na komputerze gospodarza.
+      Domy¶lnie : @{b}Rzeczywista@{ub}.
+
+
+    @{b}- Karta AGA :@{ub}
+
+      To ostatnia generacja Amig, z chipsetem AGA i domy¶lnie 2 MB pamiêci
+      CHIP oraz opcjonalnie 1-8 MB pamiêci FAST. ROM Kickstart 3.x.
+      Typowa maszyna to A1200. (MC68EC020, bez FPU)
+
+      Na podkarcie @{b}Procesor@{ub} "Szybko¶æ CPU" mo¿na ustawiæ na
+      @{b}Rzeczywista@{ub} lub @{b}Maks.@{ub} Rzeczywista uruchamia procesor z
+      szybko¶ci± oryginalnej maszyny, co daje najlepsz± zgodno¶æ z grami i
+      demami zale¿nymi od dok³adnego taktowania. Maks. uruchamia procesor
+      tak szybko, jak to mo¿liwe na komputerze gospodarza.
+      Domy¶lnie : @{b}Rzeczywista@{ub}.
+
+
+    @{b}- Karta Custom :@{ub}
+
+      W tym typie maszyny mo¿esz skonfigurowaæ emulowan± maszynê niemal
+      dowolnie. Mo¿esz dodaæ do 2 wirtualnych dysków twardych (¶cie¿ka w
+      systemie gospodarza, do i z której ³atwo kopiowaæ pliki). Nazwa
+      urz±dzenia i nazwa woluminu s± u¿ywane w emulowanym ¶rodowisku.
+      Mo¿esz wybraæ emulowany procesor (68020, 68020 + FPU, 68040 lub
+      68060). Zwyk³y 68020 nie ma koprocesora matematycznego, "68020 + FPU"
+      dodaje 68881/68882 (FPU); 68040 i 68060 maj± wbudowane FPU. Wszystkie
+      u¿ywaj± adresów 32-bitowych, wiêc pamiêæ Zorro III i RTG mo¿e byæ
+      u¿ywana z ka¿dym z nich.
+      Jest te¿ opcja w³±czania lub wy³±czania kompilatora PPC JIT z ró¿nymi
+      rozmiarami pamiêci podrêcznej. Mo¿e ona powodowaæ problemy podczas
+      emulacji, ale te¿ ogromnie j± przyspieszyæ. Zale¿y to w du¿ej mierze
+      od programów u¿ywanych w emulacji.
+      "Dostêp do pamiêci JIT" okre¶la, jak kod skompilowany przez JIT czyta
+      i zapisuje emulowan± pamiêæ (u¿ywane tylko przy w³±czonym JIT):
+        Bezpieczny - ka¿dy dostêp przechodzi przez emulator. Najbardziej
+                     zgodny.
+        Szybki     - programy siêgaj± do RAM bezpo¶rednio, kod ROM-u
+                     Kickstart pozostaje bezpieczny.
+        Najszybszy - ca³y kod siêga do RAM bezpo¶rednio.
+      Je¶li program pokazuje b³êdy lub dziwnie siê zachowuje w trybie
+      Szybki lub Najszybszy, wróæ do trybu Bezpieczny.
+
+
+   @{b}- Przyciski U¿yj, Zapisz lub Anuluj :@{ub}
+
+     @{b}U¿yj@{ub} zapisuje wszystkie ustawienia w ENV: (nie s± zachowywane
+         po wyj¶ciu) i uruchamia emulator ponownie Z nowymi ustawieniami.
+
+     @{b}Zapisz & u¿yj@{ub} ZAPISUJE wszystkie ustawienia w ENV oraz ENVARC
+                i uruchamia emulator ponownie z nowymi ustawieniami.
+
+     @{b}Zapisz@{ub} ZAPISUJE ustawienia w ENVARC: (obowi±zuj± przy starcie)
+          ZAPISANE ustawienia s± u¿ywane przy nastêpnym ponownym
+          uruchomieniu systemu.
+
+     @{b}Anuluj@{ub} po prostu zamyka okno ustawieñ.
+
+
+@ENDNODE
+
+@NODE "usage-ppc" "MorphUAE - Obs³uga PowerPC"
+@PREV "usage-settings"
+@NEXT "usage-3d"
+
+ @{b}@{u}Obs³uga PowerPC (WarpOS i PowerUP)@{uu}@{ub}
+
+   MorphUAE mo¿e emulowaæ kartê CyberStorm PPC lub Blizzard PPC. Kod PPC
+   programów WarpOS i PowerUP dzia³a natywnie na procesorze MorphOS,
+   dziêki @{b}ppcnative.library@{ub} po stronie MorphOS i bibliotekom
+   zastêpczym po stronie Amigi. Emulowana jest tylko pamiêæ i to¿samo¶æ
+   karty: programy, które bezpo¶rednio programuj± sprzêt karty lub
+   wymagaj± oryginalnego j±dra WarpOS/PowerUP (jak AmigaOS 4), nie bêd±
+   dzia³aæ.
+
+
+ @{b}- Ustawienia (karta Custom) :@{ub}
+
+    1. Na stronie @{b}Procesor@{ub} wybierz 68040 lub 68060 (prawdziwe karty
+       mia³y jeden z nich), potem @{b}Karta PPC@{ub} : CyberStorm PPC lub
+       Blizzard PPC, oraz @{b}Pamiêæ PPC@{ub} : 32-256 MB (CyberStorm PPC
+       u¿ywa najwy¿ej 128 MB).
+
+    2. Na stronie @{b}Ró¿ne@{ub} zaznacz @{b}Kod natywny (uaenative)@{ub}. Bez
+       tego nie ma karty PPC.
+
+    3. Upewnij siê, ¿e @{b}ppcnative.library@{ub} znajduje siê w szufladzie
+       @{b}Libs@{ub} obok MorphUAE (lub w LIBS: systemu MorphOS).
+
+    4. Naci¶nij @{b}U¿yj@{ub} lub @{b}Zapisz & u¿yj@{ub}. Emulowana Amiga ma
+       teraz pamiêæ karty i pokazuje kartê w narzêdziach takich jak
+       ShowConfig.
+
+
+ @{b}- Instalacja po stronie Amigi :@{ub}
+
+    Z szuflady @{b}Amiga@{ub} do³±czonej do MorphUAE skopiuj nastêpuj±ce
+    pliki do emulowanego systemu Amigi:
+
+      powerpc.library  ->  LIBS:   (WarpOS)
+      ppc.library      ->  LIBS:   (PowerUP)
+      PPCRun           ->  C:
+
+    Nie instaluj oryginalnych bibliotek i j±der WarpOS ani PowerUP; je¶li
+    instalator jakiego¶ programu zast±pi te biblioteki, skopiuj je
+    ponownie.
+
+
+ @{b}- Uruchamianie programów :@{ub}
+
+    Programy @{b}WarpOS@{ub} uruchamia siê normalnie, z Shella lub
+    Workbencha.
+
+    Programy @{b}PowerUP@{ub} (pliki ELF) uruchamia siê poleceniem :
+
+      PPCRun <program> [argumenty]
+
+    Aby uruchamiaæ programy PowerUP bezpo¶rednio z Shella i Workbencha,
+    dodaj ten wiersz do @{b}S:User-Startup@{ub} :
+
+      PPCRun INSTALL
+
+    Plik ELF musi mieæ ustawiony bit wykonywania (Protect <program> +e).
+
+
+ @{b}- Warto wiedzieæ :@{ub}
+
+    - @{b}PPCNativeLog.txt@{ub} obok MorphUAE rejestruje, co robi strona PPC.
+      Zmienna MorphOS @{b}PPCNative/Log@{ub} ustawiona na @{b}OFF@{ub} wy³±cza
+      to.
+    - Je¶li program PPC siê zawiesi, ppcnative.library pozostaje w pamiêci
+      do ponownego uruchomienia MorphOS.
+    - Pamiêæ karty nie jest zapisywana w zapisach stanu (savestate).
+    - Przyk³adow± konfiguracjê z kart± CyberStorm PPC, @{b}CyberStormPPC.conf@{ub},
+      mo¿na uruchomiæ z Shella : MorphUAE -f CyberStormPPC.conf
+
+@ENDNODE
+
+@NODE "usage-3d" "MorphUAE - Obs³uga 3D"
+@PREV "usage-ppc"
+@NEXT "usage-shell"
+
+ @{b}@{u}Obs³uga 3D (Warp3D, StormMesa, MiniGL i OpenGL ES 2)@{uu}@{ub}
+
+   Programy Amigi u¿ywaj±ce @{b}Warp3D@{ub}, @{b}agl@{ub} (StormMesa),
+   @{b}MiniGL@{ub} lub @{b}ogles2@{ub} otrzymuj± sprzêtowo przyspieszone 3D:
+   biblioteki zastêpcze po stronie Amigi przekazuj± rysowanie do
+   @{b}quarktexng.library@{ub} w MorphOS, która rysuje je za pomoc± TinyGL na
+   karcie graficznej.
+
+
+ @{b}- Ustawienia :@{ub}
+
+    1. U¿yj karty @{b}Custom@{ub} i ustaw @{b}Pamiêæ RTG@{ub} na jej stronie
+       @{b}Pamiêæ@{ub} (na przyk³ad 16 lub 32 MB): programy 3D rysuj± na
+       ekranie RTG (Picasso96).
+
+    2. Na stronie @{b}Ró¿ne@{ub} zaznacz @{b}Kod natywny (uaenative)@{ub}.
+
+    3. Upewnij siê, ¿e @{b}quarktexng.library@{ub} znajduje siê w szufladzie
+       @{b}Libs@{ub} obok MorphUAE (lub w LIBS: systemu MorphOS).
+
+    4. Naci¶nij @{b}U¿yj@{ub} lub @{b}Zapisz & u¿yj@{ub}.
+
+
+ @{b}- Instalacja po stronie Amigi :@{ub}
+
+    Emulowana Amiga potrzebuje Picasso96 z zainstalowanym monitorem
+    @{b}uaegfx@{ub}. Nastêpnie skopiuj nastêpuj±ce pliki z szuflady
+    @{b}Amiga@{ub} do³±czonej do MorphUAE do @{b}LIBS:@{ub} emulowanego systemu:
+
+      Warp3D.library   (Warp3D)
+      agl.library      (StormMesa)
+      minigl.library   (MiniGL)
+      ogles2.library   (OpenGL ES 2)
+
+    Zastêpuj± one biblioteki, które przynosi program lub jego instalator;
+    je¶li instalator umie¶ci tam w³asne wersje, skopiuj te ponownie.
+
+
+ @{b}- Renderery :@{ub}
+
+    Grafika 3D jest wy¶wietlana przez wszystkie renderery. @{b}TinyGL@{ub}
+    wy¶wietla j± bezpo¶rednio, tak¿e przy skalowanym oknie, i jest
+    najszybszy. @{b}WritePixelArray@{ub} wy¶wietla j± bezpo¶rednio, gdy obraz
+    nie jest skalowany. W przeciwnym razie, i zawsze przy @{b}Overlay@{ub},
+    ka¿da klatka jest najpierw odczytywana z powrotem z karty graficznej,
+    co jest wolniejsze.
+
+
+ @{b}- Warto wiedzieæ :@{ub}
+
+    - @{b}QuarkTexNGLog.txt@{ub} obok MorphUAE rejestruje, co robi strona 3D.
+
+@ENDNODE
+
+@NODE "usage-shell" "MorphUAE - CLI / Shell"
+@PREV "usage-3d"
+@NEXT "usage-tooltype"
+
+ @{b}CLI/Shell :@{ub}
+
+    @{b}-ocs@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tych z
+           @{b}karty OCS@{ub} okna ustawieñ.
+
+    @{b}-ecs@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tych z
+           @{b}karty ECS@{ub} okna ustawieñ.
+
+    @{b}-aga@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tych z
+           @{b}karty AGA@{ub} okna ustawieñ.
+
+    @{b}-custom@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tych z
+              @{b}karty Custom@{ub} okna ustawieñ.
+
+    @{b}-nochecksum@{ub} : Pomija sumê kontroln± pliku Kickstart/ROM, której
+                  niektóre domowe ROM-y nie przechodz±, w zasadzie jak
+                  ROM diagnostyczny.
+
+    @{b}-fullscreen@{ub} : Uruchamia emulator na pe³nym ekranie.
+
+    @{b}-overscan@{ub} : U¿ywa rozdzielczo¶ci overscan dla obrazu.
+
+    @{b}-ntsc@{ub} : Uruchamia emulator w trybie NTSC.
+
+    @{b}-notoolbar@{ub} : Ukrywa pasek narzêdzi od startu.
+
+
+    @{b}-0 <plik ADF>@{ub} : Wk³ada obraz dyskietki ADF do DF0: przy starcie.
+    @{b}-1 <plik ADF>@{ub} : Wk³ada obraz dyskietki ADF do DF1: przy starcie.
+    @{b}-2 <plik ADF>@{ub} : Wk³ada obraz dyskietki ADF do DF2: przy starcie.
+    @{b}-3 <plik ADF>@{ub} : Wk³ada obraz dyskietki ADF do DF3: przy starcie.
+
+@ENDNODE
+
+@NODE "usage-tooltype" "MorphUAE - Tooltypes"
+@PREV "usage-shell"
+@NEXT "usage-ambient"
+
+ @{b}Tooltypes :@{ub}
+
+    @{b}OCS@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tego, co ustawiono
+          na @{b}karcie OCS@{ub} okna ustawieñ.
+
+    @{b}ECS@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tego, co ustawiono
+          na @{b}karcie ECS@{ub} okna ustawieñ.
+
+    @{b}AGA@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tego, co ustawiono
+          na @{b}karcie AGA@{ub} okna ustawieñ.
+
+    @{b}CUSTOM@{ub} : Nadpisuje ustawienia domy¶lne i u¿ywa tego, co
+             ustawiono na @{b}karcie Custom@{ub} okna ustawieñ.
+
+    @{b}FULLSCREEN@{ub} : Uruchamia emulator na pe³nym ekranie.
+
+    @{b}OVERSCAN@{ub} : U¿ywa rozdzielczo¶ci overscan dla obrazu.
+
+    @{b}DOUBLEBUFFER@{ub} : U¿ywa podwójnego buforowania wy¶wietlanego obrazu.
+
+    @{b}NTSC@{ub} : Uruchamia emulator w trybie NTSC.
+
+    @{b}NOTOOLBAR@{ub} : Ukrywa pasek narzêdzi od startu.
+
+@ENDNODE
+
+@NODE "usage-ambient" "MorphUAE - Ambient"
+@PREV "usage-tooltype"
+@NEXT "usage-hotkeys"
+
+ @{b}Ambient :@{ub}
+
+   Je¶li chcesz automatycznie uruchamiaæ i wczytywaæ obraz dyskietki ADF z
+   Ambienta w MorphOS, przejd¼ do menu Settings w Ambiencie.
+
+   Settings
+      |
+      +- Ambient...
+
+   W oknie ustawieñ Ambienta znajd¼ opcjê "Mime" w lewym panelu. Wyszukaj
+   'adf', aby znale¼æ typ "x-adf", i kliknij go dwukrotnie.
+
+   - Dodaj nowy typ zdarzenia i nadaj mu odpowiedni± nazwê.
+   - Zmieñ typ na @{b}AmigaDOS@{ub}
+   - Ustaw typ zdarzenia na : DoubleClick
+   - Zaznacz opcjê "Change working directory to destination"
+
+   - Dodaj nastêpuj±cy wiersz w powi±zanym polu :
+
+   @{b}run >NIL: Work:Emulators/MorphUAE/MorphUAE -0 %sp@{ub}
+
+   Byæ mo¿e trzeba bêdzie dostosowaæ powy¿szy wiersz do miejsca, w którym
+   znajduje siê MorphUAE.
+   ( to tylko przyk³ad )
+
+@ENDNODE
+
+@NODE "usage-hotkeys" "MorphUAE - Skróty klawiszowe"
+@PREV "usage-ambient"
+@NEXT "usage-arexx"
+
+ @{b}- Skróty klawiszowe paska narzêdzi :@{ub}
+
+    - Reset . . . . . . . . . : @{b}ctrl+lalt+r@{ub}
+    - Pe³ny ekran/Okno  . . . : @{b}lalt+enter@{ub} ( prze³±cza )
+    - Zrzut ekranu  . . . . . : @{b}ctrl+lalt+s@{ub}
+    - Pauza/Wznów . . . . . . : @{b}ctrl+lalt+p@{ub}
+    - Wysuñ obrazy dyskietek  : @{b}ctrl+lalt+e@{ub}
+    - W³ó¿ obraz do DF0 . . . : @{b}ctrl+lalt+1@{ub}
+    - W³ó¿ obraz do DF1 . . . : @{b}ctrl+lalt+2@{ub}
+    - W³ó¿ obraz do DF2 . . . : @{b}ctrl+lalt+3@{ub}
+    - W³ó¿ obraz do DF3 . . . : @{b}ctrl+lalt+4@{ub}
+
+ @{b}- Inne skróty klawiszowe :@{ub}
+
+    - Pasek narzêdzi (W£/WY£) : @{b}ctrl+lalt+t@{ub}
+    - Zakoñcz emulator  . . . : @{b}ctrl+lalt+q@{ub}
+
+@ENDNODE
+
+@NODE "usage-arexx" "MorphUAE - ARexx"
+@PREV "usage-hotkeys"
+@NEXT "faq"
+
+ @{b}ARexx :@{ub}
+
+   - Jeszcze nie zaimplementowano...
+
+@ENDNODE
+
+
+@NODE "faq" "MorphUAE - FAQ"
+@PREV "usageprefs"
+@NEXT "news"
+
+@{b}@{u}FAQ - Czêsto zadawane pytania@{uu}@{ub}
+
+* @{b}P = Pytanie@{ub}
+* @{b}O = Odpowied¼@{ub}
+
+-------------------------------------------------------------------------------
+P - Gdzie znajdê pliki ROM Amigi?
+
+O - Naj³atwiej kupiæ licencjê na www.amigaforever.com
+    Najtaniej zdobyæ je na Androida (przez Google Play) :
+    https://play.google.com/store/apps/details?id=com.cloanto.amigaforever.essentials
+
+    Je¶li masz ju¿ prawdziw± Amigê, mo¿esz bezpo¶rednio zrzuciæ zawarto¶æ
+    jej Kickstartu i u¿yæ jej w emulatorze. Na Aminecie jest kilka
+    narzêdzi do tego celu.
+
+
+P - Obszar wy¶wietlania nie pokazuje w³a¶ciwych kolorów, a grafika
+    wygl±da dziwnie?
+
+O - Ten emulator POTRZEBUJE rozdzielczo¶ci 24-bitowej, by dzia³aæ zgodnie
+    z za³o¿eniami.
+
+
+P - Na pe³nym ekranie grafika nie jest tak "du¿a", jak siê spodziewa³em,
+    dlaczego?
+
+O - Dodaj w ustawieniach monitora 24/32-bitowy tryb ekranu o
+    rozdzielczo¶ci 640 x 512 pikseli, a ekran powinien wype³niaæ siê
+    lepiej.
+
+
+P - Czy mogê u¿ywaæ sterownika P96 dla oprogramowania RTG z MorphUAE?
+
+O - Tak. MorphUAE emuluje kartê graficzn± Picasso96 "uaegfx".
+    1. Wybierz konfiguracjê Custom, procesor 68020/040/060 i ustaw
+       "Pamiêæ RTG" na 4 MB lub wiêcej (16 MB dla 1920x1080 w 32 bitach).
+    2. Zainstaluj Picasso96 (2.x, z Aminetu) na emulowanej Amidze i wybierz
+       kartê "uaegfx", gdy instalator zapyta o kartê graficzn±.
+    3. Wybierz jeden z trybów ekranu "uaegfx:" w ustawieniach ScreenMode.
+       Dostêpne s± tryby 8-, 15/16- i 32-bitowe do rozmiaru Twojego ekranu
+       Workbencha. W oknie ekran RTG jest pokazywany 1:1 (pomniejszony,
+       je¶li siê nie mie¶ci), z Overlay/TinyGL jest skalowany do okna, a na
+       pe³nym ekranie jest wy¶rodkowany lub skalowany do ekranu.
+-------------------------------------------------------------------------------
+
+
+@ENDNODE
+
+@NODE "news" "MorphUAE - Co nowego?"
+@PREV "usage"
+@NEXT "history"
+
+ @{b}@{u}Co nowego@{uu}@{ub}
+
+ - Emulacja kart PowerPC: CyberStorm PPC i Blizzard PPC, z maksymalnie
+   256 MB pamiêci PPC (karta Custom). Programy WarpOS i PowerUP dzia³aj±
+   natywnie na procesorze MorphOS dziêki ppcnative.library.
+ - Programy PowerUP mo¿na uruchamiaæ bezpo¶rednio z Shella lub
+   Workbencha.
+ - Obs³uga uaenative.library (opcja "Kod natywny").
+ - Sprzêtowo przyspieszone 3D dla emulowanej Amigi (QuarkTex NG):
+   rysowanie Warp3D, agl, MiniGL i ogles2 jest przekazywane do MorphOS i
+   renderowane przez TinyGL.
+ - Grafika 3D jest wy¶wietlana przez wszystkie renderery; renderer TinyGL
+   rysuje j± i skaluje bezpo¶rednio.
+ - Renderer TinyGL: okno pod±¿a za rozmiarem ekranu RTG, zachowuje rozmiar
+   po wyj¶ciu z pe³nego ekranu i startuje bez skalowania.
+ - Ma³e tryby ekranu RTG (do 400x300) s± pokazywane w podwójnym rozmiarze.
+ - Szybsze od¶wie¿anie obrazu RTG: przerysowywane s± tylko zmienione
+   linie.
+ - Nowy przycisk na pasku narzêdzi do zmiany renderera (WritePixelArray,
+   Overlay lub TinyGL) w locie.
+ - Menu portów joysticka na pasku narzêdzi pokazuj± bie¿±cy wybór, a
+   ustawienia pod±¿aj± za wyborami z paska.
+ - Opcje bsdsocket i "Kod natywny" znajduj± siê teraz w Custom > Ró¿ne i
+   s± resetowane przez kartê Custom.
+ - "Rzeczywista" szybko¶æ CPU maszyny AGA odpowiada teraz A1200 (68020,
+   14 MHz) zamiast A500 z 7 MHz.
+ - Czêstotliwo¶æ d¼wiêku "System Default" jest teraz pobierana z ustawieñ
+   AHI, a 48 kHz jest obs³ugiwane.
+ - Plik konfiguracyjny podany przez -f jest teraz u¿ywany bez zmian
+   (-oldconf nie jest ju¿ potrzebne). Do³±czono przyk³ad,
+   CyberStormPPC.conf.
+ - Dodano brakuj±ce instrukcje FPU do kompilatora JIT.
+ - JIT dla FPU mo¿na opcjonalnie w³±czaæ/wy³±czaæ.
+ - "Dostêp do pamiêci JIT" ma 3 ustawienia : Bezpieczny, Szybki i
+   Najszybszy
+ - Szybko¶æ CPU (Rzeczywista/Maks.) do wyboru dla maszyn OCS, ECS i AGA.
+ - Emulacja pada CD32.
+ - Poprawiono: JIT pozostawa³ w³±czony po prze³±czeniu z Custom (z JIT) na
+   inn± maszynê lub po wy³±czeniu JIT, a¿ do ponownego uruchomienia
+   MorphUAE.
+ - Poprawiono przepe³nienie pamiêci w buforach d¼wiêku przy niektórych
+   ustawieniach d¼wiêku.
+ - Poprawiono awariê, gdy program dwukrotnie zamyka³ bsdsocket.library.
+
+@ENDNODE
+
+@NODE "history" "MorphUAE - Historia"
+@PREV "news"
+@NEXT "future"
+
+ @{b}@{u}Historia@{uu}@{ub}
+
+
+ 12.12.2026 - Pi±te publiczne wydanie (2.0)
+
+ * Emulacja kart PowerPC: CyberStorm PPC i Blizzard PPC, z maksymalnie
+   256 MB pamiêci PPC (karta Custom). Programy WarpOS i PowerUP dzia³aj±
+   natywnie na procesorze MorphOS dziêki ppcnative.library.
+ * Programy PowerUP mo¿na uruchamiaæ bezpo¶rednio z Shella lub
+   Workbencha.
+ * Obs³uga uaenative.library (opcja "Kod natywny").
+ * Sprzêtowo przyspieszone 3D dla emulowanej Amigi (QuarkTex NG):
+   rysowanie Warp3D, agl, MiniGL i ogles2 jest przekazywane do MorphOS i
+   renderowane przez TinyGL.
+ * Grafika 3D jest wy¶wietlana przez wszystkie renderery; renderer TinyGL
+   rysuje j± i skaluje bezpo¶rednio.
+ * Renderer TinyGL: okno pod±¿a za rozmiarem ekranu RTG, zachowuje rozmiar
+   po wyj¶ciu z pe³nego ekranu i startuje bez skalowania.
+ * Ma³e tryby ekranu RTG (do 400x300) s± pokazywane w podwójnym rozmiarze.
+ * Szybsze od¶wie¿anie obrazu RTG: przerysowywane s± tylko zmienione
+   linie.
+ * Nowy przycisk na pasku narzêdzi do zmiany renderera (WritePixelArray,
+   Overlay lub TinyGL) w locie.
+ * Menu portów joysticka na pasku narzêdzi pokazuj± bie¿±cy wybór, a
+   ustawienia pod±¿aj± za wyborami z paska.
+ * Opcje bsdsocket i "Kod natywny" znajduj± siê teraz w Custom > Ró¿ne i
+   s± resetowane przez kartê Custom.
+ * "Rzeczywista" szybko¶æ CPU maszyny AGA odpowiada teraz A1200 (68020,
+   14 MHz) zamiast A500 z 7 MHz.
+ * Czêstotliwo¶æ d¼wiêku "System Default" jest teraz pobierana z ustawieñ
+   AHI, a 48 kHz jest obs³ugiwane.
+ * Plik konfiguracyjny podany przez -f jest teraz u¿ywany bez zmian
+   (-oldconf nie jest ju¿ potrzebne). Do³±czono przyk³ad,
+   CyberStormPPC.conf.
+ * Dodano brakuj±ce instrukcje FPU do kompilatora JIT.
+ * JIT dla FPU mo¿na opcjonalnie w³±czaæ/wy³±czaæ.
+ * "Dostêp do pamiêci JIT" ma 3 ustawienia : Bezpieczny, Szybki i
+   Najszybszy
+ * Szybko¶æ CPU (Rzeczywista/Maks.) do wyboru dla maszyn OCS, ECS i AGA.
+ * Emulacja pada CD32.
+ * Poprawiono: JIT pozostawa³ w³±czony po prze³±czeniu z Custom (z JIT) na
+   inn± maszynê lub po wy³±czeniu JIT, a¿ do ponownego uruchomienia
+   MorphUAE.
+ * Poprawiono przepe³nienie pamiêci w buforach d¼wiêku przy niektórych
+   ustawieniach d¼wiêku.
+ * Poprawiono awariê, gdy program dwukrotnie zamyka³ bsdsocket.library.
+
+
+ 02.12.2026 - Czwarte publiczne wydanie (1.3)
+
+ * Ca³kowita przebudowa CPU/FPU/JIT na wzór WinUAE dla najlepszej
+   zgodno¶ci.
+ * Dodano obs³ugê magicznej myszy (z WinUAE).
+ * Dodano rozszerzenie RTG (Picasso96) (z WinUAE).
+ * Obs³uga TinyGL.
+ * Przeprojektowane okno ustawieñ.
+ * Wybór szuflady na zrzuty ekranu. (Sugestia jPV)
+ * Do³±czono t³umaczenie hiszpañskie (autorstwa Lizard Gut)
+ * Przeci±gniêcie pliku stanu (.uss) na okno od razu go wczytuje.
+ * Klawiatura mo¿e teraz s³u¿yæ jako emulowany joystick (Urz±dzenia I/O).
+ * Tytu³ okna pokazuje teraz, jaki typ maszyny jest u¿ywany.
+ * Naci¶niêcie "U¿yj" w ustawieniach resetuje emulator tylko wtedy, gdy
+   jest to potrzebne.
+ * Wygenerowane katalogi : dansk, suomi, français, deutsch, greek,
+   magyar, italiano, norsk, polski & portugues
+
+
+ 07.10.2026 - Trzecie publiczne wydanie (1.2)
+
+ * Obs³uga Overlay. (Podziêkowania dla rzookol)
+ * Dodano tooltype i argument CLI do uruchamiania okna bez paska
+   narzêdzi.
+ * Dodano tooltype i argument CLI do uruchamiania emulatora w trybie NTSC.
+ * Diody obrazów ¶wiec± na CZERWONO podczas zapisu. (Sugestia jPV)
+ * Dodano opcjê ustawiania opó¼nienia d¼wiêku i u¿ywania czêstotliwo¶ci
+   samego systemu.
+ * Zast±piono przyciski cykliczne na pasku narzêdzi do wyboru
+   myszy/joysticka.
+ * Liczba diod stacji dyskietek odpowiada teraz temu, co pokazuj±
+   ustawienia.
+ * Domy¶lna liczba stacji dyskietek to teraz 4.
+ * Do³±czono teraz specjaln± wersjê dla maszyn G5.
+
+
+ 19.08.2026 - Drugie publiczne wydanie (1.1)
+
+
+ * Okna wyboru plików pamiêtaj± teraz, jaki plik ADF i jaka ¶cie¿ka
+   zosta³y wybrane dla ka¿dej stacji. (Sugestia jPV)
+
+ * Przeci±gniêcie wielu obrazów ADF rozdziela je na kilka stacji.
+   (Sugestia jPV)
+
+ * Dioda obrazu ADF ¶wieci teraz na NIEBIESKO, je¶li zamontowano obraz.
+    (Sugestia jPV)
+
+ * Dodano opcjê CLI/Shell dla rozdzielczo¶ci overscan (-overscan).
+
+ * Przycisk resetu mo¿e teraz te¿ zmieniaæ typ maszyny, przez menu
+   podrêczne. (Sugestia bitRocky)
+
+ * Aktywny obraz ADF jest pokazywany tak¿e w tytule okna.
+   (Sugestia bitRocky)
+
+ * Zamontowane urz±dzenia wirtualne nie by³y w pe³ni zwalniane przy
+   zmianie typu maszyny.
+
+ * Za pomoc± tooltypes mo¿na zmieniaæ zachowanie emulacji.
+
+ * Stany (savestate) mo¿na teraz zapisywaæ lub wczytywaæ z interfejsu.
+
+
+ - 23.07.2026
+
+   * Pierwsze publiczne wydanie MorphUAE (1.0)
+
+
+@ENDNODE
+
+@NODE "future" "MorphUAE - Przysz³o¶æ"
+@PREV "history"
+@NEXT "copy"
+
+ @{b}@{u}Przysz³o¶æ@{uu}@{ub}
+
+ - Obs³uga ARexx
+ - Lepsza zgodno¶æ z uk³adami custom
+
+ - ... Sugestie mile widziane =)
+
+@ENDNODE
+
+@NODE "copy" "MorphUAE - Prawa autorskie i zastrze¿enia"
+@PREV "future"
+@NEXT "author"
+
+ @{b}@{u}Prawa autorskie i zastrze¿enia@{uu}@{ub}
+
+ MorphUAE jest ca³kowicie darmowy (FreeWare), ale @{"darowizny" LINK "donate"}
+ s± zawsze mile widziane. Je¶li program Ci siê podoba, @{"autor" LINK "author"}
+ bardzo siê ucieszy, je¶li napiszesz mu o tym e-mail lub wy¶lesz
+ pocztówkê... ;-)
+
+ Zezwala siê na tworzenie i rozpowszechnianie niezmienionych kopii tego
+ programu, pod warunkiem ¿e informacja o prawach autorskich i niniejsza
+ zgoda zostan± zachowane na wszystkich kopiach.
+
+ Nie udziela siê ¿adnej gwarancji, ¿e programy opisane w tym dokumencie s±
+ w 100% niezawodne. Korzystasz z tego materia³u na w³asne ryzyko. Autor
+ nie ponosi odpowiedzialno¶ci za szkody spowodowane u¿ywaniem tego
+ programu.
+
+ Ten pakiet mo¿na swobodnie rozpowszechniaæ, ale prawa autorskie nadal
+ obowi±zuj±. Oznacza to, ¿e mo¿esz go swobodnie kopiowaæ, o ile nie
+ pobierasz wiêcej ni¿ symboliczn± op³atê za kopiê.
+
+ Zezwala siê na umieszczanie tego pakietu w kolekcjach Public Domain, na
+ Aminecie (CD) itd., itd.. Pakiet mo¿e byæ umieszczany w BBS-ach lub na
+ serwerach FTP.
+
+@ENDNODE
+
+@NODE "author" "MorphUAE - O autorze"
+@PREV "copy"
+@NEXT "thanks"
+
+ @{b}@{u}O autorze@{uu}@{ub}
+
+ Nazywam siê Stefan Blixth i jestem programist±/in¿ynierem elektrykiem z
+ Karlstad w Szwecji.
+
+ Je¶li chcesz siê ze mn± skontaktowaæ w sprawie tego programu (lub innego
+ mojego programu), najlepiej zrobiæ to e-mailem. Je¶li wiêc masz uwagi,
+ znalaz³e¶ b³êdy lub chcesz z³o¿yæ skargê, ¶mia³o u¿yj nastêpuj±cego
+ adresu :
+
+ Prywatny e-mail : @{b}stefan@onyxsoft.se@{ub}
+
+ Mo¿esz mnie te¿ znale¼æ na serwerze MorphOS-Discord :
+ @{b}https://discord.com/invite/B8dT7z8JJD@{ub}
+ Znajdziesz mnie tam pod pseudonimem: "Develin4k"
+
+ Je¶li chcesz wys³aæ mi pocztówkê, mój adres to :
+
+ @{b}Stefan Blixth
+ Spanga 433
+ 655 94 Karlstad
+ Sweden@{ub}
+
+ Je¶li interesuj± Ciê inne programy moje i/lub reszty zespo³u, ca³±
+ bibliotekê oprogramowania OnyxSoft znajdziesz pod adresem :
+
+ @{b}www.onyxsoft.se@{ub}
+
+ ...A moje projekty open source s± na nastêpuj±cej stronie :
+ @{b}github.com/develin4000@{ub}
+
+@ENDNODE
+
+@NODE "thanks" "MorphUAE - Podziêkowania.."
+@PREV "author"
+@NEXT "donate"
+
+ @{b}@{u}Podziêkowania@{uu}@{ub}
+
+ Chcia³bym podziêkowaæ nastêpuj±cym osobom/grupom za to, ¿e umo¿liwi³y
+ mi stworzenie tego programu.
+
+ @{b}Zespó³ MorphOS@{ub}
+ Za stworzenie najlepszego istniej±cego systemu, uwielbiam go!
+
+ @{b}Zespó³ programistów AROS@{ub}
+ Za tak ¶wietny OS i swobodnie rozpowszechniany zamiennik Kickstartu!
+
+ @{b}Frank 'cyfm' Mariak@{ub}
+ Za pomoc z CyberGraphX, trybem pe³noekranowym i wieloma innymi rzeczami!
+
+ @{b}Dave 'skateman' Koelman@{ub}
+ Za to, ¿e mogê byæ czê¶ci± "rodziny Mirari", i za t³umaczenie
+ niderlandzkie =)
+
+ @{b}Grzegorz Kraszewski@{ub}
+ Za framework Reggae u¿ywany do zapisywania zrzutów ekranu.
+
+ @{b}Stefan Stuntz@{ub}
+ Za wspania³y Magic User Interface (MUI).
+
+ @{b}Guido 'Geit' Mersmann@{ub}
+ Za ¶wietny SimpleCat.
+
+ @{b}Neil Pearson@{ub}
+ Za korektê i poprawki tej instrukcji.
+
+ @{b}Michal 'rzookol' Zukowski@{ub}
+ Za pomoc przy kodzie Overlay.
+
+ @{b}Victor 'Lizard Gut' Gutierrez@{ub}
+ Za hiszpañskie t³umaczenie instrukcji i programu.
+
+ @{b}Robert Konrad@{ub}
+ Za oryginalny QuarkTex.
+
+ @{b}Serkan DURSUN@{ub}
+ Za implementacjê QuarkTex NG.
+
+ @{b}Dennis Boon@{ub}
+ Za projekt SonnetAmiga, podstawê nak³adki WarpOS, oraz za PiStorm3D.
+
+@ENDNODE
+
+@NODE "donate" "MorphUAE - Darowizny"
+@PREV "thanks"
+
+ @{b}@{u}Darowizny s± mile widziane@{uu}@{ub}
+
+ My w OnyxSoft wydajemy darmowe programy od 1995 roku i wci±¿ dzia³amy z
+ najwiêkszym entuzjazmem oraz ambicjami co do przysz³o¶ci platform
+ podobnych do Amigi.
+
+ Oczywi¶cie chcemy to robiæ równie¿ w przysz³o¶ci.
+ Wszystkie nasze programy s± ca³kowicie darmowe, bez okrojonych funkcji
+ itd..
+
+ Za³o¿yli¶my konto PayPal, poniewa¿ wielu u¿ytkowników pyta³o, jak mog±
+ przekazaæ nam pieni±dze (by jeszcze bardziej nas zmotywowaæ i utrzymaæ
+ "p³ynno¶æ" naszych wydañ).
+
+ Aby przes³aæ nam darowiznê, u¿yj nastêpuj±cego adresu e-mail:
+
+ @{b}donate@onyxsoft.se@{ub}
+
+
+ Dziêkujemy za wsparcie!
+
+
+@ENDNODE
+
+@NODE "Index" "Indeks tej dokumentacji"
+
+ @{b}@{u}Indeks (A-Z)@{uu}@{ub}
+
+ @{" Autor                        " LINK "author"         }
+ @{" Co nowego ?                  " LINK "news"           }
+ @{" Darowizny                    " LINK "donate"         }
+ @{" FAQ                          " LINK "faq"            }
+ @{" Funkcje                      " LINK "intro"          }
+ @{" Historia                     " LINK "history"        }
+ @{" Instalacja                   " LINK "install"        }
+ @{" Obs³uga                      " LINK "usage"          }
+ @{" Obs³uga - 3D                 " LINK "usage-3d"       }
+ @{" Obs³uga - Ambient            " LINK "usage-ambient"  }
+ @{" Obs³uga - ARexx              " LINK "usage-arexx"    }
+ @{" Obs³uga - CLI / Shell        " LINK "usage-shell"    }
+ @{" Obs³uga - Okno g³ówne        " LINK "usage-main"     }
+ @{" Obs³uga - PowerPC            " LINK "usage-ppc"      }
+ @{" Obs³uga - Skróty klawiszowe  " LINK "usage-hotkeys"  }
+ @{" Obs³uga - Tooltypes          " LINK "usage-tooltype" }
+ @{" Obs³uga - Ustawienia         " LINK "usage-settings" }
+ @{" Podziêkowania                " LINK "thanks"         }
+ @{" Prawa autorskie              " LINK "copy"           }
+ @{" Przysz³o¶æ                   " LINK "future"         }
+ @{" Strona g³ówna                " LINK "main"           }
+ @{" Wprowadzenie                 " LINK "intro"          }
+ @{" Wymagania                    " LINK "req"            }
+@ENDNODE
