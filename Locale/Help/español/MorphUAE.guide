@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) por Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) por Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "Documentación - MorphUAE"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - Documentación de Usuario -
 
@@ -703,46 +703,22 @@ R - Sí. MorphUAE emula la tarjeta gráfica Picasso96 "uaegfx".
 
  @{b}@{u}Novedades@{uu}@{ub}
 
- · Emulación de tarjetas PowerPC: CyberStorm PPC y Blizzard PPC, con hasta
-   256 Mb de memoria PPC (pestaña Custom). Los programas WarpOS y PowerUP se
-   ejecutan de forma nativa en la CPU de MorphOS mediante ppcnative.library.
- · Los programas PowerUP pueden iniciarse directamente desde el Shell o el
-   Workbench.
- · Soporte de uaenative.library (opción "Código nativo").
- · 3D acelerado por hardware para el Amiga emulado (QuarkTex NG): el dibujado
-   de Warp3D, agl, MiniGL y ogles2 se pasa a MorphOS y se renderiza con
-   TinyGL.
- · Los gráficos 3D se muestran con todos los renderizadores; el renderizador
-   TinyGL los dibuja y escala directamente.
- · Renderizador TinyGL: la ventana sigue el tamaño de la pantalla RTG,
-   mantiene su tamaño al salir de pantalla completa y se inicia sin escalar.
- · Los modos de pantalla RTG pequeños (hasta 400x300) se muestran a doble
-   tamaño.
- · Actualización más rápida de la imagen RTG: sólo se redibujan las líneas
-   que cambian.
- · Nuevo botón en la barra de herramientas para cambiar el renderizador
-   (WritePixelArray, Overlay o TinyGL) al instante.
- · Los menús de puerto de mando de la barra de herramientas muestran la
-   elección actual, y los ajustes siguen las elecciones de la barra.
- · Las opciones bsdsocket y "Código nativo" se encuentran ahora en
-   Custom > Misc y se restablecen con la pestaña Custom.
- · La velocidad de CPU "Real" de la máquina AGA corresponde ahora a un A1200
-   (68020 a 14 MHz) en lugar de un A500 a 7 MHz.
- · La frecuencia de sonido "System Default" se toma ahora de los ajustes de
-   AHI, y se admiten 48 kHz.
- · Un fichero de configuración indicado con -f se utiliza ahora tal cual (ya
-   no hace falta -oldconf). Se incluye un ejemplo, CyberStormPPC.conf.
- · Se añaden instrucciones FPU que faltaban en el compilador JIT.
- · El JIT de la FPU puede activarse o desactivarse opcionalmente.
- · "Acceso a memoria JIT" tiene 3 opciones : Seguro, Rápido y Muy rápido.
- · Velocidad de CPU (Real/Máxima) seleccionable en las máquinas OCS, ECS y AGA.
- · Emulación del joypad de CD32.
- · Corregido: el JIT seguía activo tras cambiar de Custom (con JIT) a otra
-   máquina, o al desactivar el JIT, hasta reiniciar MorphUAE.
- · Corregido un desbordamiento de memoria en los búferes de sonido con
-   algunos ajustes de sonido.
- · Corregido un cuelgue cuando un programa cerraba bsdsocket.library dos
-   veces.
+ · La velocidad "Real" del 68020 se puede ajustar mientras un programa
+   funciona: SetEnv MorphUAE_RealCPUPercent 10-100
+   (por defecto 35, menos es más rápido).
+ · Nueva página Archivos de disco duro (uaehf.device, Gayle e IDE de A4000).
+ · Archivos de disco duro de más de 2 Gb.
+ · HDToolBox puede leer la geometría de un archivo de disco duro
+   (SCSI MODE SENSE).
+ · El salvapantallas ya no se activa en pantalla completa.
+ · Corregido: sprites AGA con el modo SSCAN2 (Aonic).
+ · Corregido: sprites preparados con el DMA de sprites desactivado (Arte).
+ · Corregido: cambios del banco de colores AGA (BPLCON4) en mitad de una
+   línea (las tiras de imágenes de Roots).
+ · Los blits se realizan ahora unas pocas filas cada vez (el globo de
+   Roots).
+ · Corregido: un reinicio desde AmigaOS borraba la memoria de la tarjeta
+   PPC.
 
 @ENDNODE
 
@@ -751,6 +727,26 @@ R - Sí. MorphUAE emula la tarjeta gráfica Picasso96 "uaegfx".
 @NEXT "future"
 
  @{b}@{u}Historia@{uu}@{ub}
+
+
+ 26-Dic-2026 - Sexta versión pública (2.1)
+
+ * La velocidad "Real" del 68020 se puede ajustar mientras un programa
+   funciona: SetEnv MorphUAE_RealCPUPercent 10-100
+   (por defecto 35, menos es más rápido).
+ * Nueva página Archivos de disco duro (uaehf.device, Gayle e IDE de A4000).
+ * Archivos de disco duro de más de 2 Gb.
+ * HDToolBox puede leer la geometría de un archivo de disco duro
+   (SCSI MODE SENSE).
+ * El salvapantallas ya no se activa en pantalla completa.
+ * Corregido: sprites AGA con el modo SSCAN2 (Aonic).
+ * Corregido: sprites preparados con el DMA de sprites desactivado (Arte).
+ * Corregido: cambios del banco de colores AGA (BPLCON4) en mitad de una
+   línea (las tiras de imágenes de Roots).
+ * Los blits se realizan ahora unas pocas filas cada vez (el globo de
+   Roots).
+ * Corregido: un reinicio desde AmigaOS borraba la memoria de la tarjeta
+   PPC.
 
 
  12-Dic-2026 - Quinta versión pública (2.0)

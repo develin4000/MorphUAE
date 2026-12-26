@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) door Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) door Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Documentatie"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - Gebruikersdocumentatie - (AI-vertaald)
 
@@ -698,46 +698,21 @@ A - Ja. MorphUAE emuleert de grafische kaart "uaegfx" van Picasso96.
 
  @{b}@{u}Wat is nieuw@{uu}@{ub}
 
- · Emulatie van PowerPC-kaarten: CyberStorm PPC en Blizzard PPC, met tot
-   256 Mb PPC-geheugen (tabblad Custom). WarpOS- en PowerUP-programma's
-   draaien rechtstreeks op de MorphOS-processor via ppcnative.library.
- · PowerUP-programma's kunnen rechtstreeks vanuit de Shell of Workbench
-   worden gestart.
- · Ondersteuning voor uaenative.library (optie "Native code").
- · Hardwareversnelde 3D voor de geëmuleerde Amiga (QuarkTex NG): het
-   tekenwerk van Warp3D, agl, MiniGL en ogles2 wordt doorgegeven aan MorphOS
-   en met TinyGL weergegeven.
- · 3D-graphics worden met alle renderers getoond; de TinyGL-renderer tekent
-   en schaalt ze rechtstreeks.
- · TinyGL-renderer: het venster volgt de grootte van het RTG-scherm, behoudt
-   zijn grootte bij het verlaten van volledig scherm en start ongeschaald.
- · Kleine RTG-schermmodi (tot 400x300) worden op dubbele grootte getoond.
- · Snellere bijwerking van het RTG-beeld: alleen gewijzigde regels worden
-   opnieuw getekend.
- · Nieuwe werkbalkknop om meteen van renderer te wisselen (WritePixelArray,
-   Overlay of TinyGL).
- · De joystickpoortmenu's op de werkbalk tonen de huidige keuze, en de
-   instellingen volgen de keuzes op de werkbalk.
- · De opties bsdsocket en "Native code" staan nu onder Custom > Diversen en
-   worden door het tabblad Custom teruggezet.
- · De snelheid "Echt" van de AGA-machine komt nu overeen met een A1200
-   (68020 op 14 MHz) in plaats van een A500 op 7 MHz.
- · De geluidsfrequentie "System Default" wordt nu uit de AHI-instellingen
-   gehaald, en 48 kHz wordt ondersteund.
- · Een configuratiebestand dat met -f wordt opgegeven, wordt nu gebruikt
-   zoals het is (-oldconf is niet meer nodig). Een voorbeeld,
-   CyberStormPPC.conf, wordt meegeleverd.
- · Ontbrekende FPU-instructies toegevoegd aan de JIT-compiler.
- · FPU JIT kan naar keuze aan- of uitgezet worden.
- · "JIT-geheugentoegang" heeft 3 standen : Veilig, Snel en Snelst
- · CPU-snelheid (Echt/Max) instelbaar voor de OCS-, ECS- en AGA-machines.
- · Emulatie van de CD32-joypad.
- · Opgelost: de JIT bleef aan na het wisselen van Custom (met JIT) naar een
-   andere machine, of na het uitzetten van de JIT, tot MorphUAE opnieuw
-   werd gestart.
- · Opgelost: een geheugenoverschrijding in de geluidsbuffers bij sommige
-   geluidsinstellingen.
- · Opgelost: een crash als een programma bsdsocket.library twee keer sloot.
+ · De snelheid "Echt" van de 68020 kan worden aangepast terwijl een
+   programma loopt: SetEnv MorphUAE_RealCPUPercent 10-100
+   (standaard 35, lager is sneller).
+ · Nieuwe pagina Hardfiles (uaehf.device, Gayle en A4000 IDE).
+ · Hardfiles groter dan 2 Gb.
+ · HDToolBox kan de geometrie van een hardfile lezen (SCSI MODE SENSE).
+ · De schermbeveiliging start niet meer in volledig scherm.
+ · Opgelost: AGA-sprites met de SSCAN2-modus (Aonic).
+ · Opgelost: sprites ingesteld met sprite-DMA uit (Arte).
+ · Opgelost: wisselingen van de AGA-kleurenbank (BPLCON4) midden op een
+   regel (de beeldstroken in Roots).
+ · Blits worden nu enkele regels tegelijk uitgevoerd (de wereldbol in
+   Roots).
+ · Opgelost: een herstart vanuit AmigaOS wiste het geheugen van de
+   PPC-kaart.
 
 @ENDNODE
 
@@ -746,6 +721,25 @@ A - Ja. MorphUAE emuleert de grafische kaart "uaegfx" van Picasso96.
 @NEXT "future"
 
  @{b}@{u}Geschiedenis@{uu}@{ub}
+
+
+ 26-dec-2026 - Zesde publieke versie (2.1)
+
+ * De snelheid "Echt" van de 68020 kan worden aangepast terwijl een
+   programma loopt: SetEnv MorphUAE_RealCPUPercent 10-100
+   (standaard 35, lager is sneller).
+ * Nieuwe pagina Hardfiles (uaehf.device, Gayle en A4000 IDE).
+ * Hardfiles groter dan 2 Gb.
+ * HDToolBox kan de geometrie van een hardfile lezen (SCSI MODE SENSE).
+ * De schermbeveiliging start niet meer in volledig scherm.
+ * Opgelost: AGA-sprites met de SSCAN2-modus (Aonic).
+ * Opgelost: sprites ingesteld met sprite-DMA uit (Arte).
+ * Opgelost: wisselingen van de AGA-kleurenbank (BPLCON4) midden op een
+   regel (de beeldstroken in Roots).
+ * Blits worden nu enkele regels tegelijk uitgevoerd (de wereldbol in
+   Roots).
+ * Opgelost: een herstart vanuit AmigaOS wiste het geheugen van de
+   PPC-kaart.
 
 
  12-dec-2026 - Vijfde publieke versie (2.0)

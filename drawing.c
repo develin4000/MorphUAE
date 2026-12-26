@@ -690,6 +690,48 @@ static void gen_pfield_tables (void)
 
 #define SPRITE_DEBUG 0
 
+/* BPLCON4 changes within the line being drawn, as sprite positions
+ * (sprite_buffer_res units), so sprite colour banks (ESPRM/OSPRM) and the
+ * BPLAM pre-xor follow mid-line copper writes (Sanity - Roots).  */
+#define MAX_BPLCON4_CHANGES 64
+static int spr_b4_pos[MAX_BPLCON4_CHANGES];  /* BPLAM switch, as linetoscr */
+static int spr_b4_spos[MAX_BPLCON4_CHANGES]; /* sprite bank switch */
+static uae_u16 spr_b4_val[MAX_BPLCON4_CHANGES];
+static int spr_b4_n;
+static uae_u16 spr_b4_start;
+
+/* Sprite bank (ESPRM/OSPRM) switches one lores pixel after the BPLAM xor
+ * here; 2 (hires units) gave the cleanest strips in Sanity - Roots v2.0.
+ * ENV:MORPHUAE_B4ADJ overrides it for testing.  */
+#define SPR_B4_ADJ_DEFAULT 2
+static int spr_b4_adj = SPR_B4_ADJ_DEFAULT, spr_b4_adj_count;
+
+static void collect_bplcon4_changes (void)
+{
+    int i;
+    /* test knob: ENV:MORPHUAE_B4ADJ = offset in hires pixels, re-read now and then */
+    if ((spr_b4_adj_count++ & 16383) == 0) {
+	extern int uae_live_env_int (const char *, int);
+	int n = uae_live_env_int ("MORPHUAE_B4ADJ", SPR_B4_ADJ_DEFAULT);
+	if (n != spr_b4_adj)
+	    write_log ("B4ADJ now %d\n", n);
+	spr_b4_adj = n;
+    }
+    spr_b4_n = 0;
+    for (i = dip_for_drawing->first_color_change; i < dip_for_drawing->last_color_change; i++) {
+	if (curr_color_changes[i].regno != 0x110c)
+	    continue;
+	if (spr_b4_n >= MAX_BPLCON4_CHANGES)
+	    break;
+	/* same boundary as do_color_changes: window x of the change equals
+	 * window x of sprite pixel pos when pos/2 = linepos*2 - DIW_DDF_OFFSET */
+	spr_b4_pos[spr_b4_n] = (curr_color_changes[i].linepos * 2 - DIW_DDF_OFFSET) << 1;
+	spr_b4_spos[spr_b4_n] = spr_b4_pos[spr_b4_n] + spr_b4_adj;
+	spr_b4_val[spr_b4_n] = curr_color_changes[i].value;
+	spr_b4_n++;
+    }
+}
+
 /* When looking at this function and the ones that inline it, bear in mind
    what an optimizing compiler will do with this code.  All callers of this
    function only pass in constant arguments (except for E).  This means
@@ -703,6 +745,22 @@ STATIC_INLINE void draw_sprites_1 (struct sprite_entry *e, int ham, int dualpf,
     int pos, window_pos;
 
     uae_u8 xor_val = (uae_u8)(dp_for_drawing->bplcon4 >> 8);
+    int sb0 = sbasecol[0], sb1 = sbasecol[1];
+    int b4i = 0, b4si = 0, b4n = aga ? spr_b4_n : 0;
+
+    /* The sprite pixel is pre-xored with the BPLAM that linetoscr will apply
+     * at that pixel (so it cancels), and takes its bank from ESPRM/OSPRM,
+     * which may switch at a slightly different point (spr_b4_spos).  */
+    if (b4n) {
+	uae_u16 b4 = spr_b4_start, b4s = spr_b4_start;
+	while (b4i < b4n && spr_b4_pos[b4i] <= e->pos)
+	    b4 = spr_b4_val[b4i++];
+	while (b4si < b4n && spr_b4_spos[b4si] <= e->pos)
+	    b4s = spr_b4_val[b4si++];
+	xor_val = (uae_u8)(b4 >> 8);
+	sb0 = ((b4s >> 4) & 15) << 4;
+	sb1 = (b4s & 15) << 4;
+    }
 
     buf -= e->pos;
     stbuf -= e->pos;
@@ -716,6 +774,20 @@ STATIC_INLINE void draw_sprites_1 (struct sprite_entry *e, int ham, int dualpf,
     for (pos = e->pos; pos < e->max; pos += 1 << skip) {
 	int maskshift, plfmask;
 	unsigned int v = buf[pos];
+
+	if (b4i < b4n && pos >= spr_b4_pos[b4i]) {
+	    uae_u16 b4 = 0;
+	    while (b4i < b4n && pos >= spr_b4_pos[b4i])
+		b4 = spr_b4_val[b4i++];
+	    xor_val = (uae_u8)(b4 >> 8);
+	}
+	if (b4si < b4n && pos >= spr_b4_spos[b4si]) {
+	    uae_u16 b4 = 0;
+	    while (b4si < b4n && pos >= spr_b4_spos[b4si])
+		b4 = spr_b4_val[b4si++];
+	    sb0 = ((b4 >> 4) & 15) << 4;
+	    sb1 = (b4 & 15) << 4;
+	}
 
 	/* The value in the shift lookup table is _half_ the shift count we
 	   need.  This is because we can't shift 32 bits at once (undefined
@@ -748,7 +820,7 @@ STATIC_INLINE void draw_sprites_1 (struct sprite_entry *e, int ham, int dualpf,
 	    if (has_attach && (stbuf[pos] & (3 << offs))) {
 		col = v;
 		if (aga)
-		    col += sbasecol[1];
+		    col += sb1;
 		else
 		    col += 16;
 	    } else {
@@ -766,9 +838,9 @@ STATIC_INLINE void draw_sprites_1 (struct sprite_entry *e, int ham, int dualpf,
 		col = (vlo | vhi);
 		if (aga) {
 		    if (vhi > 0)
-			col += sbasecol[1];
+			col += sb1;
 		    else
-			col += sbasecol[0];
+			col += sb0;
 		} else {
 		    col += 16;
 		}
@@ -1244,7 +1316,7 @@ static void pfield_expand_dp_bplcon2 (int regno, int v)
 	case 0x106:
 	dp_for_drawing->bplcon3 = v;
 	break;
-	case 0x108:
+	case 0x10c: /* BPLCON4 (was 0x108, so mid-line changes were lost) */
 	dp_for_drawing->bplcon4 = v;
 	break;
     }
@@ -1399,6 +1471,7 @@ STATIC_INLINE void pfield_draw_line (int lineno, int gfx_ypos, int follow_ypos)
     if (border == 0) {
 
 	pfield_expand_dp_bplcon ();
+	spr_b4_start = dp_for_drawing->bplcon4;
 
 	if (bplres == RES_LORES && ! currprefs.gfx_lores)
 	    currprefs.gfx_lores = 2;
@@ -1418,6 +1491,9 @@ STATIC_INLINE void pfield_draw_line (int lineno, int gfx_ypos, int follow_ypos)
 		decode_ham (visible_left_border, visible_right_border);
 	    } else /* Argh. */ {
 		do_color_changes (dummy_worker, decode_ham);
+		/* the pass above left the end-of-line BPLCON4 behind */
+		dp_for_drawing->bplcon4 = spr_b4_start;
+		pfield_expand_dp_bplcon ();
 		adjust_drawing_colors (dp_for_drawing->ctable, dp_for_drawing->ham_seen || bplehb);
 	    }
 	    bplham = dp_for_drawing->ham_at_start;
@@ -1431,6 +1507,11 @@ STATIC_INLINE void pfield_draw_line (int lineno, int gfx_ypos, int follow_ypos)
 
 		if (brdsprt)
 		    clear_bitplane_border_aga ();
+
+		if (currprefs.chipset_mask & CSMASK_AGA)
+		    collect_bplcon4_changes ();
+		else
+		    spr_b4_n = 0;
 
 		for (i = 0; i < dip_for_drawing->nr_sprites; i++) {
 		    if (currprefs.chipset_mask & CSMASK_AGA)

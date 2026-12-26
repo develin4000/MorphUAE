@@ -53,6 +53,10 @@ struct uae_input_device {
 #define CONFIG_TYPE_HARDWARE 1
 #define CONFIG_TYPE_HOST 2
 
+#define IDE_NONE      0
+#define IDE_A600A1200 1
+#define IDE_A4000     2
+
 struct uae_prefs {
 
     struct strlist *all_lines;
@@ -72,6 +76,10 @@ struct uae_prefs {
     /* PowerPC card (ppcboard.c): PPC_CARD_*, and its memory in bytes */
     int ppc_card;
     uae_u32 ppc_mem_size;
+    /* IDE controller (gayle.c): IDE_*, and its master and slave hardfiles */
+    int cs_ide;
+    char ide_path[2][256];
+    int ide_readonly[2];
 
     int start_debugger;
 

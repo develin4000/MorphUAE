@@ -28,6 +28,7 @@
 #include "events.h"
 #include "memory.h"
 #include "custom.h"
+#include "gayle.h"
 #include "custom_private.h"
 #include "newcpu.h"
 #include "cia.h"
@@ -169,6 +170,37 @@ static unsigned int last_sprite_point;
 static int nr_armed;
 static unsigned int sprite_width;
 static unsigned int sprres, sprite_buffer_res;
+
+/* ENV:MORPHUAE_SPRDEBUG set: one log line a second about sprite DMA and
+ * drawing, for finding sprite problems (see sprdbg_vsync) */
+static int sprdbg = -1;
+static unsigned int sprdbg_fetch[MAX_SPRITES], sprdbg_blocked[MAX_SPRITES];
+static unsigned int sprdbg_wr[MAX_SPRITES], sprdbg_rec[MAX_SPRITES];
+static unsigned int sprdbg_blk_plfstrt, sprdbg_blk_ddf, sprdbg_blk_vpos, sprdbg_blk_hpos;
+static unsigned int sprdbg_frames, sprdbg_dmaoff;
+static unsigned int sprdbg_l_empty, sprdbg_l_noarm, sprdbg_l_nodiw, sprdbg_l_plf;
+static int sprdbg_wlog;
+
+/* ENV:MORPHUAE_PERFDEBUG set: one log line every 50 frames with the host
+ * time they took and how busy the chipset was (see perfdbg_vsync) */
+static int perfdbg = -1;
+static unsigned int perf_cop, perf_cpuw, perf_col, perf_blit, perf_frames;
+static unsigned long perf_blitwords;
+static struct timeval perf_tv;
+
+/* ENV:MORPHUAE_COPDEBUG=<line>: every 50 frames, log each copper write
+ * on that line (hpos, register, value) */
+static int copdbg_line = -2, copdbg_armed, copdbg_from; /* "250+" = line 250 and all below */
+int blitdbg_frames; /* >0: blitter.c logs blit start/end (MORPHUAE_COPDEBUG) */
+static void sprdbg_logwrite (unsigned int hpos, unsigned int reg, uae_u16 v, unsigned int num)
+{
+    static const char *names[] = { "POS", "CTL", "DATA", "DATB" };
+    if (sprdbg_wlog > 0) {
+	sprdbg_wlog--;
+	write_log ("SPRDBG w v=%d h=%02x SPR%d%s=%04x armed=%d nr_armed=%d pc=%08x\n",
+		   vpos, hpos, num, names[reg], v, spr[num].armed, nr_armed, m68k_getpc (&regs));
+    }
+}
 
 uae_u8 cycle_line[256];
 
@@ -1556,6 +1588,8 @@ STATIC_INLINE void decide_line (unsigned int hpos)
  * but the new color has not been entered into the table yet. */
 static void record_color_change (unsigned int hpos, unsigned int regno, unsigned long value)
 {
+    if (perfdbg > 0)
+	perf_col++;
     if (regno < 0x1000 && nodraw ())
 	return;
     /* Early positions don't appear on-screen. */
@@ -1835,6 +1869,14 @@ static void record_sprite (int line, int num, int sprxp, uae_u16 *data, uae_u16 
     }
 #endif
 
+    if (sprdbg > 0)
+	sprdbg_rec[num]++;
+    if (copdbg_armed && (vpos == copdbg_line || (copdbg_from && vpos >= copdbg_line)))
+	write_log ("SPR v=%d n=%d xp=%d ctl=%04x a=%04x %04x %04x %04x b=%04x %04x %04x %04x w=%d res=%d plf=%d-%d diw=%d-%d prev=%d-%d forced=%d\n",
+		   vpos, num, sprxp, ctl, data[0], data[1], data[2], data[3], datb[0], datb[1], datb[2], datb[3],
+		   sprite_width, sprres, thisline_decision.plfleft, thisline_decision.plfright,
+		   thisline_decision.diwfirstword, thisline_decision.diwlastword,
+		   next_sprite_entry > 0 ? e[-1].pos : -1, next_sprite_entry > 0 ? e[-1].max : -1, next_sprite_forced);
     if (sprres != RES_LORES)
 	thisline_decision.any_hires_sprites = 1;
 
@@ -1905,13 +1947,19 @@ static void record_sprite (int line, int num, int sprxp, uae_u16 *data, uae_u16 
 
 static void decide_sprites (unsigned int hpos)
 {
-    unsigned int nrs[MAX_SPRITES], posns[MAX_SPRITES];
+    /* Two entries per sprite: with AGA SSCAN2 a sprite can match twice a line */
+    unsigned int nrs[MAX_SPRITES * 2], posns[MAX_SPRITES * 2];
     unsigned int count, i;
      /* apparently writes to custom registers happen in the 3/4th of cycle
       * and sprite xpos comparator sees it immediately */
     unsigned int point = hpos * 2 - 3;
     unsigned int width = sprite_width;
     unsigned int window_width = (width << lores_shift) >> sprres;
+    /* AGA: with FMODE bit 15 (SSCAN2) set, SPRxPOS bit 7 (H8) is the sprite's
+     * scan-double bit and the horizontal compare uses only H7-H0, so the
+     * sprite matches at x and again at x + 256 lores pixels (WinUAE
+     * expand_fmode/matchsprites2_aga). Aonic draws its background this way. */
+    int sscan2 = (currprefs.chipset_mask & CSMASK_AGA) && (fmode & 0x8000);
 
     if (nodraw () || hpos < 0x14 || nr_armed == 0 || point == last_sprite_point)
 	return;
@@ -1921,40 +1969,55 @@ static void decide_sprites (unsigned int hpos)
 
     count = 0;
     for (i = 0; i < MAX_SPRITES; i++) {
-	unsigned int sprxp = spr[i].xpos;
-	unsigned int hw_xp = (sprxp >> sprite_buffer_res);
-	int window_xp = coord_hw_to_window_x (hw_xp) + (DIW_DDF_OFFSET << lores_shift);
-	unsigned int j;
-	unsigned int bestp;
+	unsigned int sprxp0 = spr[i].xpos;
+	unsigned int sub = sprxp0 & ((1 << sprite_buffer_res) - 1);
+	unsigned int hw_xp0 = (sprxp0 >> sprite_buffer_res);
+	unsigned int m, nmatch = 1;
 
 	if (!((debug_sprite_mask & magic_sprite_mask) & (1 << i)))
 	    continue;
 
-	if (! spr[i].armed || hw_xp <= last_sprite_point || hw_xp > point)
-	    continue;
-	if ( !(bplcon3 & 2) && /* sprites outside playfields enabled? */
-	    ((thisline_decision.diwfirstword >= 0 && window_xp + (int)window_width < thisline_decision.diwfirstword)
-	    || (thisline_decision.diwlastword >= 0 && window_xp > thisline_decision.diwlastword)))
+	if (! spr[i].armed)
 	    continue;
 
-	/* Sort the sprites in order of ascending X position before recording them.  */
-	for (bestp = 0; bestp < count; bestp++) {
-	    if (posns[bestp] > sprxp)
-		break;
-	    if (posns[bestp] == sprxp && nrs[bestp] < i)
-		break;
+	if (sscan2) {
+	    hw_xp0 &= 0xff;
+	    nmatch = 2;
 	}
-	for (j = count; j > bestp; j--) {
-	    posns[j] = posns[j-1];
-	    nrs[j] = nrs[j-1];
+
+	for (m = 0; m < nmatch; m++) {
+	    unsigned int hw_xp = hw_xp0 + m * 0x100;
+	    unsigned int sprxp = (hw_xp << sprite_buffer_res) | sub;
+	    int window_xp = coord_hw_to_window_x (hw_xp) + (DIW_DDF_OFFSET << lores_shift);
+	    unsigned int j;
+	    unsigned int bestp;
+
+	    if (hw_xp <= last_sprite_point || hw_xp > point)
+		continue;
+	    if ( !(bplcon3 & 2) && /* sprites outside playfields enabled? */
+		((thisline_decision.diwfirstword >= 0 && window_xp + (int)window_width < thisline_decision.diwfirstword)
+		|| (thisline_decision.diwlastword >= 0 && window_xp > thisline_decision.diwlastword)))
+		continue;
+
+	    /* Sort the sprites in order of ascending X position before recording them.  */
+	    for (bestp = 0; bestp < count; bestp++) {
+		if (posns[bestp] > sprxp)
+		    break;
+		if (posns[bestp] == sprxp && nrs[bestp] < i)
+		    break;
+	    }
+	    for (j = count; j > bestp; j--) {
+		posns[j] = posns[j-1];
+		nrs[j] = nrs[j-1];
+	    }
+	    posns[j] = sprxp;
+	    nrs[j] = i;
+	    count++;
 	}
-	posns[j] = sprxp;
-	nrs[j] = i;
-	count++;
     }
     for (i = 0; i < count; i++) {
 	unsigned int nr = nrs[i];
-	record_sprite (next_lineno, nr, spr[nr].xpos, sprdata[nr], sprdatb[nr], sprctl[nr], sprctl[nr ^ 1]);
+	record_sprite (next_lineno, nr, posns[i], sprdata[nr], sprdatb[nr], sprctl[nr], sprctl[nr ^ 1]);
     }
     last_sprite_point = point;
 }
@@ -2018,6 +2081,31 @@ static void finish_decisions (void)
     decide_diw (hpos);
     decide_line (hpos);
     decide_fetch (hpos);
+
+    /* No bitplane data on this line (BPLCON0 with 0 planes, e.g. Sanity
+     * Arte's copper-only tunnel) but inside the vertical display window and
+     * a sprite is armed: Denise still shows sprites inside the display
+     * window, so make it an empty playfield line instead of a border line,
+     * else its sprites are never decided or drawn. */
+    if (sprdbg > 0) {
+	if (thisline_decision.plfleft != -1)
+	    sprdbg_l_plf++;
+	else if (diwstate != DIW_waiting_stop)
+	    sprdbg_l_nodiw++;
+	else if (nr_armed == 0)
+	    sprdbg_l_noarm++;
+	else
+	    sprdbg_l_empty++;
+    }
+    if (thisline_decision.plfleft == -1 && nr_armed > 0 && diwstate == DIW_waiting_stop) {
+	/* filled in completely here: with bitplane DMA on, the fetch may have
+	 * started (fetch_state) without ever setting plfleft */
+	thisline_decision.plfleft = plfstrt;
+	thisline_decision.plfright = plfstrt;
+	thisline_decision.plflinelen = 0;
+	thisline_decision.bplres = RES_LORES;
+	thisline_decision.nr_planes = 0;
+    }
 
     if (thisline_decision.plfleft != -1 && thisline_decision.plflinelen == -1) {
 	if (fetch_state != fetch_not_started) {
@@ -2696,6 +2784,7 @@ void INTREQ (uae_u16 v)
     INTREQ_0 (v);
     serial_check_irq ();
     rethink_cias ();
+    gayle_rethink ();
 }
 
 static void ADKCON (int hpos, uae_u16 v)
@@ -3053,6 +3142,9 @@ static void BLTDPTL (uae_u16 v) { maybe_blit (current_hpos(), 0); bltdpt = (bltd
 
 static void BLTSIZE (uae_u16 v)
 {
+    if (blitdbg_frames > 0)
+	write_log ("BLTSIZE v=%d h=%02x size=%04x pc=%08x bplpt0=%08x%s\n", vpos, current_hpos (), v,
+		   m68k_getpc (&regs), bplpt[0], bltstate != BLT_done ? " (previous blit still running)" : "");
     maybe_blit (current_hpos(), 0);
 
     blt_info.vblitsize = v >> 6;
@@ -3061,6 +3153,10 @@ static void BLTSIZE (uae_u16 v)
 	blt_info.vblitsize = 1024;
     if (!blt_info.hblitsize)
 	blt_info.hblitsize = 64;
+    if (perfdbg > 0) {
+	perf_blit++;
+	perf_blitwords += blt_info.vblitsize * blt_info.hblitsize;
+    }
     do_blitter (current_hpos());
 }
 
@@ -3198,10 +3294,10 @@ STATIC_INLINE void SPRxDATB_1 (uae_u16 v, unsigned int num, unsigned int hpos)
 #endif
 }
 
-static void SPRxDATA (unsigned int hpos, uae_u16 v, unsigned int num) { decide_sprites (hpos); SPRxDATA_1 (v, num, hpos); }
-static void SPRxDATB (unsigned int hpos, uae_u16 v, unsigned int num) { decide_sprites (hpos); SPRxDATB_1 (v, num, hpos); }
-static void SPRxCTL  (unsigned int hpos, uae_u16 v, unsigned int num) { decide_sprites (hpos); SPRxCTL_1 (v, num, hpos); }
-static void SPRxPOS  (unsigned int hpos, uae_u16 v, unsigned int num) { decide_sprites (hpos); SPRxPOS_1 (v, num, hpos); }
+static void SPRxDATA (unsigned int hpos, uae_u16 v, unsigned int num) { if (sprdbg > 0) { sprdbg_wr[num]++; sprdbg_logwrite (hpos, 2, v, num); } decide_sprites (hpos); SPRxDATA_1 (v, num, hpos); }
+static void SPRxDATB (unsigned int hpos, uae_u16 v, unsigned int num) { if (sprdbg > 0) { sprdbg_wr[num]++; sprdbg_logwrite (hpos, 3, v, num); } decide_sprites (hpos); SPRxDATB_1 (v, num, hpos); }
+static void SPRxCTL  (unsigned int hpos, uae_u16 v, unsigned int num) { if (sprdbg > 0) { sprdbg_wr[num]++; sprdbg_logwrite (hpos, 1, v, num); } decide_sprites (hpos); SPRxCTL_1 (v, num, hpos); }
+static void SPRxPOS  (unsigned int hpos, uae_u16 v, unsigned int num) { if (sprdbg > 0) { sprdbg_wr[num]++; sprdbg_logwrite (hpos, 0, v, num); } decide_sprites (hpos); SPRxPOS_1 (v, num, hpos); }
 
 static void SPRxPTH  (unsigned int hpos, uae_u16 v, unsigned int num)
 {
@@ -3392,6 +3488,11 @@ static int test_copper_dangerous (unsigned int address)
 static void perform_copper_write (unsigned int old_hpos)
 {
     unsigned int address = cop_state.saved_i1 & 0x1FE;
+
+    if (perfdbg > 0)
+	perf_cop++;
+    if (copdbg_armed && (vpos == copdbg_line || (copdbg_from && vpos >= copdbg_line)))
+	write_log ("COP v=%d h=%02x %03x=%04x\n", vpos, old_hpos, address, cop_state.saved_i2 & 0xffff);
 
     if (debug_copper)
 	record_copper (cop_state.saved_ip - 4, old_hpos, vpos);
@@ -3774,7 +3875,12 @@ STATIC_INLINE void do_sprites_1 (unsigned int num, int cycle, unsigned int hpos)
     int dma, posctl = 0;
     uae_u16 data;
 
-    if (vpos == sprite_vblank_endline)
+    /* End of vblank resets only the sprite DMA state: with sprite DMA on,
+     * the POS/CTL fetch below disarms the sprite (the CTL write). With DMA
+     * off, sprites set up by the CPU/copper stay armed (WinUAE
+     * sprstartstop/generate_sprites). Sanity Arte writes its tunnel pillars
+     * on line 24 with sprite DMA off; disarming here on line 25 lost them. */
+    if (vpos == sprite_vblank_endline && dmaen (DMA_SPRITE))
 	spr_arm (num, 0);
 
 #if SPRITE_DEBUG > 3
@@ -3795,12 +3901,26 @@ STATIC_INLINE void do_sprites_1 (unsigned int num, int cycle, unsigned int hpos)
 #endif
 	s->dmastate = 0;
     }
-    if (!dmaen (DMA_SPRITE))
+    if (!dmaen (DMA_SPRITE)) {
+	if (sprdbg > 0 && s->dmastate)
+	    sprdbg_dmaoff++;
 	return;
+    }
     if (cycle && !s->dmacycle)
 	return; /* Superfrog intro flashing bee fix */
 
     dma = hpos < plfstrt || diwstate != DIW_waiting_stop;
+    if (sprdbg > 0 && s->dmastate) {
+	if (dma)
+	    sprdbg_fetch[num]++;
+	else {
+	    sprdbg_blocked[num]++;
+	    sprdbg_blk_plfstrt = plfstrt;
+	    sprdbg_blk_ddf = (ddfstrt << 8) | (ddfstop & 0xff);
+	    sprdbg_blk_vpos = vpos;
+	    sprdbg_blk_hpos = hpos;
+	}
+    }
     if (vpos == s->vstop || vpos == sprite_vblank_endline) {
 	s->dmastate = 0;
 	posctl = 1;
@@ -4217,8 +4337,82 @@ static void fpscounter (void)
     }
 }
 
+static void sprdbg_vsync (void)
+{
+    char buf[400];
+    int i, n;
+
+    if (sprdbg < 0)
+	sprdbg = getenv ("MORPHUAE_SPRDEBUG") != NULL;
+    if (sprdbg <= 0 || ++sprdbg_frames < 50)
+	return;
+    n = sprintf (buf, "SPRDBG %s dmacon=%04x ddf=%02x-%02x diw=%04x-%04x bplcon0=%04x bplcon3=%04x fmode=%04x vbend=%d dmaoff=%u",
+		 (currprefs.chipset_mask & CSMASK_AGA) ? "AGA" : (currprefs.chipset_mask & CSMASK_ECS_AGNUS) ? "ECS" : "OCS",
+		 dmacon, ddfstrt, ddfstop, diwstrt, diwstop, bplcon0, bplcon3, fmode, sprite_vblank_endline, sprdbg_dmaoff);
+    if (sprdbg_blk_vpos)
+	n += sprintf (buf + n, " lastblock: v=%d h=%02x plfstrt=%02x ddf=%04x", sprdbg_blk_vpos, sprdbg_blk_hpos, sprdbg_blk_plfstrt, sprdbg_blk_ddf);
+    write_log ("%s\n", buf);
+    n = sprintf (buf, "SPRDBG fetch/blocked/regwrites/drawn:");
+    for (i = 0; i < MAX_SPRITES; i++) {
+	n += sprintf (buf + n, " %d:%u/%u/%u/%u", i, sprdbg_fetch[i], sprdbg_blocked[i], sprdbg_wr[i], sprdbg_rec[i]);
+	sprdbg_fetch[i] = sprdbg_blocked[i] = sprdbg_wr[i] = sprdbg_rec[i] = 0;
+    }
+    write_log ("%s\n", buf);
+    write_log ("SPRDBG lines: bitplanes=%u outside_vdiw=%u noplanes_noarmed=%u noplanes_armed(fixed)=%u\n",
+	       sprdbg_l_plf, sprdbg_l_nodiw, sprdbg_l_noarm, sprdbg_l_empty);
+    sprdbg_l_plf = sprdbg_l_nodiw = sprdbg_l_noarm = sprdbg_l_empty = 0;
+    sprdbg_frames = sprdbg_dmaoff = sprdbg_blk_vpos = 0;
+    sprdbg_wlog = 40;
+}
+
+static void perfdbg_vsync (void)
+{
+    struct timeval tv;
+    long ms;
+
+    if (perfdbg < 0) {
+	perfdbg = getenv ("MORPHUAE_PERFDEBUG") != NULL;
+	gettimeofday (&perf_tv, NULL);
+    }
+    if (copdbg_line == -2) {
+	char *v = getenv ("MORPHUAE_COPDEBUG");
+	copdbg_line = v ? atoi (v) : -1;
+	copdbg_from = v && strchr (v, '+') != NULL;
+    }
+    copdbg_armed = 0;
+    if (blitdbg_frames > 0)
+	blitdbg_frames--;
+    if (copdbg_line >= 0) {
+	static int n;
+	if (++n >= 50) {
+	    n = 0;
+	    copdbg_armed = 1;
+	    blitdbg_frames = 3;
+	    write_log ("VSYNC frame start, bplpt0=%08x bplpt1=%08x\n", bplpt[0], bplpt[1]);
+	    write_log ("COP frame: dmacon=%04x bplcon0=%04x bplcon1=%04x fmode=%04x ddf=%02x-%02x diw=%04x-%04x\n",
+		       dmacon, bplcon0, bplcon1, fmode, ddfstrt, ddfstop, diwstrt, diwstop);
+	}
+    }
+    if (perfdbg <= 0 || ++perf_frames < 50)
+	return;
+    gettimeofday (&tv, NULL);
+    ms = ((long)tv.tv_sec - (long)perf_tv.tv_sec) * 1000 + ((long)tv.tv_usec - (long)perf_tv.tv_usec) / 1000;
+    perf_tv = tv;
+    write_log ("PERF 50 frames in %ld ms (%s) | copper writes %u, CPU custom writes %u, color changes %u, blits %u (%lu words) | cpu=%d speed=%d jit=%d dmacon=%04x bplcon0=%04x fmode=%04x\n",
+	       ms, ms > 1100 ? "SLOW" : "ok", perf_cop, perf_cpuw, perf_col, perf_blit, perf_blitwords,
+	       currprefs.cpu_level, currprefs.m68k_speed, currprefs.cachesize, dmacon, bplcon0, fmode);
+    perf_cop = perf_cpuw = perf_col = perf_blit = perf_frames = 0;
+    perf_blitwords = 0;
+}
+
 static void vsync_handler (void)
 {
+    sprdbg_vsync ();
+    perfdbg_vsync ();
+    {
+	extern void m68k_poll_real_percent (void);
+	m68k_poll_real_percent ();
+    }
     //fpscounter ();
 
     //Set the JIT indicator on the UI and then clear it
@@ -4377,6 +4571,7 @@ void hsync_handler (void)
     eventtab[ev_hsync].evtime += get_cycles () - eventtab[ev_hsync].oldcycles;
     eventtab[ev_hsync].oldcycles = get_cycles ();
     CIA_hsync_handler ();
+    gayle_hsync ();
 #ifdef CD32
     AKIKO_hsync_handler ();
 #endif
@@ -5106,6 +5301,10 @@ void REGPARAM2 custom_wput (uaecptr addr, uae_u32 value)
 #ifdef CUSTOM_DEBUG
     write_log ("%d:%d:wput: %04.4X %04.4X pc=%p\n", hpos, vpos, addr & 0x01fe, value & 0xffff, m68k_getpc (&regs));
 #endif
+    if (perfdbg > 0)
+	perf_cpuw++;
+    if (copdbg_armed && (vpos == copdbg_line || (copdbg_from && vpos >= copdbg_line)))
+	write_log ("CPU v=%d h=%02x %03x=%04x pc=%08x\n", vpos, hpos, addr & 0x1fe, value & 0xffff, m68k_getpc (&regs));
     sync_copper_with_cpu (hpos, 1);
     if (addr & 1) {
 	addr &= ~1;

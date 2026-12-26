@@ -140,7 +140,7 @@
 
 #define STRNAME     "MorphUAE"
 #define STRVERSION  "2"
-#define STRREVISION "0"
+#define STRREVISION "1"
 
 #define DATE        __AMIGADATE__
 #define VSTRING     STRVERSION"."STRREVISION " ("DATE") "
@@ -191,11 +191,11 @@ STRPTR sshotval;
 char sshotstr[1024];
 int sshotcntr = 1;
 
-#define ISETTINGSNUM 23
-#define SSETTINGSNUM 14
+#define ISETTINGSNUM 28
+#define SSETTINGSNUM 28
 
 long set_ints[ISETTINGSNUM];
-char set_strs[SSETTINGSNUM][128];
+char set_strs[SSETTINGSNUM][1024];   /* path gadgets take up to 1023 characters */
 
 #define ASF_HEADER  0x41534620     // ASF
 
@@ -225,6 +225,17 @@ char *get_last_adf(int devnum);
       StringFrame,\
       MUIA_ControlChar    , controlchar,\
       MUIA_String_MaxLen  , maxlen,\
+      MUIA_String_Contents, contents,\
+      MUIA_Weight, weight,\
+      MUIA_ObjectID, id,\
+      MUIA_UserData, id,\
+      End
+
+#define MyIntString(contents, id, weight)\
+   StringObject,\
+      StringFrame,\
+      MUIA_String_Accept  , "-0123456789",\
+      MUIA_String_MaxLen  , 8,\
       MUIA_String_Contents, contents,\
       MUIA_Weight, weight,\
       MUIA_ObjectID, id,\
@@ -342,7 +353,7 @@ static STRPTR SubPagesGen[5];
 static STRPTR SubPagesOCS[4];
 static STRPTR SubPagesECS[5];
 static STRPTR SubPagesAGA[4];
-static STRPTR SubPagesCUS[7];
+static STRPTR SubPagesCUS[8];
 
 #define DEFAULT_GFX_WIDTH    640
 #define DEFAULT_GFX_HEIGHT   512
@@ -546,6 +557,7 @@ static LONG Render_SourceHeight(void)
 #define MUIV_Settings_Save      8
 #define MUIV_Settings_Cancel    9
 #define MUIV_Settings_Window    10
+#define MUIV_Settings_Hardfiles 11   /* update the Hardfiles page's disabled gadgets */
 
 #define MUIA_Runtime_Port0     (TAGBASE_DEVELIN | 0x0035)
 #define MUIA_Runtime_Port1     (TAGBASE_DEVELIN | 0x0036)
@@ -880,6 +892,24 @@ void fetch_current_settings(void)
    GetAttr(MUIA_String_Contents, cus_volname2_str, (ULONG *)&sval);
    strcpy (set_strs[strcntr++], sval);
 
+   // Custom Tab, Hardfiles page
+   get(but_cus_hdcontroller, MUIA_Cycle_Active, &ival);
+   set_ints[scntr++] = ival;
+   for (int h = 0; h < HDF_SLOTS; h++)
+   {
+      Object *strs[7] = { cus_hdf_str[h], cus_hdfdev_str[h], cus_hdfboot_str[h], cus_hdfsecs_str[h],
+                          cus_hdfsurf_str[h], cus_hdfres_str[h], cus_hdfblk_str[h] };
+      get(chk_cus_hdf[h], MUIA_Selected, &ival);
+      set_ints[scntr++] = ival;
+      get(chk_cus_hdfro[h], MUIA_Selected, &ival);
+      set_ints[scntr++] = ival;
+      for (int k = 0; k < 7; k++)
+      {
+         GetAttr(MUIA_String_Contents, strs[k], (ULONG *)&sval);
+         strcpy (set_strs[strcntr++], sval);
+      }
+   }
+
 }
 
 BOOL compare_settings(void)
@@ -975,6 +1005,24 @@ BOOL compare_settings(void)
    if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
    GetAttr(MUIA_String_Contents, cus_volname2_str, (ULONG *)&sval);
    if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
+
+   // Custom Tab, Hardfiles page
+   get(but_cus_hdcontroller, MUIA_Cycle_Active, &ival);
+   if (set_ints[scntr++] != ival) return TRUE;
+   for (int h = 0; h < HDF_SLOTS; h++)
+   {
+      Object *strs[7] = { cus_hdf_str[h], cus_hdfdev_str[h], cus_hdfboot_str[h], cus_hdfsecs_str[h],
+                          cus_hdfsurf_str[h], cus_hdfres_str[h], cus_hdfblk_str[h] };
+      get(chk_cus_hdf[h], MUIA_Selected, &ival);
+      if (set_ints[scntr++] != ival) return TRUE;
+      get(chk_cus_hdfro[h], MUIA_Selected, &ival);
+      if (set_ints[scntr++] != ival) return TRUE;
+      for (int k = 0; k < 7; k++)
+      {
+         GetAttr(MUIA_String_Contents, strs[k], (ULONG *)&sval);
+         if (strcmp(set_strs[strcntr++], sval) != 0) return TRUE;
+      }
+   }
 
 
    return FALSE;
@@ -1243,7 +1291,32 @@ void Populate_Strings(void)
       SubPagesCUS[2] = Locale_GetString(MSG_SETTINGS_CHIPSET_TITLE);
       SubPagesCUS[3] = Locale_GetString(MSG_SETTINGS_CPU_TITLE);
       SubPagesCUS[4] = Locale_GetString(MSG_SETTINGS_HARDDISK_TITLE);
-      SubPagesCUS[5] = Locale_GetString(MSG_SETTINGS_MISC);
+      SubPagesCUS[5] = Locale_GetString(MSG_SETTINGS_HARDFILE_TITLE);
+      SubPagesCUS[6] = Locale_GetString(MSG_SETTINGS_MISC);
+}
+/*=*/
+
+/*=------------------------- update_hardfile_gadgets() ------------------------*
+ * The Hardfiles page: a slot's gadgets follow its checkbox; the device name  *
+ * is only used with uaehf.device (an IDE drive is Kickstart's scsi.device).   *
+ * Set in this order: a group's MUIA_Disabled also sets its children's.       *
+ *----------------------------------------------------------------------------*/
+void update_hardfile_gadgets(void)
+{
+   LONG ctrl = HDCTRL_UAEHF, on = 0;
+
+   if (!but_cus_hdcontroller)
+      return;
+   get(but_cus_hdcontroller, MUIA_Cycle_Active, &ctrl);
+   for (int h = 0; h < HDF_SLOTS; h++)
+   {
+      get(chk_cus_hdf[h], MUIA_Selected, &on);
+      set(pop_cus_hdf[h], MUIA_Disabled, !on);
+      set(grp_cus_hdf[h], MUIA_Disabled, !on);
+      set(grp_cus_hdfgeo[h], MUIA_Disabled, !on || ctrl != HDCTRL_UAEHF);
+      set(cus_hdfdev_str[h], MUIA_Disabled, !on || ctrl != HDCTRL_UAEHF);
+      set(cus_hdfboot_str[h], MUIA_Disabled, !on || ctrl != HDCTRL_UAEHF);
+   }
 }
 /*=*/
 
@@ -1320,6 +1393,21 @@ void reset_tab(unsigned int tab)
          set(cus_harddisk2_str, MUIA_String_Contents, "PROGDIR:Harddisks/");
          set(cus_devname2_str, MUIA_String_Contents, "DH1");
          set(cus_volname2_str, MUIA_String_Contents, "Work");
+         // Hardfiles page: off, uaehf.device, RDB geometry (0/0/0/512)
+         set(but_cus_hdcontroller, MUIA_Cycle_Active, HDCTRL_UAEHF);
+         for (int h = 0; h < HDF_SLOTS; h++)
+         {
+            set(chk_cus_hdf[h], MUIA_Selected, FALSE);
+            set(cus_hdf_str[h], MUIA_String_Contents, "PROGDIR:Hardfiles/");
+            set(cus_hdfdev_str[h], MUIA_String_Contents, h == 0 ? "DH2" : "DH3");
+            set(chk_cus_hdfro[h], MUIA_Selected, FALSE);
+            set(cus_hdfboot_str[h], MUIA_String_Contents, h == 0 ? "0" : "-1");
+            set(cus_hdfsecs_str[h], MUIA_String_Contents, "0");
+            set(cus_hdfsurf_str[h], MUIA_String_Contents, "0");
+            set(cus_hdfres_str[h], MUIA_String_Contents, "0");
+            set(cus_hdfblk_str[h], MUIA_String_Contents, "512");
+         }
+         update_hardfile_gadgets();
          set(but_cus_cpu, MUIA_Cycle_Active, 1);      // 68020+FPU
          set(but_cus_jit, MUIA_Cycle_Active, 0);      // Off
          set(but_cus_jitmem, MUIA_Cycle_Active, 0);   // Safe
@@ -1367,6 +1455,10 @@ void setup_specific(int conf)
    // Only the Custom configuration has a Picasso96 board and a PPC card.
    changed_prefs.gfxmem_size = 0;
    changed_prefs.ppc_card = PPC_CARD_NONE;
+   // ...and IDE drives (the Hardfiles page).
+   changed_prefs.cs_ide = IDE_NONE;
+   changed_prefs.ide_path[0][0] = changed_prefs.ide_path[1][0] = 0;
+   changed_prefs.ide_readonly[0] = changed_prefs.ide_readonly[1] = 0;
 
    // Only the Custom configuration with JIT enabled uses the JIT. A restart
    // via "Use" keeps the previous prefs, so clear what the JIT setup below
@@ -1465,6 +1557,54 @@ void setup_specific(int conf)
       }
       else
             debug_print("%s (%d) - CHK-Harddisk 2 - INACTIVE\n", __func__, __LINE__);
+
+      // Hardfiles page: .hdf files through uaehf.device (geometry 0/0/0 means
+      // the hardfile has its own partition table, an RDB), or as the master
+      // and slave drive of the A600/A1200 or A4000 IDE (gayle.c), which
+      // Kickstart's scsi.device drives: those need an RDB.
+      get(but_cus_hdcontroller, MUIA_Cycle_Active, &val);
+      changed_prefs.cs_ide = (val == HDCTRL_A1200 ? IDE_A600A1200 : val == HDCTRL_A4000 ? IDE_A4000 : IDE_NONE);
+      for (int h = 0; h < HDF_SLOTS; h++)
+      {
+         STRPTR path, dev, tmps;
+         LONG ro, boot, secs, surf, res, blk;
+         const char *err;
+
+         get(chk_cus_hdf[h], MUIA_Selected, &val);
+         if (!val)
+            continue;
+         GetAttr(MUIA_String_Contents, cus_hdf_str[h], (ULONG *)&path);
+         if (changed_prefs.cs_ide != IDE_NONE)
+         {
+            get(chk_cus_hdfro[h], MUIA_Selected, &ro);
+            strncpy(changed_prefs.ide_path[h], path ? (char *)path : "", sizeof changed_prefs.ide_path[h] - 1);
+            changed_prefs.ide_path[h][sizeof changed_prefs.ide_path[h] - 1] = 0;
+            changed_prefs.ide_readonly[h] = ro ? 1 : 0;
+            write_log("Hardfile %d '%s' (IDE %s%s)\n", h + 1, changed_prefs.ide_path[h],
+                      h ? "slave" : "master", ro ? ", read-only" : "");
+            continue;
+         }
+         GetAttr(MUIA_String_Contents, cus_hdfdev_str[h], (ULONG *)&dev);
+         get(chk_cus_hdfro[h], MUIA_Selected, &ro);
+         GetAttr(MUIA_String_Contents, cus_hdfboot_str[h], (ULONG *)&tmps); boot = atoi(tmps);
+         GetAttr(MUIA_String_Contents, cus_hdfsecs_str[h], (ULONG *)&tmps); secs = atoi(tmps);
+         GetAttr(MUIA_String_Contents, cus_hdfsurf_str[h], (ULONG *)&tmps); surf = atoi(tmps);
+         GetAttr(MUIA_String_Contents, cus_hdfres_str[h], (ULONG *)&tmps); res = atoi(tmps);
+         GetAttr(MUIA_String_Contents, cus_hdfblk_str[h], (ULONG *)&tmps); blk = atoi(tmps);
+         if (blk <= 0)
+            blk = 512;
+         if (boot < -128) boot = -128;
+         if (boot > 127) boot = 127;
+         /* volname NULL = a hardfile, not a drawer */
+         err = add_filesys_unit(currprefs.mountinfo, (dev && *dev) ? (char *)dev : NULL, NULL, path,
+                                ro ? 1 : 0, secs, surf, res, blk, boot, NULL, 0);
+         if (err)
+            write_log("Hardfile %d '%s': %s\n", h + 1, path, err);
+         else
+            write_log("Hardfile %d '%s' (%s, %d/%d/%d/%d, boot priority %d%s)\n", h + 1, path,
+                      (secs || surf || res) ? "geometry" : "RDB", (int)secs, (int)surf, (int)res, (int)blk,
+                      (int)boot, ro ? ", read-only" : "");
+      }
 
       get(but_cus_chipset, MUIA_Cycle_Active, &val);
       changed_prefs.chipset_mask = (val == 0 ? 0 : val == 1 ? 3 : 7);
@@ -2672,6 +2812,16 @@ static void Render_FullscreenWantedSize(struct RenderData *data, LONG *width, LO
 
 // Open a custom screen for fullscreen mode, sized for the current display.
 // Returns NULL if no suitable mode exists or the screen could not open.
+/* Keep the MorphOS screen blanker away while our fullscreen screen is open
+ * (SA_StopBlanker nests: every TRUE is undone by one FALSE). */
+static void Render_CloseFullscreenScreen(struct Screen *scr)
+{
+#ifdef SA_StopBlanker
+   SetAttrs(scr, SA_StopBlanker, FALSE, TAG_DONE);
+#endif
+   CloseScreen(scr);
+}
+
 static struct Screen *Render_OpenFullscreenScreen(struct RenderData *data)
 {
    struct Screen *scr;
@@ -2703,6 +2853,9 @@ static struct Screen *Render_OpenFullscreenScreen(struct RenderData *data)
       return NULL;
    }
 
+#ifdef SA_StopBlanker
+   SetAttrs(scr, SA_StopBlanker, TRUE, TAG_DONE);
+#endif
    data->modeid      = modeid;
    data->ScrWidth    = scr->Width;
    data->ScrHeight   = scr->Height;
@@ -2742,7 +2895,7 @@ static BOOL Render_ResizeFullscreen(struct RenderData *data)
       data->screen = new_screen;
       set(win_main, MUIA_Window_Screen, new_screen);
       if (old_screen && old_screen != data->ogscreen)
-         CloseScreen(old_screen);
+         Render_CloseFullscreenScreen(old_screen);
       fscheck = TRUE;
    }
    /* else keep the old screen; the frame is scaled to fit as before */
@@ -3262,7 +3415,7 @@ static ULONG Render_Dispose(struct IClass *cl, Object *obj, Msg msg)
 
    if (data->FullScreen)
    {
-      CloseScreen(data->screen);
+      Render_CloseFullscreenScreen(data->screen);
       data->FullScreen = FALSE;
    }
 
@@ -3553,7 +3706,7 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                    * it is now safe to close it.
                    */
                   if (old_fullscreen_screen && old_fullscreen_screen != data->ogscreen)
-                     CloseScreen(old_fullscreen_screen);
+                     Render_CloseFullscreenScreen(old_fullscreen_screen);
 
                if (uae_get_toolbar())
                   set(obj_rendermcc, MUIA_Toolbar_Active, MUIV_Toolbar_On);
@@ -4000,6 +4153,8 @@ static ULONG Render_Set(struct IClass *cl, Object *obj, struct opSet *msg)
                   fetch_current_settings();
                   set(win_settings, MUIA_Window_Open, TRUE);
                }
+               else if (tag->ti_Data == MUIV_Settings_Hardfiles)
+                  update_hardfile_gadgets();
                else // MUIV_Settings_Cancel
                   set(win_settings, MUIA_Window_Open, FALSE);
                break;
@@ -5649,6 +5804,99 @@ static int mui_setup_window(void)
                                            End,
                                            //
                                            Child, VGroup,
+                                              // Hardfiles Page...
+                                              Child, HGroup,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_HDCONTROLLER)),
+                                                 Child, but_cus_hdcontroller = CycleObject, MUIA_Cycle_Entries, cyc_cus_hdcontroller,
+                                                    MUIA_ObjectID, ID_PRFS_CUS_HDCONTROLLER, MUIA_UserData, ID_PRFS_CUS_HDCONTROLLER,
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_HDCONTROLLER),
+                                                 End,
+                                                 Child, HSpace(0),
+                                              End,
+                                              Child, HGroup,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_HDF1)),
+                                                 Child, HSpace(0),
+                                              End,
+                                              Child, HGroup,
+                                                 Child, chk_cus_hdf[0] = MUICreateCheckbox(FALSE, ID_PRFS_CUS_USEHDF1),
+                                                 Child, pop_cus_hdf[0] = PopaslObject,
+                                                    MUIA_Popstring_String, cus_hdf_str[0] = MyKeyString("PROGDIR:Hardfiles/", 1023, NULL, ID_PRFS_CUS_HDF1, 100),
+                                                    MUIA_Popstring_Button, PopButton(MUII_PopFile),
+                                                    MUIA_Disabled, TRUE,
+                                                    ASLFR_TitleText, Locale_GetString(MSG_SETTINGS_HDFPATH),
+                                                    ASLFR_DoPatterns, TRUE,
+                                                    ASLFR_InitialPattern, "#?.hdf",
+                                                 End,
+                                              End,
+                                              Child, grp_cus_hdf[0] = HGroup,
+                                                 MUIA_Disabled, TRUE,
+                                                 Child, KeyLabel2(Locale_GetString(MSG_SETTINGS_DEVICENAME),'d'),
+                                                 Child, cus_hdfdev_str[0] = StringObject, StringFrame,
+                                                    MUIA_String_MaxLen, 32, MUIA_String_Contents, "DH2", MUIA_Weight, 20,
+                                                    MUIA_ObjectID, ID_PRFS_CUS_HDFDEV1, MUIA_UserData, ID_PRFS_CUS_HDFDEV1,
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_HDFDEVNAME),
+                                                 End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_READONLY)),
+                                                 Child, chk_cus_hdfro[0] = MUICreateCheckbox(FALSE, ID_PRFS_CUS_HDFRO1),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_BOOTPRI)),
+                                                 Child, cus_hdfboot_str[0] = MyIntString("0", ID_PRFS_CUS_HDFBOOT1, 15),
+                                              End,
+                                              Child, grp_cus_hdfgeo[0] = HGroup,
+                                                 MUIA_Disabled, TRUE,
+                                                 MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_HDFGEOMETRY),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_SECTORS)),
+                                                 Child, cus_hdfsecs_str[0] = MyIntString("0", ID_PRFS_CUS_HDFSECS1, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_SURFACES)),
+                                                 Child, cus_hdfsurf_str[0] = MyIntString("0", ID_PRFS_CUS_HDFSURF1, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_RESERVED)),
+                                                 Child, cus_hdfres_str[0] = MyIntString("0", ID_PRFS_CUS_HDFRES1, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_BLOCKSIZE)),
+                                                 Child, cus_hdfblk_str[0] = MyIntString("512", ID_PRFS_CUS_HDFBLK1, 10),
+                                              End,
+                                              Child, HGroup,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_HDF2)),
+                                                 Child, HSpace(0),
+                                              End,
+                                              Child, HGroup,
+                                                 Child, chk_cus_hdf[1] = MUICreateCheckbox(FALSE, ID_PRFS_CUS_USEHDF2),
+                                                 Child, pop_cus_hdf[1] = PopaslObject,
+                                                    MUIA_Popstring_String, cus_hdf_str[1] = MyKeyString("PROGDIR:Hardfiles/", 1023, NULL, ID_PRFS_CUS_HDF2, 100),
+                                                    MUIA_Popstring_Button, PopButton(MUII_PopFile),
+                                                    MUIA_Disabled, TRUE,
+                                                    ASLFR_TitleText, Locale_GetString(MSG_SETTINGS_HDFPATH),
+                                                    ASLFR_DoPatterns, TRUE,
+                                                    ASLFR_InitialPattern, "#?.hdf",
+                                                 End,
+                                              End,
+                                              Child, grp_cus_hdf[1] = HGroup,
+                                                 MUIA_Disabled, TRUE,
+                                                 Child, KeyLabel2(Locale_GetString(MSG_SETTINGS_DEVICENAME),'d'),
+                                                 Child, cus_hdfdev_str[1] = StringObject, StringFrame,
+                                                    MUIA_String_MaxLen, 32, MUIA_String_Contents, "DH3", MUIA_Weight, 20,
+                                                    MUIA_ObjectID, ID_PRFS_CUS_HDFDEV2, MUIA_UserData, ID_PRFS_CUS_HDFDEV2,
+                                                    MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_HDFDEVNAME),
+                                                 End,
+                                                 Child, Label1(Locale_GetString(MSG_SETTINGS_READONLY)),
+                                                 Child, chk_cus_hdfro[1] = MUICreateCheckbox(FALSE, ID_PRFS_CUS_HDFRO2),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_BOOTPRI)),
+                                                 Child, cus_hdfboot_str[1] = MyIntString("-1", ID_PRFS_CUS_HDFBOOT2, 15),
+                                              End,
+                                              Child, grp_cus_hdfgeo[1] = HGroup,
+                                                 MUIA_Disabled, TRUE,
+                                                 MUIA_ShortHelp, Locale_GetString(MSG_SHORTHELP_HDFGEOMETRY),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_SECTORS)),
+                                                 Child, cus_hdfsecs_str[1] = MyIntString("0", ID_PRFS_CUS_HDFSECS2, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_SURFACES)),
+                                                 Child, cus_hdfsurf_str[1] = MyIntString("0", ID_PRFS_CUS_HDFSURF2, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_RESERVED)),
+                                                 Child, cus_hdfres_str[1] = MyIntString("0", ID_PRFS_CUS_HDFRES2, 10),
+                                                 Child, Label2(Locale_GetString(MSG_SETTINGS_BLOCKSIZE)),
+                                                 Child, cus_hdfblk_str[1] = MyIntString("512", ID_PRFS_CUS_HDFBLK2, 10),
+                                              End,
+                                              Child, VSpace(0),
+                                           End,
+                                           //
+                                           Child, VGroup,
                                               // Misc Page...
                                               Child, ColGroup(2),
                                                  Child, Label1(Locale_GetString(MSG_SETTINGS_BSDSOCKET)),
@@ -5776,6 +6024,10 @@ static int mui_setup_window(void)
    DoMethod(chk_harddisk2, MUIM_Notify, MUIA_Selected, FALSE, cyc_cus_harddisk2, 3, MUIM_Set, MUIA_Disabled, TRUE);
    DoMethod(chk_harddisk2, MUIM_Notify, MUIA_Selected, FALSE, grp_cus_harddisk2, 3, MUIM_Set, MUIA_Disabled, TRUE);
 
+   DoMethod(but_cus_hdcontroller, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime, obj_rendermcc, 3, MUIM_Set, MUIA_Settings_Adjust, MUIV_Settings_Hardfiles);
+   for (int h = 0; h < HDF_SLOTS; h++)
+      DoMethod(chk_cus_hdf[h], MUIM_Notify, MUIA_Selected, MUIV_EveryTime, obj_rendermcc, 3, MUIM_Set, MUIA_Settings_Adjust, MUIV_Settings_Hardfiles);
+
    DoMethod(but_use, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Settings_Adjust, MUIV_Settings_Use);
    DoMethod(but_saveuse, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Settings_Adjust, MUIV_Settings_SaveUse);
    DoMethod(but_save, MUIM_Notify, MUIA_Pressed, FALSE, obj_rendermcc, 3, MUIM_Set, MUIA_Settings_Adjust, MUIV_Settings_Save);
@@ -5783,6 +6035,7 @@ static int mui_setup_window(void)
 
    set(obj_rendermcc, MUIA_Settings_Adjust, MUIV_Reset_All);
    DoMethod(app, MUIM_Application_Load, MUIV_Application_Load_ENV);
+   update_hardfile_gadgets();   /* the loaded checkboxes may not have changed, so no notify */
 
    /* Old-style UAE config is authoritative for amiga.use_overlay. */
    if (uae_get_oldconfig())
@@ -5935,7 +6188,7 @@ int graphics_setup (int argc, char **argv)
    if (argc == 0)
       FetchTools(argc, argv);
 
-   Locale_Open("MorphUAE.catalog", 2, 0);
+   Locale_Open("MorphUAE.catalog", 2, 1);
    Populate_Strings();
    morphuae_icon = GetDiskObject("PROGDIR:MorphUAE");
 

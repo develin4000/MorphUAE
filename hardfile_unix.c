@@ -12,6 +12,13 @@
 
 #include "filesys.h"
 
+/* MorphOS: hardfiles go through dos.library with 64-bit seeks (Seek64), so
+ * they may be larger than 2 GB. The C library's off_t is only 32-bit here.
+ * hfd->handle holds the BPTR file handle; 0 = not open. The hardfile threads
+ * (thread.c) are dos Processes, so they can use the handle. */
+#include <dos/dos.h>
+#include <proto/dos.h>
+
 //#define HDF_DEBUG
 #ifdef  HDF_DEBUG
 #define DEBUG_LOG write_log ( "%s: ", __func__); write_log
@@ -22,7 +29,7 @@
 
 static int hdf_seek (struct hardfiledata *hfd, uae_u64 offset)
 {
-    off_t ret;
+    QUAD ret;
 
     DEBUG_LOG ("called with offset=0x%llx\n", offset);
 
@@ -42,12 +49,7 @@ static int hdf_seek (struct hardfiledata *hfd, uae_u64 offset)
 	abort ();
     }
 
-  if (offset >= 0x80000000 && sizeof (off_t) < sizeof (uae_u64)) {
-	DEBUG_LOG ("Failed to seek passed 2GB limit (0x%llx)\n", offset);
-	return -1;
-    }
-
-    ret = lseek (hfd->handle, offset, SEEK_SET);
+    ret = Seek64 ((BPTR) hfd->handle, (QUAD) offset, OFFSET_BEGINNING);
 
     if (ret == -1) {
 	DEBUG_LOG ("seek failed\n");
@@ -60,14 +62,14 @@ static int hdf_seek (struct hardfiledata *hfd, uae_u64 offset)
 
 static void poscheck (struct hardfiledata *hfd, int len)
 {
-    off_t pos;
+    QUAD pos;
 
     if (hfd->offset != hfd->offset2 || hfd->size != hfd->size2) {
 	gui_message ("hd: memory corruption detected in poscheck");
 	abort ();
     }
 
-    pos = lseek (hfd->handle, 0, SEEK_CUR);
+    pos = Seek64 ((BPTR) hfd->handle, 0, OFFSET_CURRENT);
 
     if (pos == -1 ) {
 	gui_message ("hd: poscheck failed. seek failure, error %d", errno);
@@ -94,14 +96,34 @@ static void poscheck (struct hardfiledata *hfd, int len)
 
 int hdf_open (struct hardfiledata *hfd, const char *name)
 {
-    int handle;
+    BPTR handle;
 
     DEBUG_LOG ("called with name=%s\n",name);
 
-   if ((handle = open (name, hfd->readonly ? O_RDONLY : O_RDWR)) != -1) {
-	int i;
+    /* MODE_OLDFILE opens an existing file for reading and writing. A
+     * write-protected file fails here unless read-only was asked, so the
+     * caller retries read-only (as open (O_RDWR) did). */
+    handle = Open ((STRPTR) name, MODE_OLDFILE);
+    if (handle && !hfd->readonly) {
+	struct FileInfoBlock *fib = AllocDosObject (DOS_FIB, NULL);
+	int protected = 0;
 
-	hfd->handle = handle;
+	if (fib) {
+	    if (ExamineFH (handle, fib))
+		protected = (fib->fib_Protection & FIBF_WRITE) != 0;
+	    FreeDosObject (DOS_FIB, fib);
+	}
+	if (protected) {
+	    Close (handle);
+	    handle = 0;
+	}
+    }
+
+    if (handle) {
+	int i;
+	QUAD end;
+
+	hfd->handle = (int) handle;
 	hfd->cache = 0;
 
 	i = strlen (name) - 1;
@@ -115,9 +137,17 @@ int hdf_open (struct hardfiledata *hfd, const char *name)
 	    i--;
 	}
 
-	hfd->size = hfd->size2 = lseek (handle, 0, SEEK_END);
+	/* Seek64 returns the previous position: the second call gives the end. */
+	Seek64 (handle, 0, OFFSET_END);
+	end = Seek64 (handle, 0, OFFSET_BEGINNING);
+	if (end < 0) {
+	    write_log ("Hardfile '%s': cannot get its size\n", name);
+	    Close (handle);
+	    hfd->handle = 0;
+	    return 0;
+	}
+	hfd->size = hfd->size2 = (uae_u64) end;
 	hfd->blocksize = 512;
-	lseek (handle, 0, SEEK_SET);
 
 	DEBUG_LOG ("okay\n");
 	return 1;
@@ -131,8 +161,14 @@ extern int hdf_dup (struct hardfiledata *dhfd, const struct hardfiledata *shfd)
 {
     DEBUG_LOG ("called\n");
 
-    if (shfd->handle >= 0) {
-	dhfd->handle = dup (shfd->handle);
+    /* A second handle on the same file (the copied mount list keeps its own). */
+    if (shfd->handle) {
+	char name[1024];
+	BPTR handle = 0;
+
+	if (NameFromFH ((BPTR) shfd->handle, name, sizeof name))
+	    handle = Open (name, MODE_OLDFILE);
+	dhfd->handle = (int) handle;
     }
 
     return 0;
@@ -142,8 +178,9 @@ void hdf_close (struct hardfiledata *hfd)
 {
     DEBUG_LOG ("called\n");
 
-    close (hfd->handle);
-    hfd->handle = -1;
+    if (hfd->handle)
+	Close ((BPTR) hfd->handle);
+    hfd->handle = 0;
 }
 
 int hdf_read (struct hardfiledata *hfd, void *buffer, uae_u64 offset, int len)
@@ -155,7 +192,7 @@ int hdf_read (struct hardfiledata *hfd, void *buffer, uae_u64 offset, int len)
     hfd->cache_valid = 0;
     hdf_seek (hfd, offset);
     poscheck (hfd, len);
-    n = read (hfd->handle, buffer, len);
+    n = Read ((BPTR) hfd->handle, buffer, len);
 
     DEBUG_LOG ("read %d bytes\n", n);
 
@@ -171,7 +208,7 @@ int hdf_write (struct hardfiledata *hfd, void *buffer, uae_u64 offset, int len)
     hfd->cache_valid = 0;
     hdf_seek (hfd, offset);
     poscheck (hfd, len);
-    n = write (hfd->handle, buffer, len);
+    n = Write ((BPTR) hfd->handle, buffer, len);
 
     DEBUG_LOG ("Wrote %d bytes\n", n);
 

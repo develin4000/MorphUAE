@@ -224,27 +224,34 @@ unsigned long cycles_mask, cycles_val;
  * alone; a 68020 also needs fewer clocks per instruction, which is
  * calibrated against a real A1200 (SysInfo).
  *
+ * 35: Sanity's Roots v2.0 copper zoomer plays its music at the right
+ * speed at 35, too slow at 50 (2026-12-13, user's test).
+ *
  * For calibrating without a rebuild: ENV:MorphUAE_RealCPUPercent, the
- * cost of a 68020 instruction in percent of the 68000's (10-100). */
-#define REAL_020_PERCENT 50
+ * cost of a 68020 instruction in percent of the 68000's (10-100),
+ * re-read about once a second (m68k_poll_real_percent). */
+#define REAL_020_PERCENT 35
 
 static unsigned long cycles_mult = 256;     /* 256 = unchanged */
 
+extern int uae_live_env_int (const char *, int);
+static int real_020_pct;
+
+static int read_real_020_percent (void)
+{
+    int p = uae_live_env_int ("MorphUAE_RealCPUPercent", REAL_020_PERCENT);
+    if (p < 10 || p > 100)
+	p = REAL_020_PERCENT;
+    return p;
+}
+
 static int real_020_percent (void)
 {
-    static int percent;
-
-    if (!percent) {
-	char *v = getenv ("MorphUAE_RealCPUPercent");
-	percent = REAL_020_PERCENT;
-	if (v) {
-	    int p = atoi (v);
-	    if (p >= 10 && p <= 100)
-		percent = p;
-	}
-	write_log ("CPU: \"Real\" speed with a 68020+ costs %d%% of the 68000's cycles\n", percent);
+    if (!real_020_pct) {
+	real_020_pct = read_real_020_percent ();
+	write_log ("CPU: \"Real\" speed with a 68020+ costs %d%% of the 68000's cycles\n", real_020_pct);
     }
-    return percent;
+    return real_020_pct;
 }
 
 static void update_68k_cycles (void)
@@ -258,6 +265,26 @@ static void update_68k_cycles (void)
     cycles_mult = 256;
     if (currprefs.m68k_speed == 0 && currprefs.cpu_level >= 2)
 	cycles_mult = real_020_percent () * 256 / 100;
+}
+
+/* Called every vsync: about once a second re-read
+ * ENV:MorphUAE_RealCPUPercent, so it can be tuned while a program runs. */
+void m68k_poll_real_percent (void)
+{
+    static int count;
+    int p;
+
+    if (++count < 50)
+	return;
+    count = 0;
+    p = read_real_020_percent ();
+    if (!real_020_pct || p == real_020_pct)
+	return;
+    real_020_pct = p;
+    write_log ("CPU: \"Real\" 68020+ cycle cost changed to %d%%\n", p);
+    update_68k_cycles ();
+    /* the run loops keep a copy of cycles_mult: make them restart */
+    set_special (&regs, SPCFLAG_MODE_CHANGE);
 }
 
 void check_prefs_changed_cpu (void)

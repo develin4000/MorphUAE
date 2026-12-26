@@ -73,6 +73,9 @@ static const struct cfg_lines opttable[] =
     {"z3mem_size", "Size in megabytes of Zorro-III expansion memory" },
     {"ppc_card", "PowerPC card: none, cyberstorm or blizzard (needs native_code)" },
     {"ppc_mem_size", "Size in megabytes of the PowerPC card's memory" },
+    {"ide", "IDE controller: none, a600/a1200 or a4000" },
+    {"ide0_hardfile", "IDE master drive: rw|ro,<path to .hdf with an RDB>" },
+    {"ide1_hardfile", "IDE slave drive: rw|ro,<path to .hdf with an RDB>" },
     {"gfx_test_speed", "Test graphics speed?" },
     {"gfx_framerate", "Print every nth frame" },
     {"gfx_width", "Screen width" },
@@ -141,6 +144,8 @@ static const char *colormode2[] = { "8", "15", "16", "8d", "4d", "32", 0 };
 static const char *soundmode1[] = { "none", "interrupts", "normal", "exact", 0 };
 /* PPC_CARD_* */
 static const char *ppccard[] = { "none", "cyberstorm", "blizzard", 0 };
+static const char *idemode[] = { "none", "a600/a1200", "a4000", 0 };
+static const char *idemode2[] = { "none", "a1200", "a4000", 0 };
 static const char *soundmode2[] = { "none", "interrupts", "good", "best", 0 };
 static const char *centermode1[] = { "none", "simple", "smart", 0 };
 static const char *centermode2[] = { "false", "true", "smart", 0 };
@@ -454,6 +459,11 @@ void save_options (FILE *f, const struct uae_prefs *p, int type)
     cfgfile_write (f, "native_code=%s\n", p->native_code ? "true" : "false");
     cfgfile_write (f, "ppc_card=%s\n", ppccard[p->ppc_card]);
     cfgfile_write (f, "ppc_mem_size=%d\n", p->ppc_mem_size / 0x100000);
+    cfgfile_write (f, "ide=%s\n", idemode[p->cs_ide >= IDE_NONE && p->cs_ide <= IDE_A4000 ? p->cs_ide : 0]);
+    for (i = 0; i < 2; i++) {
+	if (p->ide_path[i][0])
+	    cfgfile_write (f, "ide%d_hardfile=%s,%s\n", i, p->ide_readonly[i] ? "ro" : "rw", p->ide_path[i]);
+    }
 
     cfgfile_write (f, "synchronize_clock=%s\n", p->tod_hack ? "yes" : "no");
     cfgfile_write (f, "maprom=0x%x\n", p->maprom);
@@ -903,6 +913,21 @@ static int cfgfile_parse_host (struct uae_prefs *p, char *option, char *value)
 
     if (cfgfile_strval (option, value, "ppc_card", &p->ppc_card, ppccard, 0))
 	return 1;
+    if (cfgfile_strval (option, value, "ide", &p->cs_ide, idemode, 1)
+	|| cfgfile_strval (option, value, "ide", &p->cs_ide, idemode2, 0))
+	return 1;
+    if (!strcmp (option, "ide0_hardfile") || !strcmp (option, "ide1_hardfile")) {
+	int n = option[3] - '0';
+	const char *path = value;
+	p->ide_readonly[n] = 0;
+	if (!strncmp (value, "ro,", 3) || !strncmp (value, "rw,", 3)) {
+	    p->ide_readonly[n] = value[1] == 'o';
+	    path = value + 3;
+	}
+	strncpy (p->ide_path[n], path, sizeof p->ide_path[n] - 1);
+	p->ide_path[n][sizeof p->ide_path[n] - 1] = 0;
+	return 1;
+    }
 
     if (cfgfile_strval (option, value, "sound_output", &p->produce_sound, soundmode1, 1)
 	|| cfgfile_strval (option, value, "sound_output", &p->produce_sound, soundmode2, 0)

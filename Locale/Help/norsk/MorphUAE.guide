@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) av Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) av Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Dokumentasjon"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - Brukerdokumentasjon - (KI-oversatt)
 
@@ -686,42 +686,19 @@ SV - Ja. MorphUAE emulerer grafikkortet "uaegfx" for Picasso96.
 
  @{b}@{u}Nyheter@{uu}@{ub}
 
- · Emulering av PowerPC-kort: CyberStorm PPC og Blizzard PPC, med opptil
-   256 Mb PPC-minne (fanen Custom). WarpOS- og PowerUP-programmer kjøres
-   direkte på MorphOS-prosessoren via ppcnative.library.
- · PowerUP-programmer kan startes direkte fra Shell eller Workbench.
- · Støtte for uaenative.library (innstillingen "Native kode").
- · Maskinvareakselerert 3D for den emulerte Amigaen (QuarkTex NG):
-   tegning fra Warp3D, agl, MiniGL og ogles2 sendes til MorphOS og
-   gjengis med TinyGL.
- · 3D-grafikk vises med alle renderere; TinyGL-rendereren tegner og
-   skalerer den direkte.
- · TinyGL-renderer: vinduet følger RTG-skjermens størrelse, beholder
-   størrelsen når fullskjerm forlates og starter uskalert.
- · Små RTG-skjermmoduser (opptil 400x300) vises i dobbel størrelse.
- · Raskere oppdatering av RTG-bildet: bare endrede linjer tegnes på nytt.
- · Ny knapp i verktøylinjen for å bytte renderer (WritePixelArray,
-   Overlay eller TinyGL) med en gang.
- · Joystickport-menyene i verktøylinjen viser gjeldende valg, og
-   innstillingene følger valgene i verktøylinjen.
- · Innstillingene bsdsocket og "Native kode" finnes nå under
-   Custom > Diverse og tilbakestilles av fanen Custom.
- · "Ekte" CPU-hastighet på AGA-maskinen tilsvarer nå en A1200 (68020 på
-   14 MHz) i stedet for en A500 på 7 MHz.
- · Lydfrekvensen "System Default" hentes nå fra AHI-innstillingene, og
-   48 kHz støttes.
- · En konfigurasjonsfil som angis med -f, brukes nå slik den er
-   (-oldconf trengs ikke lenger). Et eksempel, CyberStormPPC.conf, følger
-   med.
- · Lagt til manglende FPU-instruksjoner i JIT-kompilatoren.
- · FPU JIT kan slås av/på etter behov.
- · "JIT-minnetilgang" har 3 innstillinger : Sikker, Rask og Raskest
- · CPU-hastighet (Ekte/Maks) kan velges for OCS-, ECS- og AGA-maskinene.
- · Emulering av CD32-joypad.
- · Rettet at JIT forble på etter bytte fra Custom (med JIT) til en annen
-   maskin, eller når JIT ble slått av, til MorphUAE ble startet på nytt.
- · Rettet et minneoverløp i lydbufferne med enkelte lydinnstillinger.
- · Rettet et krasj når et program lukket bsdsocket.library to ganger.
+ · "Ekte" 68020-hastighet kan justeres mens et program kjører:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (standard 35, lavere er raskere).
+ · Ny side Harddiskfiler (uaehf.device, Gayle og A4000 IDE).
+ · Harddiskfiler større enn 2 Gb.
+ · HDToolBox kan lese geometrien til en harddiskfil (SCSI MODE SENSE).
+ · Skjermspareren starter ikke lenger i fullskjerm.
+ · Rettet: AGA-sprites med SSCAN2-modus (Aonic).
+ · Rettet: sprites satt opp med sprite-DMA slått av (Arte).
+ · Rettet: bytte av AGA-fargebank (BPLCON4) midt på en linje
+   (bildestripene i Roots).
+ · Blits utføres nå noen få rader om gangen (globusen i Roots).
+ · Rettet: en omstart fra AmigaOS tømte minnet på PPC-kortet.
 
 @ENDNODE
 
@@ -730,6 +707,23 @@ SV - Ja. MorphUAE emulerer grafikkortet "uaegfx" for Picasso96.
 @NEXT "future"
 
  @{b}@{u}Historikk@{uu}@{ub}
+
+
+ 26-des-2026 - Sjette offentlige utgivelse (2.1)
+
+ * "Ekte" 68020-hastighet kan justeres mens et program kjører:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (standard 35, lavere er raskere).
+ * Ny side Harddiskfiler (uaehf.device, Gayle og A4000 IDE).
+ * Harddiskfiler større enn 2 Gb.
+ * HDToolBox kan lese geometrien til en harddiskfil (SCSI MODE SENSE).
+ * Skjermspareren starter ikke lenger i fullskjerm.
+ * Rettet: AGA-sprites med SSCAN2-modus (Aonic).
+ * Rettet: sprites satt opp med sprite-DMA slått av (Arte).
+ * Rettet: bytte av AGA-fargebank (BPLCON4) midt på en linje
+   (bildestripene i Roots).
+ * Blits utføres nå noen få rader om gangen (globusen i Roots).
+ * Rettet: en omstart fra AmigaOS tømte minnet på PPC-kortet.
 
 
  12-des-2026 - Femte offentlige utgivelse (2.0)

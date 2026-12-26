@@ -287,7 +287,7 @@
 #define PACKAGE_NAME "MorphUAE"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "MorphUAE 2.0"
+#define PACKAGE_STRING "MorphUAE 2.1"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "morphuae"
@@ -296,7 +296,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "2.0"
+#define PACKAGE_VERSION "2.1"
 
 /* PPC CPU */
 #define PPC_CPU powerpc
@@ -373,7 +373,7 @@
 /* #undef TM_IN_SYS_TIME */
 
 /* Define to the UAE version */
-#define UAE_VERSION "2.0"
+#define UAE_VERSION "2.1"
 
 /* Define to the UAE major version number */
 #define UAE_VERSION_MAJOR 2

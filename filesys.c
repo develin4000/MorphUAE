@@ -3895,7 +3895,7 @@ static void dump_partinfo (const char *name, int num, uaecptr pp)
 	       get_long (pp + 60), get_long (pp + 64), get_long (pp + 68), get_long (pp + 76));
 }
 
-#define rdbmnt write_log ("Mounting uaehf.device %d (%d) (size=%I64u):\n", unit_no, partnum, hfd->size);
+#define rdbmnt write_log ("Mounting uaehf.device %d (%d) (size=%lu MB):\n", unit_no, partnum, (unsigned long) (hfd->size >> 20));
 
 static int rdb_mount (UnitInfo *uip, int unit_no, unsigned int partnum, uaecptr parmpacket)
 {
@@ -3920,7 +3920,7 @@ static int rdb_mount (UnitInfo *uip, int unit_no, unsigned int partnum, uaecptr 
     }
     if (lastblock * hfd->blocksize > hfd->size) {
 	rdbmnt
-	write_log ("failed, too small (%d*%d > %I64u)\n", lastblock, hfd->blocksize, hfd->size);
+	write_log ("failed, too small (%d*%d > %lu bytes)\n", lastblock, hfd->blocksize, (unsigned long) hfd->size);
 	return -2;
     }
     for (rdblock = 0; rdblock < lastblock; rdblock++) {
@@ -4299,3 +4299,18 @@ void filesys_install_code (void)
 	((rtarea[off] << 24) | (rtarea[off + 1] << 16) | (rtarea[off + 2] << 8) | rtarea[off + 3]));
 }
 
+
+/* Read an ENV: variable as a number every time it is called (libnix getenv()
+ * only sees the variables that existed when MorphUAE started). */
+int uae_live_env_int (const char *name, int def)
+{
+#ifdef TARGET_AMIGAOS
+    char buf[32];
+    if (GetVar ((CONST_STRPTR) name, (STRPTR) buf, sizeof buf, 0) > 0)
+	return atoi (buf);
+    return def;
+#else
+    char *v = getenv (name);
+    return v ? atoi (v) : def;
+#endif
+}

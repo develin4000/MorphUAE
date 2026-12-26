@@ -1,8 +1,8 @@
 /* confdefs.h */
 #define PACKAGE_NAME "MorphUAE"
 #define PACKAGE_TARNAME "morphuae"
-#define PACKAGE_VERSION "2.0"
-#define PACKAGE_STRING "MorphUAE 2.0"
+#define PACKAGE_VERSION "2.1"
+#define PACKAGE_STRING "MorphUAE 2.1"
 #define PACKAGE_BUGREPORT ""
 #define PACKAGE_URL ""
 #define PACKAGE "morphuae"
@@ -11,7 +11,7 @@
 #define UAE_VERSION_MINOR 0
 #define UAE_VERSION_REVISION 0
 #define UAE_VERSION_TAG ""
-#define UAE_VERSION "2.0"
+#define UAE_VERSION "2.1"
 #define HAVE_SYS_TYPES_H 1
 #define HAVE_SYS_STAT_H 1
 #define HAVE_STDLIB_H 1

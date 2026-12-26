@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Dokumentáció"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
 
  - Felhasználói dokumentáció - (MI-fordítás)
 
@@ -698,47 +698,21 @@ V - Igen. A MorphUAE a Picasso96 "uaegfx" grafikus kártyáját emulálja.
 
  @{b}@{u}Újdonságok@{uu}@{ub}
 
- - PowerPC kártyák emulációja: CyberStorm PPC és Blizzard PPC, legfeljebb
-   256 MB PPC memóriával (Custom fül). A WarpOS és PowerUP programok
-   közvetlenül a MorphOS processzorán futnak a ppcnative.library
-   segítségével.
- - A PowerUP programok közvetlenül indíthatók Shellbõl vagy Workbenchrõl.
- - uaenative.library támogatás ("Natív kód" beállítás).
- - Hardveresen gyorsított 3D az emulált Amigának (QuarkTex NG): a Warp3D,
-   agl, MiniGL és ogles2 rajzolás a MorphOS-hez kerül, és TinyGL jeleníti
-   meg.
- - A 3D grafika minden megjelenítõvel látszik; a TinyGL megjelenítõ
-   közvetlenül rajzolja és méretezi.
- - TinyGL megjelenítõ: az ablak követi az RTG képernyõ méretét, a teljes
-   képernyõbõl kilépve megtartja a méretét, és méretezés nélkül indul.
- - A kis RTG képernyõmódok (legfeljebb 400x300) dupla méretben látszanak.
- - Gyorsabb RTG képfrissítés: csak a megváltozott sorok rajzolódnak újra.
- - Új eszköztárgomb a megjelenítõ (WritePixelArray, Overlay vagy TinyGL)
-   menet közbeni váltásához.
- - Az eszköztár joystick port menüi mutatják az aktuális választást, és a
-   beállítások követik az eszköztáron tett választásokat.
- - A bsdsocket és a "Natív kód" beállítás mostantól a Custom > Egyéb alatt
-   található, és a Custom fül visszaállítja õket.
- - Az AGA gép "Valós" CPU sebessége most egy A1200-nak felel meg (68020,
-   14 MHz) egy 7 MHz-es A500 helyett.
- - A "System Default" hangfrekvencia mostantól az AHI beállításokból
-   származik, és a 48 kHz is támogatott.
- - A -f kapcsolóval megadott konfigurációs fájlt mostantól változatlanul
-   használja (a -oldconf már nem kell). Egy példa, a CyberStormPPC.conf
-   is mellékelve van.
- - Hiányzó FPU utasítások hozzáadva a JIT fordítóhoz.
- - Az FPU JIT tetszés szerint be-/kikapcsolható.
- - A "JIT memória-hozzáférés" 3 beállítással rendelkezik : Biztonságos,
-   Gyors és Leggyorsabb
- - CPU sebesség (Valós/Max) választható az OCS, ECS és AGA gépeken.
- - CD32 joypad emuláció.
- - Javítva: a JIT bekapcsolva maradt, ha a Custom géprõl (JIT-tel) másik
-   gépre váltottál, vagy kikapcsoltad a JIT-et, egészen a MorphUAE
-   újraindításáig.
- - Javítva egy memória-túlcsordulás a hangpufferekben egyes
-   hangbeállításoknál.
- - Javítva egy összeomlás, amikor egy program kétszer zárta be a
-   bsdsocket.libraryt.
+ - A 68020 "Valós" sebessége program futása közben is állítható:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (alapértelmezés 35, a kisebb gyorsabb).
+ - Új Merevlemez-fájlok oldal (uaehf.device, Gayle és A4000 IDE).
+ - 2 GB-nál nagyobb merevlemez-fájlok.
+ - A HDToolBox ki tudja olvasni egy merevlemez-fájl geometriáját
+   (SCSI MODE SENSE).
+ - A képernyõvédõ már nem indul el teljes képernyõs módban.
+ - Javítva: AGA sprite-ok SSCAN2 módban (Aonic).
+ - Javítva: kikapcsolt sprite DMA mellett beállított sprite-ok (Arte).
+ - Javítva: az AGA színbank (BPLCON4) váltása egy sor közepén
+   (a képcsíkok a Rootsban).
+ - A blitek most néhány soronként futnak le (a földgömb a Rootsban).
+ - Javítva: az AmigaOS-bõl indított újraindítás törölte a PPC kártya
+   memóriáját.
 
 @ENDNODE
 
@@ -747,6 +721,25 @@ V - Igen. A MorphUAE a Picasso96 "uaegfx" grafikus kártyáját emulálja.
 @NEXT "future"
 
  @{b}@{u}Történet@{uu}@{ub}
+
+
+ 2026.12.26. - Hatodik nyilvános kiadás (2.1)
+
+ * A 68020 "Valós" sebessége program futása közben is állítható:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (alapértelmezés 35, a kisebb gyorsabb).
+ * Új Merevlemez-fájlok oldal (uaehf.device, Gayle és A4000 IDE).
+ * 2 GB-nál nagyobb merevlemez-fájlok.
+ * A HDToolBox ki tudja olvasni egy merevlemez-fájl geometriáját
+   (SCSI MODE SENSE).
+ * A képernyõvédõ már nem indul el teljes képernyõs módban.
+ * Javítva: AGA sprite-ok SSCAN2 módban (Aonic).
+ * Javítva: kikapcsolt sprite DMA mellett beállított sprite-ok (Arte).
+ * Javítva: az AGA színbank (BPLCON4) váltása egy sor közepén
+   (a képcsíkok a Rootsban).
+ * A blitek most néhány soronként futnak le (a földgömb a Rootsban).
+ * Javítva: az AmigaOS-bõl indított újraindítás törölte a PPC kártya
+   memóriáját.
 
 
  2026.12.12. - Ötödik nyilvános kiadás (2.0)

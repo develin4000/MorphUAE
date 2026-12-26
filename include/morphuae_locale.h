@@ -188,8 +188,22 @@
 #define MSG_SETTINGS_PPCMEM 147
 #define MSG_SHORTHELP_PPCMEM 148
 #define MSG_SHORTHELP_RENDERER 149
+#define MSG_SETTINGS_HARDFILE_TITLE 150
+#define MSG_SETTINGS_HDCONTROLLER 151
+#define MSG_SHORTHELP_HDCONTROLLER 152
+#define MSG_SETTINGS_HDF1 153
+#define MSG_SETTINGS_HDF2 154
+#define MSG_SETTINGS_HDFPATH 155
+#define MSG_SETTINGS_READONLY 156
+#define MSG_SETTINGS_BOOTPRI 157
+#define MSG_SETTINGS_SECTORS 158
+#define MSG_SETTINGS_SURFACES 159
+#define MSG_SETTINGS_RESERVED 160
+#define MSG_SETTINGS_BLOCKSIZE 161
+#define MSG_SHORTHELP_HDFGEOMETRY 162
+#define MSG_SHORTHELP_HDFDEVNAME 163
 
-#define CATCOMP_LASTID 149
+#define CATCOMP_LASTID 163
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -349,6 +363,20 @@
 #define MSG_SETTINGS_PPCMEM_STR "PPC memory :"
 #define MSG_SHORTHELP_PPCMEM_STR "Memory on the PPC card, which programs use first. The CyberStorm PPC takes up to 128 Mb, the Blizzard PPC up to 256 Mb.\nTakes effect after a reset."
 #define MSG_SHORTHELP_RENDERER_STR "Changes the renderer right away: WritePixelArray, Overlay or TinyGL.\nThe choice is kept for this session; Save in the settings keeps it for good."
+#define MSG_SETTINGS_HARDFILE_TITLE_STR "Hardfiles"
+#define MSG_SETTINGS_HDCONTROLLER_STR "HD controller :"
+#define MSG_SHORTHELP_HDCONTROLLER_STR "How the hardfiles reach the Amiga. uaehf.device mounts them directly, with any Kickstart.\nA1200 IDE (Gayle) and A4000 IDE: drives for Kickstart's own scsi.device; they need the matching Kickstart and an RDB (HDToolBox)."
+#define MSG_SETTINGS_HDF1_STR "Hardfile 1 :"
+#define MSG_SETTINGS_HDF2_STR "Hardfile 2 :"
+#define MSG_SETTINGS_HDFPATH_STR "Please select a hardfile (.hdf)..."
+#define MSG_SETTINGS_READONLY_STR "Read-only :"
+#define MSG_SETTINGS_BOOTPRI_STR "Boot priority :"
+#define MSG_SETTINGS_SECTORS_STR "Sectors :"
+#define MSG_SETTINGS_SURFACES_STR "Surfaces :"
+#define MSG_SETTINGS_RESERVED_STR "Reserved :"
+#define MSG_SETTINGS_BLOCKSIZE_STR "Block size :"
+#define MSG_SHORTHELP_HDFGEOMETRY_STR "Sectors, surfaces and reserved 0 with block size 512: the hardfile has its own partition table (RDB), like one prepared in WinUAE or HDToolBox.\nA hardfile with a single partition and no RDB needs its geometry (WinUAE's default is 32, 1, 2, 512)."
+#define MSG_SHORTHELP_HDFDEVNAME_STR "The Amiga device name for a hardfile without a partition table (RDB).\nWith an RDB, the partition names stored in the hardfile are used."
 
 #endif /* CATCOMP_STRINGS */
 
@@ -516,6 +544,20 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_SETTINGS_PPCMEM,(STRPTR)MSG_SETTINGS_PPCMEM_STR},
     {MSG_SHORTHELP_PPCMEM,(STRPTR)MSG_SHORTHELP_PPCMEM_STR},
     {MSG_SHORTHELP_RENDERER,(STRPTR)MSG_SHORTHELP_RENDERER_STR},
+    {MSG_SETTINGS_HARDFILE_TITLE,(STRPTR)MSG_SETTINGS_HARDFILE_TITLE_STR},
+    {MSG_SETTINGS_HDCONTROLLER,(STRPTR)MSG_SETTINGS_HDCONTROLLER_STR},
+    {MSG_SHORTHELP_HDCONTROLLER,(STRPTR)MSG_SHORTHELP_HDCONTROLLER_STR},
+    {MSG_SETTINGS_HDF1,(STRPTR)MSG_SETTINGS_HDF1_STR},
+    {MSG_SETTINGS_HDF2,(STRPTR)MSG_SETTINGS_HDF2_STR},
+    {MSG_SETTINGS_HDFPATH,(STRPTR)MSG_SETTINGS_HDFPATH_STR},
+    {MSG_SETTINGS_READONLY,(STRPTR)MSG_SETTINGS_READONLY_STR},
+    {MSG_SETTINGS_BOOTPRI,(STRPTR)MSG_SETTINGS_BOOTPRI_STR},
+    {MSG_SETTINGS_SECTORS,(STRPTR)MSG_SETTINGS_SECTORS_STR},
+    {MSG_SETTINGS_SURFACES,(STRPTR)MSG_SETTINGS_SURFACES_STR},
+    {MSG_SETTINGS_RESERVED,(STRPTR)MSG_SETTINGS_RESERVED_STR},
+    {MSG_SETTINGS_BLOCKSIZE,(STRPTR)MSG_SETTINGS_BLOCKSIZE_STR},
+    {MSG_SHORTHELP_HDFGEOMETRY,(STRPTR)MSG_SHORTHELP_HDFGEOMETRY_STR},
+    {MSG_SHORTHELP_HDFDEVNAME,(STRPTR)MSG_SHORTHELP_HDFDEVNAME_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -828,6 +870,34 @@ static const char CatCompBlock[] =
     MSG_SHORTHELP_PPCMEM_STR "\x00"
     "\x00\x00\x00\x95\x00\x92"
     MSG_SHORTHELP_RENDERER_STR "\x00"
+    "\x00\x00\x00\x96\x00\x0A"
+    MSG_SETTINGS_HARDFILE_TITLE_STR "\x00"
+    "\x00\x00\x00\x97\x00\x10"
+    MSG_SETTINGS_HDCONTROLLER_STR "\x00"
+    "\x00\x00\x00\x98\x00\xdc"
+    MSG_SHORTHELP_HDCONTROLLER_STR "\x00"
+    "\x00\x00\x00\x99\x00\x0E"
+    MSG_SETTINGS_HDF1_STR "\x00\x00"
+    "\x00\x00\x00\x9A\x00\x0E"
+    MSG_SETTINGS_HDF2_STR "\x00\x00"
+    "\x00\x00\x00\x9B\x00\x24"
+    MSG_SETTINGS_HDFPATH_STR "\x00\x00"
+    "\x00\x00\x00\x9C\x00\x0C"
+    MSG_SETTINGS_READONLY_STR "\x00"
+    "\x00\x00\x00\x9D\x00\x10"
+    MSG_SETTINGS_BOOTPRI_STR "\x00"
+    "\x00\x00\x00\x9E\x00\x0A"
+    MSG_SETTINGS_SECTORS_STR "\x00"
+    "\x00\x00\x00\x9F\x00\x0C"
+    MSG_SETTINGS_SURFACES_STR "\x00\x00"
+    "\x00\x00\x00\xA0\x00\x0C"
+    MSG_SETTINGS_RESERVED_STR "\x00\x00"
+    "\x00\x00\x00\xA1\x00\x0E"
+    MSG_SETTINGS_BLOCKSIZE_STR "\x00\x00"
+    "\x00\x00\x00\xA2\x00\xF6"
+    MSG_SHORTHELP_HDFGEOMETRY_STR "\x00"
+    "\x00\x00\x00\xA3\x00\x88"
+    MSG_SHORTHELP_HDFDEVNAME_STR "\x00"
 };
 
 #endif /* CATCOMP_BLOCK */

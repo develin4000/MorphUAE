@@ -1,4 +1,4 @@
-## Version $VER: MorphUAE.catalog 2.0 (12.12.2026)
+## Version $VER: MorphUAE.catalog 2.1 (14.12.2026)
 ## Languages english svenska español nederlands dansk suomi français deutsch greek magyar italiano norsk polski português
 ## Codeset english 0
 ## Codeset svenska 0
@@ -2511,4 +2511,228 @@ Cambia subito il renderer: WritePixelArray, Overlay o TinyGL.\nLa scelta vale pe
 Bytter renderer med en gang: WritePixelArray, Overlay eller TinyGL.\nValget gjelder for denne økten; Lagre i innstillingene beholder det permanent.
 Natychmiast zmienia renderer: WritePixelArray, Overlay lub TinyGL.\nWybór obowi±zuje w tej sesji; Zapisz w ustawieniach zachowuje go na sta³e.
 Muda o renderizador de imediato: WritePixelArray, Overlay ou TinyGL.\nA escolha mantém-se nesta sessão; Gravar nas definições guarda-a de forma permanente.
+;
+MSG_SETTINGS_HARDFILE_TITLE (150//)
+Hardfiles
+Hårddiskfiler
+Archivos de disco duro
+Hardfiles
+Harddiskfiler
+Kiintolevytiedostot
+Fichiers disque dur
+Hardfiles
+Áñ÷åßá äßóêïõ
+Merevlemez-fájlok
+File disco rigido
+Harddiskfiler
+Pliki dysków
+Ficheiros de disco
+;
+MSG_SETTINGS_HDCONTROLLER (151//)
+HD controller :
+HD-kontroller :
+Controlador HD :
+HD-controller :
+HD-controller :
+Kiintolevyohjain :
+Contrôleur DD :
+Festplatten-Controller :
+ÅëåãêôŞò äßóêïõ :
+Merevlemez-vezérlõ :
+Controller HD :
+HD-kontroller :
+Kontroler dysku :
+Controlador de disco :
+;
+MSG_SHORTHELP_HDCONTROLLER (152//)
+How the hardfiles reach the Amiga. uaehf.device mounts them directly, with any Kickstart.\nA1200 IDE (Gayle) and A4000 IDE: drives for Kickstart's own scsi.device; they need the matching Kickstart and an RDB (HDToolBox).
+Hur hårddiskfilerna når Amigan. uaehf.device monterar dem direkt, med valfri Kickstart.\nA1200 IDE (Gayle) och A4000 IDE: enheter för Kickstarts egen scsi.device; de kräver rätt Kickstart och en RDB (HDToolBox).
+Cómo llegan los archivos de disco duro al Amiga. uaehf.device los monta directamente, con cualquier Kickstart.\nA1200 IDE (Gayle) y A4000 IDE: unidades para el scsi.device propio del Kickstart; necesitan el Kickstart correspondiente y un RDB (HDToolBox).
+Hoe de hardfiles de Amiga bereiken. uaehf.device koppelt ze direct aan, met elke Kickstart.\nA1200 IDE (Gayle) en A4000 IDE: schijven voor de eigen scsi.device van Kickstart; ze hebben de bijpassende Kickstart en een RDB (HDToolBox) nodig.
+Hvordan harddiskfilerne når Amigaen. uaehf.device monterer dem direkte, med enhver Kickstart.\nA1200 IDE (Gayle) og A4000 IDE: drev til Kickstarts egen scsi.device; de kræver den rette Kickstart og en RDB (HDToolBox).
+Miten kiintolevytiedostot näkyvät Amigalle. uaehf.device liittää ne suoraan, millä tahansa Kickstartilla.\nA1200 IDE (Gayle) ja A4000 IDE: asemat Kickstartin omalle scsi.devicelle; ne vaativat sopivan Kickstartin ja RDB:n (HDToolBox).
+Comment les fichiers disque dur arrivent à l'Amiga. uaehf.device les monte directement, avec n'importe quel Kickstart.\nIDE A1200 (Gayle) et IDE A4000 : disques pour le scsi.device du Kickstart ; ils demandent le Kickstart correspondant et un RDB (HDToolBox).
+Wie die Hardfiles zum Amiga gelangen. uaehf.device bindet sie direkt ein, mit jedem Kickstart.\nA1200-IDE (Gayle) und A4000-IDE: Laufwerke für das scsi.device des Kickstarts; sie brauchen das passende Kickstart und einen RDB (HDToolBox).
+Ğşò öôÜíïõí ôá áñ÷åßá äßóêïõ óôçí Amiga. Ôï uaehf.device ôá ğñïóáñôÜ áğåõèåßáò, ìå ïğïéïäŞğïôå Kickstart.\nA1200 IDE (Gayle) êáé A4000 IDE: äßóêïé ãéá ôï scsi.device ôïõ Kickstart, ÷ñåéÜæïíôáé ôï áíôßóôïé÷ï Kickstart êáé RDB (HDToolBox).
+Hogyan éri el az Amiga a merevlemez-fájlokat. Az uaehf.device közvetlenül csatolja õket, bármilyen Kickstarttal.\nA1200 IDE (Gayle) és A4000 IDE: meghajtók a Kickstart saját scsi.device-ához; a megfelelõ Kickstart és egy RDB (HDToolBox) kell hozzájuk.
+Come i file disco rigido arrivano all'Amiga. uaehf.device li monta direttamente, con qualsiasi Kickstart.\nIDE A1200 (Gayle) e IDE A4000: unità per lo scsi.device del Kickstart; richiedono il Kickstart adatto e un RDB (HDToolBox).
+Hvordan harddiskfilene når Amigaen. uaehf.device monterer dem direkte, med hvilken som helst Kickstart.\nA1200 IDE (Gayle) og A4000 IDE: stasjoner for Kickstarts egen scsi.device; de krever riktig Kickstart og en RDB (HDToolBox).
+Jak pliki dysków trafiaj± do Amigi. uaehf.device montuje je bezpo¶rednio, z dowolnym Kickstartem.\nA1200 IDE (Gayle) i A4000 IDE: napêdy dla scsi.device z Kickstartu; wymagaj± pasuj±cego Kickstartu i RDB (HDToolBox).
+Como os ficheiros de disco chegam ao Amiga. O uaehf.device monta-os diretamente, com qualquer Kickstart.\nIDE do A1200 (Gayle) e do A4000: discos para o scsi.device do Kickstart; precisam do Kickstart correspondente e de um RDB (HDToolBox).
+;
+MSG_SETTINGS_HDF1 (153//)
+Hardfile 1 :
+Hårddiskfil 1 :
+Archivo de disco 1 :
+Hardfile 1 :
+Harddiskfil 1 :
+Kiintolevytiedosto 1 :
+Fichier disque 1 :
+Hardfile 1 :
+Áñ÷åßï äßóêïõ 1 :
+Merevlemez-fájl 1 :
+File disco 1 :
+Harddiskfil 1 :
+Plik dysku 1 :
+Ficheiro de disco 1 :
+;
+MSG_SETTINGS_HDF2 (154//)
+Hardfile 2 :
+Hårddiskfil 2 :
+Archivo de disco 2 :
+Hardfile 2 :
+Harddiskfil 2 :
+Kiintolevytiedosto 2 :
+Fichier disque 2 :
+Hardfile 2 :
+Áñ÷åßï äßóêïõ 2 :
+Merevlemez-fájl 2 :
+File disco 2 :
+Harddiskfil 2 :
+Plik dysku 2 :
+Ficheiro de disco 2 :
+;
+MSG_SETTINGS_HDFPATH (155//)
+Please select a hardfile (.hdf)...
+Välj en hårddiskfil (.hdf)...
+Seleccione un archivo de disco duro (.hdf)...
+Kies een hardfile (.hdf)...
+Vælg en harddiskfil (.hdf)...
+Valitse kiintolevytiedosto (.hdf)...
+Choisissez un fichier disque dur (.hdf)...
+Bitte ein Hardfile (.hdf) wählen...
+Åğéëİîôå İíá áñ÷åßï äßóêïõ (.hdf)...
+Válasszon merevlemez-fájlt (.hdf)...
+Selezionare un file disco rigido (.hdf)...
+Velg en harddiskfil (.hdf)...
+Wybierz plik dysku (.hdf)...
+Selecione um ficheiro de disco (.hdf)...
+;
+MSG_SETTINGS_READONLY (156//)
+Read-only :
+Skrivskyddad :
+Solo lectura :
+Alleen-lezen :
+Skrivebeskyttet :
+Vain luku :
+Lecture seule :
+Schreibgeschützt :
+Ìüíï áíÜãíùóç :
+Csak olvasható :
+Sola lettura :
+Skrivebeskyttet :
+Tylko do odczytu :
+Só de leitura :
+;
+MSG_SETTINGS_BOOTPRI (157//)
+Boot priority :
+Bootprioritet :
+Prioridad de arranque :
+Opstartprioriteit :
+Opstartsprioritet :
+Käynnistysprioriteetti :
+Priorité de démarrage :
+Boot-Priorität :
+Ğñïôåñáéüôçôá åêêßíçóçò :
+Indítási prioritás :
+Priorità di avvio :
+Oppstartsprioritet :
+Priorytet rozruchu :
+Prioridade de arranque :
+;
+MSG_SETTINGS_SECTORS (158//)
+Sectors :
+Sektorer :
+Sectores :
+Sectoren :
+Sektorer :
+Sektorit :
+Secteurs :
+Sektoren :
+Ôïìåßò :
+Szektorok :
+Settori :
+Sektorer :
+Sektory :
+Setores :
+;
+MSG_SETTINGS_SURFACES (159//)
+Surfaces :
+Ytor :
+Superficies :
+Oppervlakken :
+Overflader :
+Pinnat :
+Surfaces :
+Oberflächen :
+ÅğéöÜíåéåò :
+Felületek :
+Superfici :
+Overflater :
+Powierzchnie :
+Superfícies :
+;
+MSG_SETTINGS_RESERVED (160//)
+Reserved :
+Reserverade :
+Reservados :
+Gereserveerd :
+Reserverede :
+Varatut :
+Réservés :
+Reserviert :
+Äåóìåõìİíïé :
+Fenntartott :
+Riservati :
+Reserverte :
+Zarezerwowane :
+Reservados :
+;
+MSG_SETTINGS_BLOCKSIZE (161//)
+Block size :
+Blockstorlek :
+Tamaño de bloque :
+Blokgrootte :
+Blokstørrelse :
+Lohkon koko :
+Taille de bloc :
+Blockgröße :
+Ìİãåèïò ìğëïê :
+Blokkméret :
+Dimensione blocco :
+Blokkstørrelse :
+Rozmiar bloku :
+Tamanho do bloco :
+;
+MSG_SHORTHELP_HDFGEOMETRY (162//)
+Sectors, surfaces and reserved 0 with block size 512: the hardfile has its own partition table (RDB), like one prepared in WinUAE or HDToolBox.\nA hardfile with a single partition and no RDB needs its geometry (WinUAE's default is 32, 1, 2, 512).
+Sektorer, ytor och reserverade 0 med blockstorlek 512: hårddiskfilen har en egen partitionstabell (RDB), som en förberedd i WinUAE eller HDToolBox.\nEn hårddiskfil med en enda partition och utan RDB behöver sin geometri (WinUAE:s standard är 32, 1, 2, 512).
+Sectores, superficies y reservados 0 con bloque de 512: el archivo tiene su propia tabla de particiones (RDB), como uno preparado en WinUAE o HDToolBox.\nUn archivo con una sola partición y sin RDB necesita su geometría (la de WinUAE por defecto es 32, 1, 2, 512).
+Sectoren, oppervlakken en gereserveerd 0 met blokgrootte 512: de hardfile heeft een eigen partitietabel (RDB), zoals een in WinUAE of HDToolBox gemaakte.\nEen hardfile met één partitie en zonder RDB heeft zijn geometrie nodig (standaard in WinUAE is 32, 1, 2, 512).
+Sektorer, overflader og reserverede 0 med blokstørrelse 512: harddiskfilen har sin egen partitionstabel (RDB), som en lavet i WinUAE eller HDToolBox.\nEn harddiskfil med én partition og uden RDB skal have sin geometri (WinUAE's standard er 32, 1, 2, 512).
+Sektorit, pinnat ja varatut 0 ja lohkon koko 512: tiedostolla on oma osiotaulu (RDB), kuten WinUAE:ssa tai HDToolBoxissa tehdyllä.\nYhden osion tiedosto ilman RDB:tä tarvitsee geometriansa (WinUAE:n oletus on 32, 1, 2, 512).
+Secteurs, surfaces et réservés à 0 avec des blocs de 512 : le fichier a sa propre table de partitions (RDB), comme un fichier préparé dans WinUAE ou HDToolBox.\nUn fichier à une seule partition sans RDB a besoin de sa géométrie (par défaut dans WinUAE : 32, 1, 2, 512).
+Sektoren, Oberflächen und Reserviert 0 mit Blockgröße 512: das Hardfile hat eine eigene Partitionstabelle (RDB), wie eines aus WinUAE oder HDToolBox.\nEin Hardfile mit einer einzigen Partition ohne RDB braucht seine Geometrie (WinUAE-Standard ist 32, 1, 2, 512).
+Ôïìåßò, åğéöÜíåéåò êáé äåóìåõìİíïé 0 ìå ìİãåèïò ìğëïê 512: ôï áñ÷åßï İ÷åé äéêü ôïõ ğßíáêá êáôáôìŞóåùí (RDB), üğùò İíá áğü ôï WinUAE Ş ôï HDToolBox.\n¸íá áñ÷åßï ìå ìßá êáôÜôìçóç ÷ùñßò RDB ÷ñåéÜæåôáé ôç ãåùìåôñßá ôïõ (ç ğñïåğéëïãŞ ôïõ WinUAE åßíáé 32, 1, 2, 512).
+Szektorok, felületek és fenntartott 0, blokkméret 512: a fájlnak saját partíciós táblája van (RDB), mint a WinUAE-ben vagy HDToolBoxban készítetteknek.\nAz egy partíciós, RDB nélküli fájlhoz meg kell adni a geometriát (a WinUAE alapértéke 32, 1, 2, 512).
+Settori, superfici e riservati a 0 con blocchi da 512: il file ha una propria tabella delle partizioni (RDB), come uno preparato in WinUAE o HDToolBox.\nUn file con una sola partizione e senza RDB richiede la sua geometria (il predefinito di WinUAE è 32, 1, 2, 512).
+Sektorer, overflater og reserverte 0 med blokkstørrelse 512: harddiskfilen har sin egen partisjonstabell (RDB), som en laget i WinUAE eller HDToolBox.\nEn harddiskfil med én partisjon og uten RDB trenger geometrien sin (WinUAE sin standard er 32, 1, 2, 512).
+Sektory, powierzchnie i zarezerwowane 0 z blokiem 512: plik ma w³asn± tablicê partycji (RDB), jak plik przygotowany w WinUAE lub HDToolBox.\nPlik z jedn± partycj± bez RDB wymaga podania geometrii (domy¶lnie w WinUAE 32, 1, 2, 512).
+Setores, superfícies e reservados a 0 com bloco de 512: o ficheiro tem a sua própria tabela de partições (RDB), como um preparado no WinUAE ou HDToolBox.\nUm ficheiro com uma só partição e sem RDB precisa da sua geometria (a predefinição do WinUAE é 32, 1, 2, 512).
+;
+MSG_SHORTHELP_HDFDEVNAME (163//)
+The Amiga device name for a hardfile without a partition table (RDB).\nWith an RDB, the partition names stored in the hardfile are used.
+Amigans enhetsnamn för en hårddiskfil utan partitionstabell (RDB).\nMed en RDB används partitionsnamnen som finns i hårddiskfilen.
+El nombre de dispositivo del Amiga para un archivo sin tabla de particiones (RDB).\nCon una RDB se usan los nombres de partición guardados en el archivo.
+De Amiga-apparaatnaam voor een hardfile zonder partitietabel (RDB).\nMet een RDB worden de partitienamen uit de hardfile gebruikt.
+Amigaens enhedsnavn for en harddiskfil uden partitionstabel (RDB).\nMed en RDB bruges partitionsnavnene, der er gemt i filen.
+Amigan laitenimi tiedostolle, jossa ei ole osiotaulua (RDB).\nRDB:n kanssa käytetään tiedostoon tallennettuja osioiden nimiä.
+Le nom de périphérique Amiga d'un fichier sans table de partitions (RDB).\nAvec une RDB, ce sont les noms de partitions enregistrés dans le fichier qui sont utilisés.
+Der Amiga-Gerätename für ein Hardfile ohne Partitionstabelle (RDB).\nMit einer RDB werden die im Hardfile gespeicherten Partitionsnamen verwendet.
+Ôï üíïìá óõóêåõŞò ôçò Amiga ãéá áñ÷åßï ÷ùñßò ğßíáêá êáôáôìŞóåùí (RDB).\nÌå RDB ÷ñçóéìïğïéïıíôáé ôá ïíüìáôá êáôáôìŞóåùí ğïõ åßíáé áğïèçêåõìİíá óôï áñ÷åßï.
+Az Amiga eszköznév partíciós tábla (RDB) nélküli fájlhoz.\nRDB esetén a fájlban tárolt partíciónevek érvényesek.
+Il nome del dispositivo Amiga per un file senza tabella delle partizioni (RDB).\nCon una RDB si usano i nomi delle partizioni salvati nel file.
+Amigaens enhetsnavn for en harddiskfil uten partisjonstabell (RDB).\nMed en RDB brukes partisjonsnavnene som er lagret i filen.
+Nazwa urz±dzenia Amigi dla pliku bez tablicy partycji (RDB).\nPrzy RDB u¿ywane s± nazwy partycji zapisane w pliku.
+O nome de dispositivo do Amiga para um ficheiro sem tabela de partições (RDB).\nCom uma RDB, são usados os nomes das partições guardados no ficheiro.
 ;

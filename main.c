@@ -19,6 +19,7 @@
 #include "events.h"
 #include "memory.h"
 #include "custom.h"
+#include "gayle.h"
 #include "serial.h"
 #include "newcpu.h"
 #include "disk.h"
@@ -910,6 +911,7 @@ static void do_exit_machine (void)
 
    filesys_cleanup ();
    hardfile_cleanup ();
+   gayle_free ();
 #ifdef BSDSOCKET
    deinit_socket_layer ();
 #endif

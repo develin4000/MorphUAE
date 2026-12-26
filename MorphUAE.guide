@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) by Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) by Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Documentation"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - User Documentation -
 
@@ -334,6 +334,39 @@
         Fastest - all code accesses RAM directly.
       If a program shows glitches or misbehaves with Fast or Fastest, go back
       to Safe.
+
+      The @{b}Hardfiles@{ub} sub-tab adds up to 2 hardfiles (.hdf disk images).
+      Tick a slot, pick the file and choose the @{b}HD controller@{ub}:
+
+        uaehf.device      - the hardfiles are mounted directly, with any
+                            Kickstart. "Device name" is the AmigaDOS name
+                            (DH2:, ...), "Boot priority" decides which drive
+                            boots first.
+        A1200 IDE (Gayle) - the hardfiles are the master (slot 1) and slave
+        A4000 IDE           (slot 2) drives of the A600/A1200 or A4000 IDE
+                            port. Kickstart's own scsi.device uses them, so
+                            the Kickstart must match: an A1200 ROM for Gayle,
+                            an A4000 ROM for A4000 IDE. HDToolBox sees them
+                            on scsi.device. Drives up to 128 Gb.
+
+      There are two kinds of hardfiles:
+
+        With a partition table (RDB), made with HDToolBox or a "hard drive"
+        image: works with all controllers. With uaehf.device set the
+        geometry to 0/0/0/512; the partitions, their names and boot
+        priorities come from the RDB. Only these boot from IDE.
+
+        A single partition without an RDB (most "hardfiles" from WinUAE):
+        only with uaehf.device, and the geometry must be filled in
+        (Sectors/Surfaces/Reserved/Block size, often 32/1/2/512).
+
+      Format new partitions (Workbench: Icons > Format Disk) before the next
+      boot: AmigaOS 3.2's LoadModule fails while an unformatted partition is
+      mounted. Hardfiles over 2 Gb are supported; with Kickstart 3.1's
+      FastFileSystem keep partitions below 4 Gb (OS 3.2, SFS and PFS3 are
+      fine). HDToolBox only reaches uaehf.device hardfiles with geometry
+      0/0/0/512: set its SCSI_DEVICE_NAME tooltype to uaehf.device; the unit
+      number counts the enabled drives, harddisk drawers first.
     
 
    @{b}· Use, Save or Cancel buttons :@{ub}
@@ -516,6 +549,14 @@
     @{b}-2 <ADF file>@{ub} : Insert an ADF disk image to DF2: at startup.
     @{b}-3 <ADF file>@{ub} : Insert an ADF disk image to DF3: at startup.
 
+
+    In a configuration file (@{b}-f <file>@{ub}) hardfiles are given with
+      hardfile=rw,<sectors>,<surfaces>,<reserved>,<blocksize>,<path>
+        (uaehf.device; 0,0,0,512 for a hardfile with an RDB)
+      ide=a600/a1200 or ide=a4000
+      ide0_hardfile=rw,<path>   (IDE master, ro = read-only)
+      ide1_hardfile=rw,<path>   (IDE slave)
+
 @ENDNODE
 
 @NODE "usage-tooltype" "MorphUAE - Tooltypes"
@@ -668,41 +709,18 @@ A - Yes. MorphUAE emulates the "uaegfx" Picasso96 graphics card.
 
  @{b}@{u}What's new@{uu}@{ub}
 
- · PowerPC card emulation: CyberStorm PPC and Blizzard PPC, with up to
-   256 Mb of PPC memory (Custom tab). WarpOS and PowerUP programs run
-   natively on the MorphOS CPU through ppcnative.library.
- · PowerUP programs can be started directly from the Shell or Workbench.
- · uaenative.library support ("Native code" option).
- · Hardware accelerated 3D for the emulated Amiga (QuarkTex NG): Warp3D,
-   agl, MiniGL and ogles2 drawing is passed to MorphOS and rendered with
-   TinyGL.
- · 3D graphics are shown with all renderers; the TinyGL renderer draws and
-   scales them directly.
- · TinyGL renderer: the window follows the RTG screen size, keeps its size
-   when leaving fullscreen and starts unscaled.
- · Small RTG screen modes (up to 400x300) are shown at double size.
- · Faster RTG display updates: only changed lines are redrawn.
- · New toolbar button to switch the renderer (WritePixelArray, Overlay or
-   TinyGL) on the fly.
- · The joystick port menus on the toolbar show the current choice, and the
-   settings follow the toolbar choices.
- · The bsdsocket and "Native code" options are now found under Custom > Misc
-   and are reset by the Custom tab.
- · "Real" CPU speed on the AGA machine now matches an A1200 (14 MHz 68020)
-   instead of a 7 MHz A500.
- · The "System Default" sound frequency is now taken from the AHI settings,
-   and 48 kHz is supported.
- · A configuration file given with -f is now used as it is (-oldconf is no
-   longer needed). An example, CyberStormPPC.conf, is included.
- · Added missing FPU instructions for the JIT compiler.
- · FPU JIT can be optional enabled/disabled.
- · "JIT Memory Access" has 3 settings : Safe, Fast and Fastest
- · CPU speed (Real/Max) selectable for the OCS, ECS and AGA machines.
- · CD32 joypad emulation.
- · Fixed the JIT staying on after switching from Custom (with JIT) to another
-   machine, or turning the JIT off, until MorphUAE was restarted.
- · Fixed a memory overrun in the sound buffers with some sound settings.
- · Fixed a crash when a program closed bsdsocket.library twice.
+ · The "Real" 68020 speed can be tuned while a program runs:
+   SetEnv MorphUAE_RealCPUPercent 10-100 (default 35, lower is faster).
+ · New Hardfiles page (uaehf.device, Gayle and A4000 IDE).
+ · Hardfiles larger than 2 Gb.
+ · HDToolBox can read a hardfile's geometry (SCSI MODE SENSE).
+ · The screen blanker no longer starts in fullscreen.
+ · Fixed: AGA sprites with the SSCAN2 mode (Aonic).
+ · Fixed: sprites set up with sprite DMA off (Arte).
+ · Fixed: AGA colour bank changes (BPLCON4) in the middle of a line
+   (Roots picture strips).
+ · Blits are now carried out a few rows at a time (Roots globe).
+ · Fixed: a reboot from AmigaOS cleared the PPC card's memory.
 
 @ENDNODE
 
@@ -711,6 +729,22 @@ A - Yes. MorphUAE emulates the "uaegfx" Picasso96 graphics card.
 @NEXT "future"
 
  @{b}@{u}History@{uu}@{ub}
+
+
+ 26-Dec-2026 - Sixth public release (2.1)
+
+ * The "Real" 68020 speed can be tuned while a program runs:
+   SetEnv MorphUAE_RealCPUPercent 10-100 (default 35, lower is faster).
+ * New Hardfiles page (uaehf.device, Gayle and A4000 IDE).
+ * Hardfiles larger than 2 Gb.
+ * HDToolBox can read a hardfile's geometry (SCSI MODE SENSE).
+ * The screen blanker no longer starts in fullscreen.
+ * Fixed: AGA sprites with the SSCAN2 mode (Aonic).
+ * Fixed: sprites set up with sprite DMA off (Arte).
+ * Fixed: AGA colour bank changes (BPLCON4) in the middle of a line
+   (Roots picture strips).
+ * Blits are now carried out a few rows at a time (Roots globe).
+ * Fixed: a reboot from AmigaOS cleared the PPC card's memory.
 
 
  12-Dec-2026 - Fifth public release (2.0)
@@ -933,9 +967,6 @@ A - Yes. MorphUAE emulates the "uaegfx" Picasso96 graphics card.
 
  @{b}Victor 'Lizard Gut' Gutierrez@{ub}
  For the Spanish translation for both manual and program.
-
- @{b}Frode Solheim@{ub}
- For implementing uaenative (UNI) (and his emulator FS-UAE).
 
  @{b}Robert Konrad@{ub}
  For the original QuarkTex.

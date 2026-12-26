@@ -114,6 +114,13 @@ static int rl (uae_u8 *p)
 {
     return (p[0] << 24) | (p[1] << 16) | (p[2] << 8) | (p[3]);
 }
+static void ww (uae_u8 *p, int v)
+{
+    p[0] = v >> 8;
+    p[1] = v;
+}
+
+static void getchs2 (struct hardfiledata *hfd, int *cyl, int *cylsec, int *head, int *tracksec);
 
 static uae_u64 cmd_read (struct hardfiledata *hfd, uaecptr dataptr, uae_u64 offset, uae_u64 len)
 {
@@ -253,6 +260,119 @@ static int handle_scsi (uaecptr request, struct hardfiledata *hfd)
 	len = rl (cmdbuf + 6);
 	len *= hfd->blocksize;
 	scsi_len = (uae_u32)cmd_write (hfd, scsi_data, offset, len);
+	break;
+	case 0x5a: /* MODE SENSE (10) */
+	case 0x1a: /* MODE SENSE (6) */
+	/* From WinUAE (hardfile.cpp). HDToolBox reads the drive's geometry
+	 * from pages 3 (format parameters) and 4 (rigid drive geometry). */
+	{
+	    uae_u8 *p;
+	    int pcodeloop = 0, badpage = 0;
+	    int sense10 = cmdbuf[0] == 0x5a;
+	    int pcode = cmdbuf[2] & 0x3f;
+	    int dbd = cmdbuf[1] & 8;
+	    int cyl, cylsec, head, tracksec;
+	    int totalsize, bdsize, alen;
+
+	    getchs2 (hfd, &cyl, &cylsec, &head, &tracksec);
+	    p = r;
+	    if (sense10) {
+		totalsize = 8 - 2;
+		alen = (cmdbuf[7] << 8) | cmdbuf[8];
+		p[3] = hfd->readonly ? 0x80 : 0x00;
+		p += 8;
+	    } else {
+		totalsize = 4 - 1;
+		alen = cmdbuf[4];
+		p[2] = hfd->readonly ? 0x80 : 0x00;
+		p += 4;
+	    }
+
+	    bdsize = 0;
+	    if (!dbd) {
+		uae_u32 blocks = (uae_u32)(hfd->size / hfd->blocksize);
+		wl (p + 0, blocks >= 0x00ffffff ? 0x00ffffff : blocks);
+		wl (p + 4, hfd->blocksize);
+		bdsize = 8;
+		p += bdsize;
+	    }
+
+	    if (pcode == 0x3f) {
+		pcode = 1; /* page 0 must be last */
+		pcodeloop = 1;
+	    }
+	    for (;;) {
+		int psize = 0;
+		if (pcode == 0) {
+		    p[0] = 0;
+		    p[1] = 0;
+		    p[2] = 0x20;
+		    p[3] = 0;
+		    psize = 4;
+		} else if (pcode == 1) {
+		    /* error recovery page: defaults (0) */
+		    p[0] = 1;
+		    p[1] = 0x0a;
+		    psize = p[1] + 2;
+		} else if (pcode == 3) {
+		    /* format parameters */
+		    p[0] = 3;
+		    p[1] = 22;
+		    p[3] = 1;
+		    p[10] = tracksec >> 8;
+		    p[11] = tracksec;
+		    p[12] = hfd->blocksize >> 8;
+		    p[13] = hfd->blocksize;
+		    p[15] = 1; /* interleave */
+		    p[20] = 0x80;
+		    psize = p[1] + 2;
+		} else if (pcode == 4) {
+		    /* rigid drive geometry */
+		    p[0] = 4;
+		    wl (p + 1, cyl);
+		    p[1] = 22;
+		    p[5] = head;
+		    wl (p + 13, cyl);
+		    ww (p + 20, 5400);
+		    psize = p[1] + 2;
+		} else if (!pcodeloop) {
+		    badpage = 1;
+		    break;
+		}
+		totalsize += psize;
+		p += psize;
+		if (!pcodeloop || pcode == 0)
+		    break;
+		pcode++;
+		if (pcode == 0x3f)
+		    pcode = 0;
+	    }
+
+	    if (badpage) {
+		lr = -1;
+		status = 2; /* CHECK CONDITION */
+		s[0] = 0x70;
+		s[2] = 5; /* ILLEGAL REQUEST */
+		s[12] = 0x24; /* ILLEGAL FIELD IN CDB */
+		ls = 12;
+		break;
+	    }
+	    totalsize += bdsize;
+	    if (sense10) {
+		r[6] = bdsize >> 8;
+		r[7] = bdsize & 0xff;
+		r[0] = totalsize >> 8;
+		r[1] = totalsize & 0xff;
+	    } else {
+		r[3] = (uae_u8)bdsize;
+		r[0] = (uae_u8)totalsize;
+	    }
+	    scsi_len = lr = totalsize + 1;
+	    if ((int)scsi_len > alen)
+		scsi_len = alen;
+	    if (lr > alen)
+		lr = alen;
+	}
 	break;
 	case 0x37: /* READ DEFECT DATA */
 	write_log ("UAEHF: READ DEFECT DATA\n");

@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Dokumentacja"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - (c) 2025-2026 Stefan Blixth, OnyxSoft
 
  - Dokumentacja u¿ytkownika - (przet³umaczone przez AI)
 
@@ -692,47 +692,19 @@ O - Tak. MorphUAE emuluje kartê graficzn± Picasso96 "uaegfx".
 
  @{b}@{u}Co nowego@{uu}@{ub}
 
- - Emulacja kart PowerPC: CyberStorm PPC i Blizzard PPC, z maksymalnie
-   256 MB pamiêci PPC (karta Custom). Programy WarpOS i PowerUP dzia³aj±
-   natywnie na procesorze MorphOS dziêki ppcnative.library.
- - Programy PowerUP mo¿na uruchamiaæ bezpo¶rednio z Shella lub
-   Workbencha.
- - Obs³uga uaenative.library (opcja "Kod natywny").
- - Sprzêtowo przyspieszone 3D dla emulowanej Amigi (QuarkTex NG):
-   rysowanie Warp3D, agl, MiniGL i ogles2 jest przekazywane do MorphOS i
-   renderowane przez TinyGL.
- - Grafika 3D jest wy¶wietlana przez wszystkie renderery; renderer TinyGL
-   rysuje j± i skaluje bezpo¶rednio.
- - Renderer TinyGL: okno pod±¿a za rozmiarem ekranu RTG, zachowuje rozmiar
-   po wyj¶ciu z pe³nego ekranu i startuje bez skalowania.
- - Ma³e tryby ekranu RTG (do 400x300) s± pokazywane w podwójnym rozmiarze.
- - Szybsze od¶wie¿anie obrazu RTG: przerysowywane s± tylko zmienione
-   linie.
- - Nowy przycisk na pasku narzêdzi do zmiany renderera (WritePixelArray,
-   Overlay lub TinyGL) w locie.
- - Menu portów joysticka na pasku narzêdzi pokazuj± bie¿±cy wybór, a
-   ustawienia pod±¿aj± za wyborami z paska.
- - Opcje bsdsocket i "Kod natywny" znajduj± siê teraz w Custom > Ró¿ne i
-   s± resetowane przez kartê Custom.
- - "Rzeczywista" szybko¶æ CPU maszyny AGA odpowiada teraz A1200 (68020,
-   14 MHz) zamiast A500 z 7 MHz.
- - Czêstotliwo¶æ d¼wiêku "System Default" jest teraz pobierana z ustawieñ
-   AHI, a 48 kHz jest obs³ugiwane.
- - Plik konfiguracyjny podany przez -f jest teraz u¿ywany bez zmian
-   (-oldconf nie jest ju¿ potrzebne). Do³±czono przyk³ad,
-   CyberStormPPC.conf.
- - Dodano brakuj±ce instrukcje FPU do kompilatora JIT.
- - JIT dla FPU mo¿na opcjonalnie w³±czaæ/wy³±czaæ.
- - "Dostêp do pamiêci JIT" ma 3 ustawienia : Bezpieczny, Szybki i
-   Najszybszy
- - Szybko¶æ CPU (Rzeczywista/Maks.) do wyboru dla maszyn OCS, ECS i AGA.
- - Emulacja pada CD32.
- - Poprawiono: JIT pozostawa³ w³±czony po prze³±czeniu z Custom (z JIT) na
-   inn± maszynê lub po wy³±czeniu JIT, a¿ do ponownego uruchomienia
-   MorphUAE.
- - Poprawiono przepe³nienie pamiêci w buforach d¼wiêku przy niektórych
-   ustawieniach d¼wiêku.
- - Poprawiono awariê, gdy program dwukrotnie zamyka³ bsdsocket.library.
+ - "Rzeczywist±" szybko¶æ 68020 mo¿na zmieniaæ w trakcie dzia³ania
+   programu: SetEnv MorphUAE_RealCPUPercent 10-100
+   (domy¶lnie 35, mniej oznacza szybciej).
+ - Nowa strona Pliki dysków (uaehf.device, Gayle i IDE A4000).
+ - Pliki dysków wiêksze ni¿ 2 GB.
+ - HDToolBox potrafi odczytaæ geometriê pliku dysku (SCSI MODE SENSE).
+ - Wygaszacz ekranu nie uruchamia siê ju¿ w trybie pe³noekranowym.
+ - Poprawiono: sprite'y AGA w trybie SSCAN2 (Aonic).
+ - Poprawiono: sprite'y ustawione przy wy³±czonym DMA sprite'ów (Arte).
+ - Poprawiono: zmiany banku kolorów AGA (BPLCON4) w ¶rodku linii
+   (paski obrazków w Roots).
+ - Blity s± teraz wykonywane po kilka wierszy naraz (globus w Roots).
+ - Poprawiono: restart z AmigaOS czy¶ci³ pamiêæ karty PPC.
 
 @ENDNODE
 
@@ -741,6 +713,23 @@ O - Tak. MorphUAE emuluje kartê graficzn± Picasso96 "uaegfx".
 @NEXT "future"
 
  @{b}@{u}Historia@{uu}@{ub}
+
+
+ 26.12.2026 - Szóste publiczne wydanie (2.1)
+
+ * "Rzeczywist±" szybko¶æ 68020 mo¿na zmieniaæ w trakcie dzia³ania
+   programu: SetEnv MorphUAE_RealCPUPercent 10-100
+   (domy¶lnie 35, mniej oznacza szybciej).
+ * Nowa strona Pliki dysków (uaehf.device, Gayle i IDE A4000).
+ * Pliki dysków wiêksze ni¿ 2 GB.
+ * HDToolBox potrafi odczytaæ geometriê pliku dysku (SCSI MODE SENSE).
+ * Wygaszacz ekranu nie uruchamia siê ju¿ w trybie pe³noekranowym.
+ * Poprawiono: sprite'y AGA w trybie SSCAN2 (Aonic).
+ * Poprawiono: sprite'y ustawione przy wy³±czonym DMA sprite'ów (Arte).
+ * Poprawiono: zmiany banku kolorów AGA (BPLCON4) w ¶rodku linii
+   (paski obrazków w Roots).
+ * Blity s± teraz wykonywane po kilka wierszy naraz (globus w Roots).
+ * Poprawiono: restart z AmigaOS czy¶ci³ pamiêæ karty PPC.
 
 
  12.12.2026 - Pi±te publiczne wydanie (2.0)

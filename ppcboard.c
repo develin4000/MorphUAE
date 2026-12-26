@@ -105,9 +105,14 @@ static int range_free (uae_u32 start, uae_u32 size)
     z3 = currprefs.z3fastmem_size + currprefs.gfxmem_size;
     if (z3 && overlaps (start, end, 0x10000000, 0x10000000 + 2 * z3))
 	return 0;
-    /* Anything already mapped there. */
+    /* Anything already mapped there, except the card's own memory: a reset
+     * from Amiga software (RESET: ColdReboot, HDToolBox, LoadModule) goes
+     * customreset () -> expamem_reset () -> ppcboard_reset () without
+     * memory_reset (), so the card's banks are still mapped. Counting them as
+     * taken moved the card and cleared its memory on every such reset, which
+     * lost reset-proof modules there (OS 3.2 LoadModule: "failed", rc 10). */
     for (i = start >> 16; i < (end + 0xffff) >> 16; i++) {
-	if (mem_banks[i] != &dummy_bank)
+	if (mem_banks[i] != &dummy_bank && mem_banks[i] != &ppcmem_bank)
 	    return 0;
     }
     return 1;

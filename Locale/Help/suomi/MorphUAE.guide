@@ -1,11 +1,11 @@
 @DATABASE "MorphUAE.guide"
 @(c) "2025-2026 Stefan Blixth, OnyxSoft"
-@$VER: "MorphUAE 2.0 (12-12-26) Stefan Blixth, OnyxSoft"
+@$VER: "MorphUAE 2.1 (26-12-26) Stefan Blixth, OnyxSoft"
 @INDEX "Index"
 @NODE "Main" "MorphUAE - Ohjeet"
 @NEXT "intro"
 
- @{b}MorphUAE 2.0@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
+ @{b}MorphUAE 2.1@{ub} - © 2025-2026 Stefan Blixth, OnyxSoft
 
  - K‰yttˆohje - (teko‰lyn k‰‰nt‰m‰)
 
@@ -698,45 +698,20 @@ V - Kyll‰. MorphUAE emuloi Picasso96:n "uaegfx"-n‰ytˆnohjainta.
 
  @{b}@{u}Mit‰ uutta@{uu}@{ub}
 
- ∑ PowerPC-korttien emulointi: CyberStorm PPC ja Blizzard PPC, enint‰‰n
-   256 Mt PPC-muistia (Custom-v‰lilehti). WarpOS- ja PowerUP-ohjelmat
-   ajetaan suoraan MorphOS-suorittimella ppcnative.libraryn kautta.
- ∑ PowerUP-ohjelmat voi k‰ynnist‰‰ suoraan Shellist‰ tai Workbenchist‰.
- ∑ uaenative.library-tuki ("Natiivikoodi"-asetus).
- ∑ Laitteistokiihdytetty 3D emuloidulle Amigalle (QuarkTex NG): Warp3D:n,
-   agl:n, MiniGL:n ja ogles2:n piirt‰minen v‰litet‰‰n MorphOS:lle ja
-   renderˆid‰‰n TinyGL:ll‰.
- ∑ 3D-grafiikka n‰ytet‰‰n kaikilla renderˆijill‰; TinyGL-renderˆij‰
-   piirt‰‰ ja skaalaa sen suoraan.
- ∑ TinyGL-renderˆij‰: ikkuna seuraa RTG-n‰ytˆn kokoa, s‰ilytt‰‰ kokonsa
-   koko n‰ytˆn tilasta poistuttaessa ja k‰ynnistyy skaalaamattomana.
- ∑ Pienet RTG-n‰yttˆtilat (enint‰‰n 400x300) n‰ytet‰‰n kaksinkertaisina.
- ∑ Nopeampi RTG-kuvan p‰ivitys: vain muuttuneet rivit piirret‰‰n
-   uudelleen.
- ∑ Uusi tyˆkalupalkin painike renderˆij‰n vaihtamiseen (WritePixelArray,
-   Overlay tai TinyGL) lennosta.
- ∑ Tyˆkalupalkin joystick-porttivalikot n‰ytt‰v‰t nykyisen valinnan, ja
-   asetukset seuraavat tyˆkalupalkin valintoja.
- ∑ Asetukset bsdsocket ja "Natiivikoodi" lˆytyv‰t nyt kohdasta
-   Custom > Muut, ja Custom-v‰lilehti palauttaa ne.
- ∑ AGA-koneen "Todellinen" suoritinnopeus vastaa nyt A1200:aa (68020,
-   14 MHz) 7 MHz:n A500:n sijaan.
- ∑ ƒ‰nitaajuus "System Default" haetaan nyt AHI-asetuksista, ja 48 kHz on
-   tuettu.
- ∑ -f-valitsimella annettua asetustiedostoa k‰ytet‰‰n nyt sellaisenaan
-   (-oldconf-valitsinta ei en‰‰ tarvita). Mukana on esimerkki,
-   CyberStormPPC.conf.
- ∑ Lis‰tty puuttuvia FPU-k‰skyj‰ JIT-k‰‰nt‰j‰‰n.
- ∑ FPU JIT voidaan valinnaisesti kytke‰ p‰‰lle/pois.
- ∑ "JIT-muistink‰ytˆll‰" on 3 asetusta : Turvallinen, Nopea ja Nopein
- ∑ Suorittimen nopeus (Todellinen/Maksimi) valittavissa OCS-, ECS- ja
-   AGA-koneille.
- ∑ CD32-ohjaimen emulointi.
- ∑ Korjattu: JIT pysyi p‰‰ll‰ vaihdettaessa Custom-koneesta (JIT p‰‰ll‰)
-   toiseen koneeseen tai kytkett‰ess‰ JIT pois, kunnes MorphUAE
-   k‰ynnistettiin uudelleen.
- ∑ Korjattu muistin ylivuoto ‰‰nipuskureissa tietyill‰ ‰‰niasetuksilla.
- ∑ Korjattu kaatuminen, kun ohjelma sulki bsdsocket.libraryn kahdesti.
+ ∑ 68020:n "Todellinen" nopeus on s‰‰dett‰viss‰ ohjelman ollessa k‰ynniss‰:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (oletus 35, pienempi on nopeampi).
+ ∑ Uusi Kiintolevytiedostot-sivu (uaehf.device, Gayle ja A4000:n IDE).
+ ∑ Yli 2 Gt:n kiintolevytiedostot.
+ ∑ HDToolBox osaa lukea kiintolevytiedoston geometrian (SCSI MODE SENSE).
+ ∑ N‰ytˆns‰‰st‰j‰ ei en‰‰ k‰ynnisty koko n‰ytˆn tilassa.
+ ∑ Korjattu: AGA-spritet SSCAN2-tilassa (Aonic).
+ ∑ Korjattu: spritet, jotka on asetettu sprite-DMA:n ollessa pois p‰‰lt‰
+   (Arte).
+ ∑ Korjattu: AGA-v‰ripankin vaihdot (BPLCON4) kesken rivin
+   (Rootsin kuvaraidat).
+ ∑ Blitit tehd‰‰n nyt muutama rivi kerrallaan (Rootsin maapallo).
+ ∑ Korjattu: uudelleenk‰ynnistys AmigaOS:st‰ tyhjensi PPC-kortin muistin.
 
 @ENDNODE
 
@@ -745,6 +720,24 @@ V - Kyll‰. MorphUAE emuloi Picasso96:n "uaegfx"-n‰ytˆnohjainta.
 @NEXT "future"
 
  @{b}@{u}Historia@{uu}@{ub}
+
+
+ 26.12.2026 - Kuudes julkinen versio (2.1)
+
+ * 68020:n "Todellinen" nopeus on s‰‰dett‰viss‰ ohjelman ollessa k‰ynniss‰:
+   SetEnv MorphUAE_RealCPUPercent 10-100
+   (oletus 35, pienempi on nopeampi).
+ * Uusi Kiintolevytiedostot-sivu (uaehf.device, Gayle ja A4000:n IDE).
+ * Yli 2 Gt:n kiintolevytiedostot.
+ * HDToolBox osaa lukea kiintolevytiedoston geometrian (SCSI MODE SENSE).
+ * N‰ytˆns‰‰st‰j‰ ei en‰‰ k‰ynnisty koko n‰ytˆn tilassa.
+ * Korjattu: AGA-spritet SSCAN2-tilassa (Aonic).
+ * Korjattu: spritet, jotka on asetettu sprite-DMA:n ollessa pois p‰‰lt‰
+   (Arte).
+ * Korjattu: AGA-v‰ripankin vaihdot (BPLCON4) kesken rivin
+   (Rootsin kuvaraidat).
+ * Blitit tehd‰‰n nyt muutama rivi kerrallaan (Rootsin maapallo).
+ * Korjattu: uudelleenk‰ynnistys AmigaOS:st‰ tyhjensi PPC-kortin muistin.
 
 
  12.12.2026 - Viides julkinen versio (2.0)

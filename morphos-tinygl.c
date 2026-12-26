@@ -33,6 +33,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 
 #include "uae.h"
 #include "morphos-tinygl.h"
@@ -89,10 +90,165 @@ static LONG picture_w, picture_h;
 static LONG compose_area_w, compose_area_h;
 static BOOL picture_pass;
 
+/* Whether GL sees what was blitted into its bitmap: on some cards (an
+ * NVIDIA GT730, 2026-12-13) the copy reports no error but reads black, and
+ * scaled 3D pictures (GLQuake at 320x240) stayed black.  Checked on the
+ * first pictures with something in them: 0 unknown, 1 works, -1 doesn't. */
+static int picture_copy_works;
+static int picture_copy_checks;
+
+/* Pixels that are not black (alpha already masked off). */
+static LONG MorphTinyGL_CountLit(const ULONG *p, LONG n)
+{
+   LONG i, lit = 0;
+   for (i = 0; i < n; i++)
+      if (p[i])
+         lit++;
+   return lit;
+}
+
+static BOOL MorphTinyGL_CheckPictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, LONG height)
+{
+   struct RastPort rp;
+   ULONG *src, *dst;
+   LONG n = width * height, lit_src, lit_gl;
+
+   if (picture_copy_works)
+      return picture_copy_works > 0;
+   if (++picture_copy_checks > 300)
+   {
+      /* nothing but black pictures so far: stop checking */
+      picture_copy_works = 1;
+      return TRUE;
+   }
+   src = malloc(n * 4);
+   dst = malloc(n * 4);
+   if (!src || !dst)
+   {
+      free(src);
+      free(dst);
+      return TRUE;
+   }
+   InitRastPort(&rp);
+   rp.BitMap = bitmap;
+   ReadPixelArray(src, 0, 0, width * 4, &rp, x, y, width, height, RECTFMT_ARGB);
+   for (lit_src = 0; lit_src < n; lit_src++)
+      src[lit_src] &= 0x00ffffffUL;
+   lit_src = MorphTinyGL_CountLit(src, n);
+   if (lit_src > n / 100)
+   {
+      GLContext *context = gl.context;
+      LONG strip = gl.bm_height - compose_area_h;
+
+      /* Draw the texture the copy filled over the strip (black first) and
+       * read that back: on a GT730 GL saw the blitted strip, yet the
+       * texture stayed black (2026-12-13). */
+      GLViewport(context, 0, 0, width, height);
+      GLMatrixMode(context, GL_PROJECTION);
+      GLLoadIdentity(context);
+      GLOrtho(context, 0, 1, 0, 1, -1, 1);
+      GLMatrixMode(context, GL_MODELVIEW);
+      GLLoadIdentity(context);
+      GLDisable(context, GL_TEXTURE_2D);
+      GLColor4f(context, 0, 0, 0, 1);
+      GLBegin(context, GL_QUADS);
+      GLVertex2f(context, 0, 0); GLVertex2f(context, 1, 0);
+      GLVertex2f(context, 1, 1); GLVertex2f(context, 0, 1);
+      GLEnd(context);
+      GLEnable(context, GL_TEXTURE_2D);
+      GLColor4f(context, 1, 1, 1, 1);
+      GLBindTexture(context, GL_TEXTURE_2D, picture_texture);
+      GLBegin(context, GL_QUADS);
+      GLTexCoord2f(context, 0, 0); GLVertex2f(context, 0, 0);
+      GLTexCoord2f(context, 1, 0); GLVertex2f(context, 1, 0);
+      GLTexCoord2f(context, 1, 1); GLVertex2f(context, 1, 1);
+      GLTexCoord2f(context, 0, 1); GLVertex2f(context, 0, 1);
+      GLEnd(context);
+      GLFinish(context);
+      GLReadPixels(context, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, dst);
+      for (lit_gl = 0; lit_gl < n; lit_gl++)
+         dst[lit_gl] &= 0xffffff00UL;
+      lit_gl = MorphTinyGL_CountLit(dst, n);
+
+      /* back to the compose pass's set-up (MorphTinyGL_Render) */
+      GLViewport(context, 0, strip, compose_area_w, compose_area_h);
+      GLMatrixMode(context, GL_PROJECTION);
+      GLLoadIdentity(context);
+      GLOrtho(context, 0, compose_area_w, compose_area_h, 0, -1, 1);
+      GLMatrixMode(context, GL_MODELVIEW);
+      GLLoadIdentity(context);
+
+      picture_copy_works = lit_gl > lit_src / 4 ? 1 : -1;
+      write_log("MUIGFX: TinyGL: copying 3D pictures into a texture %s (%ld of %ld lit pixels seen).\n",
+                picture_copy_works > 0 ? "works" : "does not work on this card, they are read by the CPU",
+                (long)lit_gl, (long)lit_src);
+   }
+   free(src);
+   free(dst);
+   return picture_copy_works >= 0;
+}
+
+/* Where GL cannot see the blit: read the picture with the CPU and upload
+ * it (the texture is bound and sized); the GPU still scales it. */
+static UBYTE *picture_cpu_buf;
+static LONG picture_cpu_size;
+
+static BOOL MorphTinyGL_PictureUpload(struct BitMap *bitmap, LONG x, LONG y, LONG width, LONG height)
+{
+   struct RastPort rp;
+
+   if (picture_cpu_size < width * height * 4)
+   {
+      free(picture_cpu_buf);
+      picture_cpu_buf = malloc(width * height * 4);
+      picture_cpu_size = picture_cpu_buf ? width * height * 4 : 0;
+      if (!picture_cpu_buf)
+         return FALSE;
+   }
+   InitRastPort(&rp);
+   rp.BitMap = bitmap;
+   {
+      /* ENV:MORPHUAE_PERFDEBUG: average time of the read and the upload */
+      static int perf = -1, n;
+      static long us_read, us_up, us_gap;
+      static struct timeval last;
+      struct timeval t0, t1, t2;
+
+      if (perf < 0)
+         perf = getenv("MORPHUAE_PERFDEBUG") != NULL;
+      if (perf)
+         gettimeofday(&t0, NULL);
+      ReadPixelArray(picture_cpu_buf, 0, 0, width * 4, &rp, x, y, width, height, RECTFMT_RGBA);
+      if (perf)
+         gettimeofday(&t1, NULL);
+      GLTexSubImage2D(gl.context, GL_TEXTURE_2D, 0, 0, 0, width, height,
+                      GL_RGBA, GL_UNSIGNED_BYTE, picture_cpu_buf);
+      if (perf)
+      {
+         gettimeofday(&t2, NULL);
+         us_read += (t1.tv_sec - t0.tv_sec) * 1000000L + (t1.tv_usec - t0.tv_usec);
+         us_up += (t2.tv_sec - t1.tv_sec) * 1000000L + (t2.tv_usec - t1.tv_usec);
+         if (n > 0)
+            us_gap += (t0.tv_sec - last.tv_sec) * 1000000L + (t0.tv_usec - last.tv_usec);
+         last = t0;
+         if (++n >= 100)
+         {
+            write_log("PERF TinyGL CPU picture %ldx%ld: read %ld us, upload %ld us, %ld ms between pictures (average of 100)\n",
+                      (long)width, (long)height, us_read / 100, us_up / 100, us_gap / 99000);
+            n = 0;
+            us_read = us_up = us_gap = 0;
+         }
+      }
+   }
+   return TRUE;
+}
+
 BOOL MorphTinyGL_PictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, LONG height)
 {
    GLContext *context = gl.context;
    GLenum error;
+   static int force;
+   int force_gpu_only;
 
    if (!context || !picture_pass || !bitmap || width < 1 || height < 1 ||
        width > gl.bm_width || height > gl.bm_height - gl.area_h)
@@ -117,6 +273,25 @@ BOOL MorphTinyGL_PictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, 
       picture_w = width;
       picture_h = height;
    }
+   {
+      /* test switch: ENV:MORPHUAE_TINYGL_CPUPIC 1 = always upload by CPU,
+       * -1 = never: GPU copy only, without the black-texture check */
+      extern int uae_live_env_int (const char *, int);
+      static int force_count;
+      if ((force_count++ & 63) == 0)
+      {
+         int f = uae_live_env_int("MORPHUAE_TINYGL_CPUPIC", 0);
+         if (f != force)
+            write_log("MUIGFX: TinyGL: 3D pictures uploaded by the CPU: %s\n",
+                      f > 0 ? "on" : f < 0 ? "never (GPU copy only, no check)" : "auto");
+         force = f;
+      }
+      if (force > 0 || (force == 0 && picture_copy_works < 0))
+         return MorphTinyGL_PictureUpload(bitmap, x, y, width, height);
+   }
+
+   force_gpu_only = force < 0;
+
    /* The picture 1:1 into the strip at the bitmap's bottom (GL's y 0),
     * once GL has drawn what it was given (the strip is cleared with the
     * rest), then copied into the texture from the framebuffer: TinyGL's
@@ -133,6 +308,10 @@ BOOL MorphTinyGL_PictureCopy(struct BitMap *bitmap, LONG x, LONG y, LONG width, 
                 (unsigned long)error);
       return FALSE;
    }
+   if (force_gpu_only)
+      return TRUE;
+   if (!MorphTinyGL_CheckPictureCopy(bitmap, x, y, width, height))
+      return MorphTinyGL_PictureUpload(bitmap, x, y, width, height);
    return TRUE;
 }
 

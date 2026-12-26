@@ -144,7 +144,26 @@ enum
    ID_PRFS_CUS_JITFPU,
    ID_PRFS_GEN_NATIVECODE,
    ID_PRFS_CUS_PPCCARD,
-   ID_PRFS_CUS_PPCMEM
+   ID_PRFS_CUS_PPCMEM,
+   ID_PRFS_CUS_HDCONTROLLER,  // Hardfiles page (Custom)
+   ID_PRFS_CUS_USEHDF1,
+   ID_PRFS_CUS_HDF1,
+   ID_PRFS_CUS_HDFDEV1,
+   ID_PRFS_CUS_HDFRO1,
+   ID_PRFS_CUS_HDFBOOT1,
+   ID_PRFS_CUS_HDFSECS1,
+   ID_PRFS_CUS_HDFSURF1,
+   ID_PRFS_CUS_HDFRES1,
+   ID_PRFS_CUS_HDFBLK1,
+   ID_PRFS_CUS_USEHDF2,
+   ID_PRFS_CUS_HDF2,
+   ID_PRFS_CUS_HDFDEV2,
+   ID_PRFS_CUS_HDFRO2,
+   ID_PRFS_CUS_HDFBOOT2,
+   ID_PRFS_CUS_HDFSECS2,
+   ID_PRFS_CUS_HDFSURF2,
+   ID_PRFS_CUS_HDFRES2,
+   ID_PRFS_CUS_HDFBLK2
 };
 
 
@@ -200,5 +219,26 @@ static char *cyc_cus_rtgmem[]    = { "0 Mb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "16
 /* In PPC_CARD_* order; [0] is localized at start. */
 static char *cyc_cus_ppccard[]   = { "None", "CyberStorm PPC", "Blizzard PPC", NULL };
 static char *cyc_cus_ppcmem[]    = { "32 Mb", "64 Mb", "128 Mb", "256 Mb", NULL };
+
+/* Hardfiles page. The controller cycle is in HDCTRL_* order; only uaehf.device
+ * is emulated so far, so the cycle stays disabled until IDE (Gayle) exists. */
+#define HDCTRL_UAEHF  0
+#define HDCTRL_A1200  1
+#define HDCTRL_A4000  2
+#define HDF_SLOTS     2
+static char *cyc_cus_hdcontroller[] = { "uaehf.device", "A1200 IDE (Gayle)", "A4000 IDE", NULL };
+static Object *but_cus_hdcontroller = NULL;
+static Object *chk_cus_hdf[HDF_SLOTS];       /* use this hardfile */
+static Object *pop_cus_hdf[HDF_SLOTS];       /* file requester */
+static Object *cus_hdf_str[HDF_SLOTS];       /* .hdf path */
+static Object *grp_cus_hdf[HDF_SLOTS];       /* device name, read-only, boot priority */
+static Object *grp_cus_hdfgeo[HDF_SLOTS];    /* geometry */
+static Object *cus_hdfdev_str[HDF_SLOTS];
+static Object *chk_cus_hdfro[HDF_SLOTS];
+static Object *cus_hdfboot_str[HDF_SLOTS];
+static Object *cus_hdfsecs_str[HDF_SLOTS];
+static Object *cus_hdfsurf_str[HDF_SLOTS];
+static Object *cus_hdfres_str[HDF_SLOTS];
+static Object *cus_hdfblk_str[HDF_SLOTS];
 
 #endif /* MORPHOSGUI_H_ */

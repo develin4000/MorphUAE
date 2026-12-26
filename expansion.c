@@ -16,6 +16,7 @@
 #include "uae.h"
 #include "memory.h"
 #include "custom.h"
+#include "gayle.h"
 #include "newcpu.h"
 #include "autoconf.h"
 #include "filesys.h"
@@ -1067,6 +1068,7 @@ void expamem_reset (void)
 #ifdef WITH_PPCBOARD
     ppcboard_reset ();
 #endif
+    gayle_reset ();
 
 #ifdef CDTV
     if (cdtv_enabled)

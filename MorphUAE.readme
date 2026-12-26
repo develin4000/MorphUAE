@@ -2,7 +2,7 @@ Short:        Amiga emulator for MorphOS.
 Author:       Stefan Blixth (stefan -at- onyxsoft -dot- se)
 Uploader:     Stefan Blixth (stefan -at- onyxsoft -dot- se)
 Type:         misc/emu
-Version:      2.0
+Version:      2.1
 Replaces:     misc/emu/MorphUAE.lha
 Architecture: ppc-morphos
 

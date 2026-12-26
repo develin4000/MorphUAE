@@ -73,6 +73,17 @@ static unsigned int blit_nod;
 static const uae_s8 *blit_diag;
 
 static uae_u16 ddat1, ddat2;
+
+/* A/B "previous word" for the shifter: file scope so that a blit done in
+ * slices (see blit_chunked) carries it from one slice to the next. */
+static uae_u32 preva, prevb;
+
+/* Non-cycle-exact blits are done in slices of whole rows as their time
+ * passes, instead of all at once at the end: Sanity's Roots fills the
+ * screen being displayed and relies on the fill staying ahead of the beam. */
+static int blit_chunked, blit_forcing;
+static unsigned int blit_rows_total, blit_rows_left;
+static unsigned long blit_row_cycles, blit_chunk_start;
 static unsigned int ddat1use, ddat2use;
 
 /*
@@ -252,10 +263,15 @@ STATIC_INLINE int canblit (unsigned int hpos)
     return 0;
 }
 
+extern int blitdbg_frames;
+
 static void blitter_done (void)
 {
+    if (blitdbg_frames > 0)
+	write_log ("BLIT done v=%d h=%02x\n", vpos, (unsigned int)((get_cycles () - eventtab[ev_hsync].oldcycles) / CYCLE_UNIT));
     ddat1use = ddat2use = 0;
     bltstate = BLT_done;
+    blit_chunked = 0;
     blitter_done_notify ();
     INTREQ(0x8040);
     eventtab[ev_blitter].active = 0;
@@ -299,7 +315,6 @@ static void blitter_dofast (void)
 #endif
     {
 	uae_u32 blitbhold = blt_info.bltbhold;
-	uae_u32 preva = 0, prevb = 0;
 	uaecptr dstp = 0;
 	int dodst = 0;
 
@@ -393,7 +408,6 @@ static void blitter_dofast_desc (void)
 #endif
     {
 	uae_u32 blitbhold = blt_info.bltbhold;
-	uae_u32 preva = 0, prevb = 0;
 	uaecptr dstp = 0;
 	int dodst = 0;
 
@@ -645,6 +659,43 @@ void blitter_handler (void)
 	write_log ("Blitter force-unstuck!\n");
     }
     blitter_stuck = 0;
+    if (blit_chunked && bltstate != BLT_done) {
+	unsigned int n = blit_rows_left;
+	if (!blit_forcing) {
+	    /* timer event: do the rows whose time has come */
+	    /* blit_slowdown is not used here: it grows on every line while
+	     * a blit runs, so subtracting it made long blits crawl behind the
+	     * beam (bottom of the Roots globe left unfilled) */
+	    unsigned long elapsed = get_cycles () - blit_chunk_start;
+	    unsigned int due = elapsed / blit_row_cycles;
+	    if (due > blit_rows_total)
+		due = blit_rows_total;
+	    n = due - (blit_rows_total - blit_rows_left);
+	    if ((int)n < 0)
+		n = 0;
+	}
+	if (n > 0) {
+	    unsigned int v = blt_info.vblitsize;
+	    blt_info.vblitsize = n;
+	    if (blitdesc)
+		blitter_dofast_desc ();
+	    else
+		blitter_dofast ();
+	    blt_info.vblitsize = v;
+	    blit_rows_left -= n;
+	}
+	if (blit_rows_left > 0) {
+	    bltstate = BLT_work;
+	    eventtab[ev_blitter].active = 1;
+	    eventtab[ev_blitter].oldcycles = get_cycles ();
+	    eventtab[ev_blitter].evtime = maxhpos * CYCLE_UNIT + get_cycles ();
+	    events_schedule ();
+	    return;
+	}
+	blit_chunked = 0;
+	blitter_done ();
+	return;
+    }
     if (blit_slowdown > 0 && !currprefs.immediate_blits) {
 	eventtab[ev_blitter].active = 1;
 	eventtab[ev_blitter].oldcycles = get_cycles ();
@@ -663,7 +714,6 @@ void blitter_handler (void)
     blitter_done ();
 }
 
-static uae_u32 preva, prevb;
 STATIC_INLINE uae_u16 blitter_doblit (void)
 {
     uae_u32 blitahold;
@@ -991,6 +1041,7 @@ void do_blitter (unsigned int hpos)
 #endif
 
     blitter_cycle_exact = currprefs.blitter_cycle_exact;
+    blit_chunked = 0;
     blt_info.blitzero = 1;
     bltstate = BLT_init;
 
@@ -1063,9 +1114,32 @@ void do_blitter (unsigned int hpos)
     if (currprefs.immediate_blits)
 	cycles = 1;
 
+    if (blitdbg_frames > 0)
+	write_log ("BLIT start v=%d h=%02x con0=%04x con1=%04x %dx%d A=%08x D=%08x amod=%d dmod=%d fill=%d line=%d desc=%d cyc/word=%d total=%u nasty=%d\n",
+		   vpos, hpos, bltcon0, bltcon1, blt_info.hblitsize, blt_info.vblitsize,
+		   bltapt, bltdpt, (int)blt_info.bltamod, (int)blt_info.bltdmod, blitfill, blitline, blitdesc ? 1 : 0,
+		   blit_diag[1], cycles * blit_diag[1], dmaen (DMA_BLITPRI) ? 1 : 0);
+
+    blit_chunked = 0;
+    if (!blitline && !currprefs.immediate_blits && blt_info.vblitsize > 1) {
+	uae_u8 mt = bltcon0 & 0xff;
+	/* the fast minterm routines start each call with no previous A/B word */
+	int fast = !blitfill && (blitdesc ? blitfunc_dofast_desc[mt] != 0 : blitfunc_dofast[mt] != 0);
+	if (!fast || (blt_info.blitashift == 0 && blt_info.blitbshift == 0)) {
+	    blit_chunked = 1;
+	    blit_rows_total = blit_rows_left = blt_info.vblitsize;
+	    blit_slowdown = -1; /* stop blitter_slowdown () adding to it */
+	    blit_row_cycles = blt_info.hblitsize * blit_diag[1] * CYCLE_UNIT;
+	    blit_chunk_start = get_cycles ();
+	}
+    }
+
     eventtab[ev_blitter].active = 1;
     eventtab[ev_blitter].oldcycles = get_cycles ();
-    eventtab[ev_blitter].evtime = cycles * blit_diag[1] * CYCLE_UNIT + get_cycles ();
+    if (blit_chunked && maxhpos * CYCLE_UNIT < cycles * blit_diag[1] * CYCLE_UNIT)
+	eventtab[ev_blitter].evtime = maxhpos * CYCLE_UNIT + get_cycles ();
+    else
+	eventtab[ev_blitter].evtime = cycles * blit_diag[1] * CYCLE_UNIT + get_cycles ();
     events_schedule();
 }
 
@@ -1095,7 +1169,9 @@ void maybe_blit (unsigned int hpos, int hack)
     if (hack == 1 && get_cycles() < blit_firstline_cycles)
 	goto end;
 
+    blit_forcing = 1;
     blitter_handler ();
+    blit_forcing = 0;
 end:;
 #ifdef BLITTER_DEBUG
     blitter_delayed_debug = 1;
